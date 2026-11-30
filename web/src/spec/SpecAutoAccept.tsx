@@ -1,10 +1,10 @@
 // The Spec's Auto-accept switch, on the plain Spec and Requirement panes.
-// Turning it on would accept each of the Spec's Tickets now In Review that
-// can be auto-accepted, as core's sweep does.
+// Turning it on would accept the Tickets Go's view counts in
+// auto_accept_sweep.
 import type { SpecDetail } from "../api/types";
 import { projectOf } from "../api/api";
 import { AutoAcceptSwitch } from "../ticket/AutoAcceptSwitch";
-import { AUTO_ACCEPT_LABEL, canAutoAccept } from "../ticket/autoAccept";
+import { AUTO_ACCEPT_LABEL } from "../ticket/autoAccept";
 
 export function SpecAutoAccept({ spec, archived }: { spec: SpecDetail; archived?: boolean }) {
   if (spec.finished) return null;
@@ -13,7 +13,7 @@ export function SpecAutoAccept({ spec, archived }: { spec: SpecDetail; archived?
       project={projectOf(spec.id)}
       target={spec.id}
       on={spec.labels.includes(AUTO_ACCEPT_LABEL)}
-      accepts={(spec.tickets ?? []).filter((t) => t.state === "In Review" && canAutoAccept(t, spec.labels)).length}
+      accepts={spec.auto_accept_sweep ?? 0}
       archived={archived}
     />
   );

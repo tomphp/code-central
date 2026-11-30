@@ -254,6 +254,12 @@ func shapeView(v api.TicketView, r store.Reader, p domain.Project, t domain.Tick
 		v.ModelChoice = &mc
 		sp, _ := r.Spec(p.Key, t.Spec)
 		v.AutoAcceptKind, _ = autoAcceptKind(sp, t)
+		v.AutoAcceptOffered = autoAcceptOffered(sp, t)
+		if _, ok := autoAcceptable(sp, t); ok {
+			v.AutoAcceptSweep = 1
+		}
+		v.MoveTargets = moveTargets(t.State)
+		v.Stage = domain.StageOf(t.Labels)
 	}
 	return v
 }
@@ -391,7 +397,7 @@ func (c *Core) ticketRow(r store.Reader, e *evaluation, t domain.Ticket, onMap, 
 		ID: domain.DisplayID(key, t.Number), Title: t.Title, State: t.State, Spec: domain.DisplayID(key, t.Spec),
 		Labels: orEmpty(t.Labels), Blocked: c.blockRule(r, key).blocked(t), Created: t.Created, Updated: t.Updated, Link: linkView(t.Link),
 		CIResult: e.ci.ticket(t).result, PullRequest: pullRequestView(homePullRequest(key, t)),
-		WaitingForSpec: waitingForSpec(r, e.p, t),
+		WaitingForSpec: waitingForSpec(r, e.p, t), Stage: domain.StageOf(t.Labels),
 	}
 	row.NeedsMeReason, _ = e.reason(t)
 	if onMap {

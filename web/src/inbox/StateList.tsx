@@ -1,5 +1,4 @@
 import type { ProjectTicket } from "../live";
-import { isStage } from "../requirement/progress";
 import { ListCIBadge } from "../ticket/CIBadge";
 import { TicketLine, type InboxRowLinkFactory } from "../ticket/TicketLine";
 
@@ -15,7 +14,7 @@ export function StateList({
   now: Date;
   link: InboxRowLinkFactory;
 }) {
-  const stages = tickets.filter(isStage);
+  const stages = tickets.filter((t) => t.stage);
   const row = (t: ProjectTicket) => (
     <TicketLine
       key={t.id}
@@ -28,7 +27,7 @@ export function StateList({
   );
   return (
     <>
-      {tickets.filter((t) => !isStage(t)).map(row)}
+      {tickets.filter((t) => !t.stage).map(row)}
       {stages.length > 0 && (
         <details className="quiet-group">
           <summary>Stage Tickets ({stages.length}): run by a Factory</summary>

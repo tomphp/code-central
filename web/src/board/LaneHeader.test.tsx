@@ -12,8 +12,10 @@ const all = [
   { id: "acme-3", state: "Done", spec: "acme-1", labels: [] as string[] },
 ] as ProjectTicket[];
 const link = { href: "/acme-1", onClick: () => {}, "data-id": "acme-1" };
-const header = (props: Partial<Parameters<typeof LaneHeader>[0]> = {}, reasons: Record<string, NeedsMeReason> = {}) => (
-  <Needing tickets={all} reasons={reasons}>
+// header is the lane's header, each Ticket needing the human for its reason
+// in reasons, and the Spec for need, as core's row says.
+const header = (props: Partial<Parameters<typeof LaneHeader>[0]> = {}, reasons: Record<string, NeedsMeReason> = {}, need?: NeedsMeReason) => (
+  <Needing tickets={all} reasons={reasons} specs={[{ ...spec, need }]}>
     <LaneHeader id="acme-1" spec={spec} all={all} shown={1} link={link} collapsed={false} onToggle={() => {}} {...props} />
   </Needing>
 );
@@ -37,7 +39,7 @@ describe("LaneHeader", () => {
   });
 
   it("marks a lane whose Tickets need the human", () => {
-    render(header({}, { "acme-2": "needs_answer" }));
+    render(header({}, { "acme-2": "needs_answer" }, "needs_answer"));
     expect(screen.getByRole("region", { name: "Sign-in" }).className).toBe("lane-header needs");
     expect(screen.getByRole("img", { name: "Needs you" }).className).toBe("dot reason-needs_answer");
   });

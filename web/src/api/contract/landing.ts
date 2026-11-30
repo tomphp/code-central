@@ -1,6 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { ApiError } from "../types";
-import { MOVE_EXCEPT } from "../actions/move";
+import { ApiError, STATES } from "../types";
 import type { Driver } from "../driver";
 import { wantAcknowledgement } from "./support";
 
@@ -238,9 +237,9 @@ export function landingContract(driver: () => Driver) {
   it("moves to any State but Needs Answer and Failed", async () => {
     await d.createProject("acme", "Acme");
     const id = await d.createTicket("acme", "A", "Ready");
-    // MOVE_EXCEPT is what the UI leaves out of its Move to list.
-    expect(MOVE_EXCEPT).toHaveLength(2);
-    for (const to of MOVE_EXCEPT) {
+    const { move_targets } = await d.api.getTicket("acme", id);
+    expect(move_targets).toEqual(STATES.filter((s) => s !== "Ready" && s !== "Needs Answer" && s !== "Failed"));
+    for (const to of STATES.filter((s) => s !== "Ready" && !move_targets!.includes(s))) {
       const err = await d.api.act("acme", id, "move", { to_state: to }).catch((e) => e);
       expect(err).toMatchObject({ status: 422, code: "invalid", field: "to_state" });
     }

@@ -5,7 +5,7 @@ import { newWorld } from "../api/core/core";
 import { scenario } from "../api/scenario";
 import { loadInbox } from "../live";
 import { failCI } from "../ciTesting";
-import { isCIItemReason, needsMeOf } from "./model";
+import { needsMeOf } from "./model";
 
 // twoProjects is acme with a plain Spec, Sign-in, of two Ready Tickets
 // (Form and Page) and a Requirement, Dark mode, in Grilling, and beta with
@@ -172,13 +172,5 @@ describe("needsMeOf", () => {
     const m = await model();
     expect(m.focusItems({})).toEqual([]);
     expect(m.focusItems({ ticket: page }).map((r) => [r.reason, r.ci_item?.tickets.map((t) => t.id)])).toEqual([["ci_failed", [form, page]]]);
-  });
-});
-
-describe("isCIItemReason", () => {
-  it("is true of the CI item reasons only", () => {
-    expect(["ci_failed", "ci_cancelled", "ci_unavailable"].every((r) => isCIItemReason(r as never))).toBe(true);
-    expect(isCIItemReason("failed")).toBe(false);
-    expect(isCIItemReason(undefined)).toBe(false);
   });
 });

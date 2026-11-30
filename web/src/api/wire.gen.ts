@@ -455,6 +455,10 @@ export const TICKET_FIELDS = [
   "model_choice",
   "retros",
   "auto_accept_kind",
+  "auto_accept_offered",
+  "auto_accept_sweep",
+  "move_targets",
+  "stage",
 ] as const;
 
 // SPEC_FIELDS are SpecView's JSON names in field order, the order
@@ -690,6 +694,22 @@ export interface TicketView {
   // tickets, implementation or merge); left out when it has none. Only
   // the UI's read carries it.
   auto_accept_kind?: AutoAcceptKind;
+  // AutoAcceptOffered says the UI offers the Ticket's Auto-accept switch:
+  // it has an Auto-accept kind and is not Accepted, Done or Cancelled.
+  // Only the UI's read carries it.
+  auto_accept_offered?: boolean;
+  // AutoAcceptSweep is how many Tickets, 0 or 1, turning on the
+  // Ticket's own auto-accept Label would accept now: 1 when it is In
+  // Review, has an Auto-accept kind and is not a spec Stage still
+  // waiting for its Spec recommendation, the rule the sweep accepts by.
+  // Only the UI's read carries it.
+  auto_accept_sweep?: number;
+  // MoveTargets are the States move accepts for the Ticket, in State
+  // order. Only the UI's read carries it.
+  move_targets?: State[];
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket. Only the UI's read carries it.
+  stage?: StageName;
 }
 
 // TicketRow is one find_tickets result.
@@ -706,6 +726,9 @@ export interface TicketRow {
   // NodeType is the Ticket's type on a Map (see NodeTypeOf); left out
   // for a Ticket on any other Spec.
   node_type?: NodeType;
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket.
+  stage?: StageName;
   // BlockedBy is the Ticket's Blockers, including any on another Spec: on
   // a find_tickets row only for a Ticket on a Map (the Map view's edges),
   // on a get_spec row for every Spec kind except Long-lived. Left out
@@ -768,6 +791,12 @@ export interface SpecDetail {
   // whyNotNewTicket decides it, the rule new_ticket refuses by. Every
   // read sets it.
   ticketable: boolean;
+  // AutoAcceptSweep is how many of the Spec's Tickets turning on its
+  // auto-accept Label would accept now: each In Review, with an
+  // Auto-accept kind and not a spec Stage still waiting for its Spec
+  // recommendation, the rule the sweep accepts by. Every read sets it;
+  // left out when none would be.
+  auto_accept_sweep?: number;
   // Repositories are the Spec's Changed Repositories, the union of its
   // Tickets', by Name in landing order; left out while the Project has
   // the Home Repository alone.
@@ -798,10 +827,12 @@ export interface SpecRow {
   link?: LinkView;
   // Kind is the Spec's kind, for its badge.
   kind: SpecKind;
-  // Need is the reason of the first of its Tickets, in claim order,
-  // that waits on the human, as Needs Me reads it; left out when none
-  // does. Claimed says any of its Tickets holds a live Claim. A plain
-  // Spec's headline says them. Computed at read time.
+  // Need is the reason of the first of its Tickets that waits on the
+  // human, as Needs Me reads it; left out when none does. A
+  // Requirement's is its first need's, Stage Tickets first; any other
+  // Spec's Tickets are read in claim order. Claimed says any of its
+  // Tickets holds a live Claim. A plain Spec's headline says them.
+  // Computed at read time.
   need?: NeedsMeReason;
   claimed: boolean;
   // Requirement is set only when the Spec is a Requirement.

@@ -297,7 +297,7 @@ export class Scenario extends HttpDriver {
     for (const t of r.stages) {
       const claim_id = await this.claimFor(key, t.id);
       // Only the spec Stage takes a recommendation.
-      const spec = (await this.api.getTicket(key, t.id)).labels.includes("stage:spec");
+      const spec = (await this.api.getTicket(key, t.id)).stage === "spec";
       await this.agent(`${this.ticketPath(key, t.id)}/finish`, { claim_id, summary: "Done the Stage", ...(spec && { recommendation: "implement" }), ...WORK });
       await this.human(`${this.ticketPath(key, t.id)}/accept`, {});
       await this.human(`${this.ticketPath(key, t.id)}/land`, { commit: WORK.commit });

@@ -55,6 +55,12 @@ type SpecDetail struct {
 	// whyNotNewTicket decides it, the rule new_ticket refuses by. Every
 	// read sets it.
 	Ticketable bool `json:"ticketable"`
+	// AutoAcceptSweep is how many of the Spec's Tickets turning on its
+	// auto-accept Label would accept now: each In Review, with an
+	// Auto-accept kind and not a spec Stage still waiting for its Spec
+	// recommendation, the rule the sweep accepts by. Every read sets it;
+	// left out when none would be.
+	AutoAcceptSweep int `json:"auto_accept_sweep,omitempty"`
 	// Repositories are the Spec's Changed Repositories, the union of its
 	// Tickets', by Name in landing order; left out while the Project has
 	// the Home Repository alone.
@@ -96,10 +102,12 @@ type SpecRow struct {
 	Link         *LinkView         `json:"link,omitempty"`
 	// Kind is the Spec's kind, for its badge.
 	Kind SpecKind `json:"kind"`
-	// Need is the reason of the first of its Tickets, in claim order,
-	// that waits on the human, as Needs Me reads it; left out when none
-	// does. Claimed says any of its Tickets holds a live Claim. A plain
-	// Spec's headline says them. Computed at read time.
+	// Need is the reason of the first of its Tickets that waits on the
+	// human, as Needs Me reads it; left out when none does. A
+	// Requirement's is its first need's, Stage Tickets first; any other
+	// Spec's Tickets are read in claim order. Claimed says any of its
+	// Tickets holds a live Claim. A plain Spec's headline says them.
+	// Computed at read time.
 	Need    NeedsMeReason `json:"need,omitempty"`
 	Claimed bool          `json:"claimed"`
 	// Requirement is set only when the Spec is a Requirement.

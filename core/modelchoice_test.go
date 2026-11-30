@@ -3,6 +3,7 @@ package core_test
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -291,6 +292,44 @@ func TestTheUIsTicketReadCarriesTheAutoAcceptKindAndTheMCPReadDoesNot(t *testing
 		}
 		if plain.AutoAcceptKind != "" {
 			t.Errorf("%s: the MCP read carries auto_accept_kind %q", ticket, plain.AutoAcceptKind)
+		}
+	}
+}
+
+func TestTheUIsTicketReadListsExactlyTheStatesMoveAcceptsAndTheMCPReadDoesNot(t *testing.T) {
+	f := newFixture(t)
+	id := api.Ref(f.work(t, domain.Ready)[0].ID)
+	for _, from := range slices.DeleteFunc(slices.Clone(domain.States), func(s domain.State) bool {
+		return s == domain.NeedsAnswer || s == domain.Failed
+	}) {
+		if f.get(t, id).State != from {
+			f.move(t, id, from)
+		}
+		ui, err := f.core.GetTicket(ctx, "acme", api.GetTicketInput{Ticket: id, WithModelChoice: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := slices.DeleteFunc(slices.Clone(domain.States), func(s domain.State) bool {
+			return s == from || s == domain.NeedsAnswer || s == domain.Failed
+		})
+		if !slices.Equal(ui.MoveTargets, want) {
+			t.Fatalf("from %s: move_targets = %v, want %v", from, ui.MoveTargets, want)
+		}
+		for _, to := range domain.States {
+			if !slices.Contains(ui.MoveTargets, to) {
+				if _, err := f.core.Move(human, "acme", api.MoveInput{Ticket: id, ToState: to}); err == nil {
+					t.Errorf("%s to %s: move accepted a State move_targets leaves out", from, to)
+				}
+			}
+		}
+		for _, to := range ui.MoveTargets {
+			if _, err := f.core.Move(human, "acme", api.MoveInput{Ticket: id, ToState: to}); err != nil {
+				t.Errorf("%s to %s: move refused a State in move_targets: %v", from, to, err)
+			}
+		}
+		plain, err := f.core.GetTicket(ctx, "acme", api.GetTicketInput{Ticket: id})
+		if err != nil || plain.MoveTargets != nil {
+			t.Errorf("the MCP read carries move_targets %v (%v)", plain.MoveTargets, err)
 		}
 	}
 }

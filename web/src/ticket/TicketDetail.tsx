@@ -1,7 +1,6 @@
 // The selected Ticket, shared by every view: TicketPane reads what the
 // pane needs beyond the Ticket, and TicketDetail draws it from props.
 import { useState } from "react";
-import { moveTargets } from "../api/actions/move";
 import type { EditView, ReportedModels, State, TicketView } from "../api/types";
 import { ago, CLAUDE_CODE_DEFAULT } from "../format";
 import { Markdown } from "../Markdown";
@@ -30,9 +29,8 @@ import { Select } from "../controls/Select";
 import { StateChip } from "../controls/StateChip";
 import { useApi, useSpec } from "../live";
 import { REASON_LABEL } from "../format";
-import { isCIItemReason } from "../needsme/model";
 import { AutoAcceptSwitch } from "./AutoAcceptSwitch";
-import { AUTO_ACCEPT_LABEL, canAutoAccept, moveText, wouldAutoAccept } from "./autoAccept";
+import { AUTO_ACCEPT_LABEL, moveText } from "./autoAccept";
 
 export interface TicketDetailProps {
   project: string;
@@ -43,8 +41,8 @@ export interface TicketDetailProps {
   // back, when given, is the link back from the read-error banner to where
   // the Ticket was chosen from.
   back?(): void;
-  // specLabels are the Labels of the Ticket's Spec once read, which the
-  // Auto-accept switch waits for.
+  // specLabels are the Labels of the Ticket's Spec once read, for the
+  // Auto-accept switch's note that the Spec's Label covers the Ticket.
   specLabels?: string[];
   now: Date;
   // reported is the Project's Reported Models, once read: what the Model
@@ -143,7 +141,7 @@ export function TicketDetail(props: TicketDetailProps) {
       {/* A Ticket in a CI item has the CI section in its action panel,
           with the failure options; any other has it here, under the
           header, so its CI never waits below the controls. */}
-      {!isCIItemReason(t.needs_me_reason) && <CISection ticket={t} project={props.project} />}
+      {!t.ci_item && <CISection ticket={t} project={props.project} />}
       <TicketBody {...props} ticket={t} editing={editing} />
     </>
   );
@@ -261,21 +259,20 @@ function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, o
   );
 }
 
-// TicketAutoAccept is the Ticket's Auto-accept switch, offered unless the
-// Ticket can't be auto-accepted or is Accepted, Done or Cancelled. It
-// reflects only the Ticket's own Label; when its Spec carries the Label, a
-// note says so. It waits for the Spec's Labels.
+// TicketAutoAccept is the Ticket's Auto-accept switch, where Go's view
+// offers it. It reflects only the Ticket's own Label; when its Spec carries
+// the Label, a note says so.
 function TicketAutoAccept({ project, ticket: t, specLabels, openSpec, archived }: Pick<TicketBodyProps, "project" | "ticket" | "specLabels" | "openSpec" | "archived">) {
-  if (!specLabels || !canAutoAccept(t, specLabels) || t.state === "Accepted" || t.state === "Done" || t.state === "Cancelled") return null;
+  if (!t.auto_accept_offered) return null;
   return (
     <AutoAcceptSwitch
       project={project}
       target={t.id}
       on={t.labels.includes(AUTO_ACCEPT_LABEL)}
-      accepts={t.state === "In Review" && wouldAutoAccept(t, specLabels) ? 1 : 0}
+      accepts={t.auto_accept_sweep ?? 0}
       archived={archived}
       viaSpec={
-        specLabels.includes(AUTO_ACCEPT_LABEL) && (
+        specLabels?.includes(AUTO_ACCEPT_LABEL) && (
           <>
             Auto-accepted via its Spec's Label: <SpecRef ticket={t} openSpec={openSpec} />
           </>
@@ -342,7 +339,7 @@ function LinkedNote({ project, ticket: t }: { project: string; ticket: TicketVie
 
 function MoveControl({ project, ticket: t, onMoved }: { project: string; ticket: TicketView; onMoved?(): void }) {
   const api = useApi();
-  const targets = moveTargets(t.state);
+  const targets = t.move_targets ?? [];
   const [to, setTo] = useState<State>(targets[0]);
   const { busy, error, run } = useAct();
   return (

@@ -432,14 +432,26 @@ describe("the Ticket pane's body", () => {
     expect(document.querySelector(".reason")).toBeNull();
   });
 
-  it("offers the Auto-accept switch only once its Spec's Labels are given", async () => {
+  it("offers the Auto-accept switch before its Spec's Labels are read", async () => {
     const { w, s } = await acme();
     const id = await s.ticket("acme", { title: "Pick a theme" });
-    const t = await w.api.getTicket("acme", id);
-    const { rerender } = await renderLive(w, <TicketDetail project="acme" ticket={t} now={w.now()} />);
-    expect(screen.queryByRole("group", { name: "Auto-accept" })).toBeNull();
-    rerender(<TicketDetail project="acme" ticket={t} now={w.now()} specLabels={[]} />);
+    await renderLive(w, <TicketDetail project="acme" ticket={await w.api.getTicket("acme", id)} now={w.now()} />);
     expect(screen.getByRole("group", { name: "Auto-accept" })).toBeInTheDocument();
+  });
+
+  it("names the kind on the Move of an auto-accept under the Project setting", async () => {
+    const { w, s } = await acme();
+    const spec = await s.spec("acme");
+    await w.api.setAutoAccept("acme", { merge: true });
+    const { ticket: id } = await s.agent(`${s.projectPath("acme")}/specs/${spec.slice(spec.lastIndexOf("-") + 1)}/open_spec_merge`, {
+      conflicts: ["a.go"],
+      base_tip: "b1",
+      spec_branch_tip: "s1",
+    });
+    await s.inReview("acme", id);
+    const d = await detailOf(w, id);
+    await userEvent.click(within(d).getByText(/^History/));
+    expect(within(d).getByText(/In Review → \w+ by human, Auto-accepted \(Project setting: Merge results\)/)).toBeInTheDocument();
   });
 
   it("opens its Spec through openSpec", async () => {
