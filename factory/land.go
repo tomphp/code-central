@@ -524,23 +524,26 @@ func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork
 	r := w.r
 	pl.r = r
 	head, what, missing := l.workIn(r, tk)
-	var err error
-	if missing == nil {
-		pl.reach, err = planTicketIntoBase(r, l.repos.baseOf(r), ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: rebase})
-	}
-	if old, ok := l.mergedOnOldBase(r, tk.ID); ok && !pl.reach.landed {
+	work := ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: rebase}
+	if old, ok := l.mergedOnOldBase(r, tk.ID); ok && (missing != nil || !work.hasLanded(r)) {
 		// Merged before the base changed and not landed yet, so waiting on
 		// its push or CI: it finishes on the base it was merged into.
 		pl.old = &old
 		return pl, true
 	}
-	var failed *planError
-	switch {
-	case missing != nil:
+	if missing != nil {
 		l.cantLandIn(ctx, tk, r, what+" isn't in this repository.")
 		return pl, false
+	}
+	var err error
+	pl.reach, err = planTicketIntoBase(r, l.repos.baseOf(r), work)
+	var failed *planError
+	switch {
 	case errors.As(err, &failed):
 		l.printf("warning: %s: can't %s%s: %v", tk.ID, failed.step, r.where(), failed.err)
+		return pl, false
+	case err != nil:
+		l.printf("warning: %s: can't plan landing%s: %v", tk.ID, r.where(), err)
 		return pl, false
 	}
 	return pl, true

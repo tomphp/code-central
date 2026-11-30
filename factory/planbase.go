@@ -14,6 +14,11 @@ type ticketWork struct {
 	rebase               bool
 }
 
+// hasLanded is whether w's landed commit in r holds its work.
+func (w ticketWork) hasLanded(r *repository) bool {
+	return w.landed != "" && r.git.IsAncestor(w.head, w.landed)
+}
+
 // planTicketIntoBase is how w reaches base in r. It is there already when
 // its landed commit holds head, or the base does. Under Rebase, work that
 // doesn't descend from the base's tip is replayed onto it first
@@ -22,7 +27,7 @@ type ticketWork struct {
 // base joins it by fast-forward, at its tip. Anything else joins by a
 // merge, unless that conflicts (ADR 0067).
 func planTicketIntoBase(r *repository, base string, w ticketWork) (reach, error) {
-	if w.landed != "" && r.git.IsAncestor(w.head, w.landed) {
+	if w.hasLanded(r) {
 		return reachedAlready(w.head, true), nil
 	}
 	tip, err := r.git.Commit("refs/heads/" + base)

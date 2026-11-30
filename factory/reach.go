@@ -42,7 +42,7 @@ type reachKind int
 
 const (
 	// reachThere is work the target holds already.
-	reachThere reachKind = iota
+	reachThere reachKind = iota + 1
 	// reachReady is work that can reach the target, after any rewrite,
 	// by its join.
 	reachReady
@@ -72,7 +72,8 @@ const (
 )
 
 // cause is why work can't reach the target yet, for each route to keep
-// its own handling.
+// its own handling. A Spec Branch that can't be rebuilt onto the base
+// joins them with the Spec into Base route.
 type cause int
 
 const (

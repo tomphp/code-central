@@ -5,7 +5,7 @@ import "fmt"
 // The planner's replay steps: a Ticket's work replayed onto its Spec
 // Branch or the base under Rebase, making the commits and moving nothing.
 
-// planReplay replays tk's work in r, head, onto onto, the Spec Branch's
+// planReplay replays ticket's work in r, head, onto onto, the Spec Branch's
 // tip, from its fork point (forkPoint), as replayFrom does.
 func planReplay(r *repository, ticket, branch, head, onto string) (rp *replay, conflicts []string, why string, err error) {
 	if why := cantReplay(r, branch, head, "its Spec Branch"); why != "" {
@@ -18,7 +18,7 @@ func planReplay(r *repository, ticket, branch, head, onto string) (rp *replay, c
 	return replayFrom(r, branch, head, fork, onto, "its Spec Branch")
 }
 
-// planBaseReplay replays tk's work in r, head, onto onto, the base's tip,
+// planBaseReplay replays a Ticket's work in r, head, onto onto, the base's tip,
 // with Land per Spec off: from head's merge base with onto, as
 // replayFrom does.
 func planBaseReplay(r *repository, branch, head, onto string) (rp *replay, conflicts []string, why string, err error) {
