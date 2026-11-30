@@ -20,8 +20,8 @@ type denialRules struct{}
 func (*Harness) Denials() harness.DenialRules { return denialRules{} }
 
 // Rule is the --allow-tool rule that allows the call: a shell command by
-// its first word, an MCP server's tool, a file write, and any other tool
-// by name.
+// its first word, an MCP server's tools by the server, a file write, and
+// any other tool by name.
 func (denialRules) Rule(d harness.Denial) string {
 	switch {
 	case d.Tool == "bash":
@@ -34,7 +34,7 @@ func (denialRules) Rule(d harness.Denial) string {
 		}
 		return "shell"
 	case d.MCPServer != "":
-		return d.MCPServer + "(" + strings.TrimPrefix(d.Tool, d.MCPServer+"-") + ")"
+		return d.MCPServer
 	case d.Tool == "edit" || d.Tool == "create":
 		return "write"
 	}

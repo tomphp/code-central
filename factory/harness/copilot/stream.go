@@ -67,14 +67,12 @@ func readStream(stdout io.Reader, t harness.Turn, now func() time.Time) end {
 			t.OnEvent(se)
 		}
 		switch ev.Type {
-		case "assistant.message":
-			for _, r := range ev.Data.ToolRequests {
-				e.reviewCalled = e.reviewCalled || calledReview(r.Name, r.Arguments)
-			}
 		case "tool.execution_complete":
+			r := tools[ev.Data.ToolCallID]
 			if ev.Data.Error.Code == deniedCode {
-				r := tools[ev.Data.ToolCallID]
 				e.denials = append(e.denials, harness.Denial{Tool: r.Name, Input: r.Arguments, MCPServer: r.MCPServer})
+			} else {
+				e.reviewCalled = e.reviewCalled || calledReview(r.Name, r.Arguments)
 			}
 		case "session.error":
 			e.sessionError = ev.Data.Message

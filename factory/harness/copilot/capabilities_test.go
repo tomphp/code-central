@@ -35,7 +35,7 @@ func TestADeniedCallBecomesTheAllowToolRuleThatAllowsIt(t *testing.T) {
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{"command":"touch denied.txt","description":"x"}`)}, "shell(touch:*)"},
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{"command":"  npm\tinstall"}`)}, "shell(npm:*)"},
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{}`)}, "shell"},
-		{harness.Denial{Tool: "github-mcp-create_issue", Input: json.RawMessage(`{}`), MCPServer: "github-mcp"}, "github-mcp(create_issue)"},
+		{harness.Denial{Tool: "github-mcp-create_issue", Input: json.RawMessage(`{}`), MCPServer: "github-mcp"}, "github-mcp"},
 		{harness.Denial{Tool: "edit", Input: json.RawMessage(`{"path":"/a/b.go"}`)}, "write"},
 		{harness.Denial{Tool: "create", Input: json.RawMessage(`{"path":"/a/c.go"}`)}, "write"},
 		{harness.Denial{Tool: "web_fetch", Input: json.RawMessage(`{"url":"https://example.com"}`)}, "web_fetch"},
@@ -93,10 +93,31 @@ func TestATurnCalledTheReviewWhenItRanTheCodeReviewAgentOrSkill(t *testing.T) {
 			t.Parallel()
 			tt := newTurnTest(t, options{})
 
-			o := tt.run("turn-1", factorytest.CopilotToolCall("c1", c.tool, c.arguments), factorytest.CopilotResult(0))
+			o := tt.run("turn-1",
+				factorytest.CopilotToolCall("c1", c.tool, c.arguments),
+				factorytest.CopilotToolResult("c1", "done", true),
+				factorytest.CopilotResult(0))
 
 			if o.ReviewCalled != c.want {
 				t.Errorf("ReviewCalled %t, want %t", o.ReviewCalled, c.want)
+			}
+		})
+	}
+}
+
+func TestADeniedOrUnfinishedReviewCallIsNoReview(t *testing.T) {
+	t.Parallel()
+	review := factorytest.CopilotToolCall("c1", "skill", `{"skill":"code-review"}`)
+	for name, steps := range map[string][]factorytest.Step{
+		"denied":     {review, factorytest.CopilotDenied("c1"), factorytest.CopilotResult(0)},
+		"unfinished": {review, factorytest.CopilotResult(0)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			tt := newTurnTest(t, options{})
+
+			if o := tt.run("turn-1", steps...); o.ReviewCalled {
+				t.Error("ReviewCalled, want a review only once its call ran")
 			}
 		})
 	}

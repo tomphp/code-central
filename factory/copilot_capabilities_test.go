@@ -36,7 +36,7 @@ func TestACopilotTurnThatEndsWithDeniedCallsGetsARoundAskingForEachAllowToolRule
 	if len(qs) != 2 {
 		t.Fatalf("%d Questions, want one per distinct denied call: %+v", len(qs), qs)
 	}
-	for i, rule := range []string{"shell(npm:*)", "github(create_issue)"} {
+	for i, rule := range []string{"shell(npm:*)", "github"} {
 		q := qs[i]
 		if !strings.Contains(q.Title, rule) || !strings.Contains(q.Body, "allow `"+rule+"`") || !strings.Contains(q.Body, "--allow-tool rule") {
 			t.Errorf("Question %d = %q / %q; want it to offer the rule %s", i+1, q.Title, q.Body, rule)
@@ -143,7 +143,8 @@ func TestACopilotImplementationFinishThatRanCodeReviewGetsNoComment(t *testing.T
 			t.Parallel()
 			h := factorytest.New(t)
 			id := h.ReadyTicket("Reviewed")
-			h.Script(id, append(commitFile("main.go"), call, finishWithBranch("Done."), factorytest.CopilotResult(0))...)
+			ran := factorytest.CopilotToolResult("c1", "No findings.", true)
+			h.Script(id, append(commitFile("main.go"), call, ran, finishWithBranch("Done."), factorytest.CopilotResult(0))...)
 			h.Start("--harness", "copilot")
 			tk := h.WantState(id, domain.InReview)
 			if reviewSkippedComment(tk) {

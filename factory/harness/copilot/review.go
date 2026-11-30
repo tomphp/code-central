@@ -4,12 +4,13 @@ package copilot
 
 import (
 	"encoding/json"
-	"strings"
+
+	"github.com/tomoram/code-central/factory/harness"
 )
 
 // calledReview reports whether a tool call runs code review: the task tool
 // starting the code-review agent, or the skill tool running the
-// code-review skill under any plugin prefix (mattpocock-skills:code-review).
+// code-review skill.
 func calledReview(tool string, arguments json.RawMessage) bool {
 	var in struct {
 		AgentType string `json:"agent_type"`
@@ -22,7 +23,7 @@ func calledReview(tool string, arguments json.RawMessage) bool {
 	case "task":
 		return in.AgentType == "code-review"
 	case "skill":
-		return in.Skill[strings.LastIndex(in.Skill, ":")+1:] == "code-review"
+		return harness.IsReviewSkill(in.Skill)
 	}
 	return false
 }
