@@ -124,78 +124,6 @@ type replay struct {
 	branch, head, worktree, tip string
 }
 
-// planReplay replays tk's work in r, head, onto onto, the Spec Branch's
-// tip, from its fork point (forkPoint), as replayFrom does.
-func (l *lander) planReplay(r *repository, ticket, branch, head, onto string) (rp *replay, conflicts []string, why string, err error) {
-	if why := cantReplay(r, branch, head, "its Spec Branch"); why != "" {
-		return nil, nil, why, nil
-	}
-	fork, err := forkPoint(r, ticket, head, onto)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	return l.replayFrom(r, branch, head, fork, onto, "its Spec Branch")
-}
-
-// planBaseReplay replays tk's work in r, head, onto onto, the base's tip,
-// with Land per Spec off: from head's merge base with onto, as
-// replayFrom does.
-func (l *lander) planBaseReplay(r *repository, branch, head, onto string) (rp *replay, conflicts []string, why string, err error) {
-	if why := cantReplay(r, branch, head, "the base"); why != "" {
-		return nil, nil, why, nil
-	}
-	fork, err := r.git.MergeBase(head, onto)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	return l.replayFrom(r, branch, head, fork, onto, "the base")
-}
-
-// cantReplay says why a Ticket's work in r, head, can't be replayed onto
-// target, named for the note, and its branch moved there: it has no
-// branch, or its branch has moved on from head. "" when it can.
-func cantReplay(r *repository, branch, head, target string) string {
-	if branch == "" {
-		return fmt.Sprintf("it has no branch to move to its work replayed onto %s, as Rebase does.", target)
-	}
-	if tip, err := r.git.Commit("refs/heads/" + branch); err != nil || tip != head {
-		return fmt.Sprintf("its branch %s isn't at its finish commit %s, so which work to replay onto %s is unclear. Send it back to finish again at the branch's head.", branch, short(head), target)
-	}
-	return ""
-}
-
-// replayFrom replays a Ticket's work in r, head, from fork onto onto, the
-// tip of target, named for the note: the non-merge commits on head's
-// first-parent line after fork (replayLine). It makes the commits and
-// moves nothing. It returns the files the first commit that doesn't apply
-// cleanly conflicts in, or why it can't replay the work: uncommitted
-// changes in the branch's worktree in the way of moving it.
-func (l *lander) replayFrom(r *repository, branch, head, fork, onto, target string) (rp *replay, conflicts []string, why string, err error) {
-	tip, conflicts, err := replayLine(r, head, fork, onto, false)
-	if err != nil || len(conflicts) > 0 {
-		return nil, conflicts, "", err
-	}
-	rp = &replay{branch: branch, head: head, tip: tip}
-	list, err := r.git.Worktrees()
-	if err != nil {
-		return nil, nil, "", err
-	}
-	for _, w := range list {
-		if w.Branch != branch {
-			continue
-		}
-		status, err := r.git.Status(w.Path)
-		if err != nil {
-			return nil, nil, "", err
-		}
-		if status != "" {
-			return nil, nil, fmt.Sprintf("uncommitted changes in %s, where %s is checked out, are in the way of moving it to its commits replayed onto %s:\n\n%s", w.Path, branch, target, status), nil
-		}
-		rp.worktree = w.Path
-	}
-	return rp, nil, "", nil
-}
-
 // replayLine replays onto onto the commits on head's first-parent line
 // after from, oldest first, each with its author, author date and
 // message, dropping commits that change nothing as `git rebase` does. It
@@ -243,49 +171,6 @@ func replayLine(r *repository, head, from, onto string, merges bool) (tip string
 	return tip, nil, nil
 }
 
-// specBranchReplacement is a Spec Branch's move to a Spec merge Ticket's
-// rebased result under Rebase: from tip, its tip now, to next, the
-// Ticket's head with the commits the Spec Branch gained after fork, the
-// Ticket's fork point, replayed onto it. next doesn't descend from tip.
-type specBranchReplacement struct {
-	fork, tip, next string
-}
-
-// planSpecBranchReplacement works out replacing the Spec Branch branch in
-// r, at tip, with a Spec merge Ticket's head under Rebase: the Ticket's
-// branch was cut from the Spec Branch, at its fork point, and its agent
-// rebased it onto the base, so head doesn't descend from the Spec Branch.
-// When the Spec Branch is still at the fork point, head is the new tip.
-// When it has gone on since, because other Tickets were accepted
-// meanwhile, their commits after the fork point are replayed onto head
-// first, each `Merge <id>` remade (replayLine), so none is lost or
-// duplicated. It makes the commits and moves nothing. It returns the
-// files the first commit that doesn't apply cleanly conflicts in, with
-// the replacement's fork point and no next, or why it can't: without a
-// fork ref the Spec Branch holds, it can't tell which of the Spec
-// Branch's commits the branch lacks, and replaying from head's merge
-// base with it would replay the whole Spec Branch.
-func planSpecBranchReplacement(r *repository, ticket, branch, head, tip string) (rp *specBranchReplacement, conflicts []string, why string, err error) {
-	fork, err := r.git.Commit(forkRef(ticket))
-	if err != nil || !r.git.IsAncestor(fork, tip) {
-		return nil, nil, fmt.Sprintf("the Factory doesn't know where its branch forked from %s (its fork point isn't recorded, or %s no longer holds it), so it can't tell which of %s's commits to replay onto the branch. Move %s to the branch by hand, with any commits %s gained since the branch was cut rebased onto it first, and the Factory carries on.", branch, branch, branch, branch, branch), nil
-	}
-	rp = &specBranchReplacement{fork: fork, tip: tip, next: head}
-	if fork == tip {
-		return rp, nil, "", nil
-	}
-	next, conflicts, err := replayLine(r, tip, fork, head, true)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	if len(conflicts) > 0 {
-		rp.next = ""
-		return rp, conflicts, "", nil
-	}
-	rp.next = next
-	return rp, nil, "", nil
-}
-
 // apply moves the Ticket's branch in r to the replayed commits. Its fork
 // ref, to onto, the Spec Branch's or the base's tip they were replayed
 // onto, and its replayed ref, to them, move first, so that a branch found
@@ -322,35 +207,4 @@ func (rp *replay) move(r *repository) error {
 		return fmt.Errorf("can't move %s to its replayed commits: %v", rp.branch, err)
 	}
 	return nil
-}
-
-// rebaseSpecBranch rebuilds a Spec Branch in r, at tip, onto the base's
-// tip, onto, for landing it under Rebase (rebuildOnto): the non-merge
-// commits on its first-parent line that onto doesn't reach are replayed,
-// and each merge there, a `Merge <id>` made before Rebase was on, is
-// remade as a merge of the new tip and the same second parent. Nothing is
-// moved. It returns the rebuilt tip and each old commit's rebuilt one, or
-// the files the first commit that doesn't apply cleanly conflicts in, or
-// why it can't rebuild it.
-func (l *lander) rebaseSpecBranch(r *repository, onto, tip string) (rebased rebuilt, conflicts []string, why string) {
-	line, err := r.git.FirstParents(tip, onto)
-	if err != nil {
-		return rebuilt{}, nil, err.Error()
-	}
-	// The Spec Branch's own merges are the Factory's, made into it.
-	heads := map[string]bool{}
-	for _, c := range line {
-		parents, err := r.git.ParentsOf(c)
-		if err != nil {
-			return rebuilt{}, nil, err.Error()
-		}
-		if len(parents) == 2 {
-			heads[parents[1]] = true
-		}
-	}
-	made, conflicts, why := l.rebuildOnto(r, onto, tip, heads)
-	if why != "" {
-		return rebuilt{}, conflicts, why
-	}
-	return made, nil, ""
 }

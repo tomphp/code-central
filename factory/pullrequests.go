@@ -131,18 +131,18 @@ func (l *lander) planPushRebases(ctx context.Context, tk api.TicketView, policie
 		if err != nil || r.git.IsAncestor(baseTip, head) {
 			continue
 		}
-		rp, files, why, err := l.planBaseReplay(r, v.Branch, head, baseTip)
+		o, err := planBaseReplay(r, v.Branch, head, baseTip)
 		switch {
 		case err != nil:
 			l.printf("warning: %s: can't replay%s: %v", tk.ID, r.where(), err)
 			return nil, nil, false
-		case why != "":
-			l.cantPushIn(ctx, tk, r, why)
+		case o.kind == reachCantYet:
+			l.cantPushIn(ctx, tk, r, o.reason)
 			return nil, nil, false
-		case len(files) > 0:
-			conflicts = append(conflicts, landConflict{r: r, head: head, into: base, tip: baseTip, files: files, rebase: true, replaying: true})
+		case o.kind == reachConflicts:
+			conflicts = append(conflicts, landConflict{r: r, head: head, into: base, tip: baseTip, files: o.files, rebase: true, replaying: true})
 		default:
-			rebases[r] = pushRebase{replay: rp, onto: baseTip}
+			rebases[r] = pushRebase{replay: o.replay, onto: baseTip}
 		}
 	}
 	return rebases, conflicts, true
