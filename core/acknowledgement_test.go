@@ -429,7 +429,7 @@ func TestPostRoundAcknowledgesWithTheRoundAndTheNextStep(t *testing.T) {
 	// claims: posting a Round is the Claim's latest activity.
 	wantTicketAcknowledgement(t, v, "acme-2", t0.Add(10*time.Minute), domain.NeedsAnswer, []string{"state", "claims", "rounds", "moves", "needs_me_reason"}, 0)
 	out := resultJSON(t, v)
-	if out["round"] != float64(1) || out["next_step"] != "End your turn now, after running `code-central wait acme-2` in the background if you can run background commands." {
+	if out["round"] != float64(1) || out["next_step"] != "End your turn now, after running `code-central wait acme-2` in the background with the longest timeout (7200000 ms) if you can." {
 		t.Fatalf("acknowledgement %v, want round 1 and the next step", out)
 	}
 }
@@ -476,7 +476,7 @@ func TestClaimEndingActionsAndPostRoundWithFullReturnTheirFormerResult(t *testin
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := map[string]any{"round": float64(1), "next_step": "End your turn now, after running `code-central wait acme-2` in the background if you can run background commands."}
+		want := map[string]any{"round": float64(1), "next_step": "End your turn now, after running `code-central wait acme-2` in the background with the longest timeout (7200000 ms) if you can."}
 		if out := resultJSON(t, v); !reflect.DeepEqual(out, want) {
 			t.Fatalf("with full: %v, want %v", out, want)
 		}

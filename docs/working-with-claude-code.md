@@ -124,7 +124,7 @@ Type the slash command yourself. `/to-spec`, `/to-tickets` and `/implement` only
    Answer the questions in the Code Central UI, since only answers given there are recorded. …
    ```
 
-   It may ask to run `code-central wait acme-shop-2` in the background. If you allow it, the session picks the answers up by itself once you've answered. If you don't, tell it when you're done, as below.
+   It may ask to run `code-central wait acme-shop-2` in the background with the longest timeout it can set. If you allow it, the session picks the answers up by itself once you've answered. If you don't, tell it when you're done, as below.
 
    Check: **Needs Me** in the UI shows 1, and the Requirement's row reads *Grilling: Questions*. Click the row: `acme-shop-2` (shown as `#2` while only Acme Shop is selected) is in Needs Answer, with *Round 1, 6 of 6 open*.
 

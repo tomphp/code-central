@@ -49,10 +49,10 @@ func init() {
 				if out["round"] != 1.0 {
 					t.Fatalf("round %v in %v", out["round"], out)
 				}
-				field("next_step", "End your turn now, after running `code-central wait acme-3` in the background if you can run background commands.")(t, out)
+				field("next_step", "End your turn now, after running `code-central wait acme-3` in the background with the longest timeout (7200000 ms) if you can.")(t, out)
 			},
 			full: func(t *testing.T, out map[string]any) {
-				want := map[string]any{"round": 1.0, "next_step": "End your turn now, after running `code-central wait acme-3` in the background if you can run background commands."}
+				want := map[string]any{"round": 1.0, "next_step": "End your turn now, after running `code-central wait acme-3` in the background with the longest timeout (7200000 ms) if you can."}
 				if !reflect.DeepEqual(out, want) {
 					t.Fatalf("with full: %v, want %v", out, want)
 				}
