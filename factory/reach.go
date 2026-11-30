@@ -23,12 +23,14 @@ type reach struct {
 	// landed is, on reachThere, whether the work's landed commit holds
 	// head, so it has landed already, rather than the target holding it.
 	landed bool
-	// replay and replacement are, on reachReady, the rewrite to make
-	// before the join: the Ticket's branch moved to its work replayed onto
-	// tip, or, for a Spec merge Ticket, the Spec Branch moved from tip to
-	// head, its rebased result.
+	// replay, replacement and rebuild are, on reachReady, the rewrite to
+	// make before the join: the Ticket's branch moved to its work replayed
+	// onto tip; for a Spec merge Ticket, the Spec Branch moved from tip to
+	// head, its rebased result; or, for a Spec into Base, the Spec Branch
+	// moved to head, itself rebuilt onto the base's tip.
 	replay      *replay
 	replacement *specBranchReplacement
+	rebuild     *specBranchRebuild
 	join        join
 	// tree is the tree MergeTree made, on a reachReady by joinMerge.
 	tree string
@@ -80,8 +82,7 @@ const (
 )
 
 // cause is why work can't reach the target yet, for each route to keep
-// its own handling. A Spec Branch that can't be rebuilt onto the base
-// joins them with the Spec into Base route.
+// its own handling.
 type cause int
 
 const (
@@ -91,6 +92,12 @@ const (
 	// its branch has moved on, uncommitted changes are in the way, or, to
 	// replace a Spec Branch, its fork point isn't recorded.
 	causeCantReplay
+	// causeSpecBranchMissing is a Spec into Base whose Spec Branch isn't a
+	// branch.
+	causeSpecBranchMissing
+	// causeCantRebuild is a Spec Branch that can't be rebuilt onto the
+	// base: it holds a merge with more than two parents.
+	causeCantRebuild
 )
 
 func reachedAlready(head string, landed bool) reach {

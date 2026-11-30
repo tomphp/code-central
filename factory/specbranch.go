@@ -180,7 +180,7 @@ func (l *lander) planSpecBranchMerge(ctx context.Context, tk api.TicketView, w c
 	}
 	m = specBranchMerge{r: r, tip: tip, replayed: replayed}
 	if m.reach, err = planTicketIntoSpecBranch(r, tk.Spec.Branch, tip, work); err != nil {
-		l.warnPlanFailed(tk, r, err)
+		l.warnPlanFailed(tk.ID, r, err)
 		return m, false
 	}
 	return m, true
@@ -318,11 +318,9 @@ func (l *lander) landSpecs(ctx context.Context, p api.ProjectView) {
 // merged, as landing sees to it, or the Spec Branch is missing or in the
 // base already. ok is false when the Spec can't land this poll: r's base
 // is broken or not level with the remote's, or the merge can't be tried.
-// Where Rebase is in force, a Spec Branch about to be pushed, its tip not
-// on the remote yet, that doesn't descend from the fetched base's tip is
-// rebased onto it first (rebaseSpecBranch), and a conflict there is the
-// plan's; one pushed already isn't rebased again as the base moves, so
-// its CI doesn't rerun on each move.
+// How the Spec Branch reaches the base is planSpecIntoBase's: under
+// Rebase, one about to be pushed is rebuilt onto the fetched base first,
+// and a conflict there is the plan's.
 func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.TicketView, policies api.LandingPolicies) (pl specPlan, push, ok bool) {
 	if slices.ContainsFunc(tickets, func(tk api.TicketView) bool { return pullRequestMergedIn(tk, r) }) {
 		return pl, false, true
@@ -330,34 +328,19 @@ func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.Tic
 	if l.held(r, policies) != "" || !l.stateOf(r).current {
 		return pl, false, false
 	}
-	id, branch := spec.ID, spec.Branch
-	tip, err := r.git.Commit("refs/heads/" + branch)
-	if err != nil || l.repos.inBaseOf(r, tip) {
+	pl = specPlan{r: r, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
+	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: pl.rebase, pullRequest: true})
+	switch {
+	case err != nil:
+		l.warnPlanFailed(spec.ID, r, err)
+		return pl, false, false
+	case o.kind == reachThere, o.cause == causeSpecBranchMissing:
 		return pl, false, true
-	}
-	base := l.repos.baseOf(r)
-	baseTip, err := r.git.Commit("refs/heads/" + base)
-	if err != nil {
+	case o.kind == reachCantYet:
+		l.warnSpecCantLand(spec, r, o)
 		return pl, false, false
 	}
-	pl = specPlan{r: r, tickets: tickets, tip: tip, baseTip: baseTip, push: true, rebase: r.policy(policies).RebaseInForce()}
-	if pl.rebase && !r.git.IsAncestor(tip, "refs/remotes/"+r.remote+"/"+branch) && !r.git.IsAncestor(baseTip, tip) {
-		rebased, conflicts, why := l.rebaseSpecBranch(r, baseTip, tip)
-		switch {
-		case len(conflicts) > 0:
-			pl.conflicts = conflicts
-			return pl, true, true
-		case why != "":
-			l.printf("warning: %s: can't rebase %s onto %s%s: %s", id, branch, base, r.where(), why)
-			return pl, false, false
-		}
-		pl.rebasedFrom, pl.tip, pl.rewritten = tip, rebased.tip, rebased.rewritten
-		return pl, true, true
-	}
-	if _, pl.conflicts, err = r.git.MergeTree(baseTip, tip); err != nil {
-		l.printf("warning: %s: can't merge %s%s: %v", id, branch, r.where(), err)
-		return pl, false, false
-	}
+	pl.reach = o
 	return pl, true, true
 }
 
@@ -373,13 +356,14 @@ func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.Tic
 // the Repositories where it did.
 func (l *lander) pushSpecBranch(ctx context.Context, spec api.SpecRef, pushedIn []string, policies api.LandingPolicies, pl specPlan) {
 	id, branch := spec.ID, spec.Branch
-	why, ok := l.foreignSpecBranch(ctx, pl.r, branch, pl.tip, pushedIn)
+	tip := pl.reach.head
+	why, ok := l.foreignSpecBranch(ctx, pl.r, branch, tip, pushedIn)
 	if !ok {
 		return
 	}
 	var pushed bool
 	if why == "" {
-		pushed, why = l.push(ctx, pl.r, pl.r.remote, branch, pl.tip, pl.rebase)
+		pushed, why = l.push(ctx, pl.r, pl.r.remote, branch, tip, pl.rebase)
 	}
 	if why != "" {
 		for _, tk := range pl.tickets {
@@ -392,7 +376,7 @@ func (l *lander) pushSpecBranch(ctx context.Context, spec api.SpecRef, pushedIn 
 		l.printf("%s: pushed %s to %s%s", id, branch, pl.r.remote, pl.r.where())
 	}
 	for _, tk := range pl.tickets {
-		l.reportPushed(ctx, tk, policies, pl.r, branch, l.remoteTip(pl.r, pl.r.remote, branch, pl.tip))
+		l.reportPushed(ctx, tk, policies, pl.r, branch, l.remoteTip(pl.r, pl.r.remote, branch, tip))
 	}
 }
 
@@ -503,24 +487,23 @@ func ticketsIn(tickets []api.TicketView, r *repository) []api.TicketView {
 // specPlan is how the Factory lands a Spec in r, worked out before it
 // lands it in any Repository: tickets are the Spec's waiting Tickets that
 // changed r and haven't landed there. With push, under Pull Request, the
-// Spec Branch at tip is pushed for the Spec's pull request, unless it
-// conflicts with the base at baseTip. Otherwise they land at old, a merge
-// it made into a base the Project no longer names; at once when the base
-// holds the Spec Branch's tip already; or by merging the Spec Branch at
-// tip into the base at baseTip, making tree, unless that conflicts. Under
-// Rebase, tip may be the Spec Branch rebased onto baseTip, from
-// rebasedFrom, where the Spec Branch is until it is moved to tip, with
-// each commit the rebase rewrote in rewritten; rebase says Rebase is in
-// force in r.
+// Spec Branch at reach's head is pushed for the Spec's pull request,
+// unless it conflicts with the base. Otherwise they land at old, a merge
+// it made into a base the Project no longer names, or as reach says: at
+// once when the base holds the Spec Branch's tip already, or by merging
+// the Spec Branch, after any rebuild onto the base, unless that
+// conflicts. rebase says Rebase is in force in r.
 type specPlan struct {
-	r                               *repository
-	tickets                         []api.TicketView
-	old                             *mergeOn
-	tip, baseTip, tree, rebasedFrom string
-	rewritten                       map[string]string
-	inBase, push, rebase            bool
-	conflicts                       []string
+	r            *repository
+	tickets      []api.TicketView
+	old          *mergeOn
+	reach        reach
+	push, rebase bool
 }
+
+func (pl specPlan) inBase() bool { return pl.reach.kind == reachThere }
+
+func (pl specPlan) conflicts() bool { return pl.reach.kind == reachConflicts }
 
 // mergeSpec lands spec's waiting Tickets, tickets, in each Repository
 // they changed: where its Landing Policy holds for mergesThere, it merges
@@ -573,7 +556,7 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 				return readable
 			}
 		}
-		if len(pl.conflicts) > 0 {
+		if pl.conflicts() {
 			conflicts = append(conflicts, pl)
 		}
 		plans = append(plans, pl)
@@ -590,7 +573,7 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 	}
 	for _, pl := range plans {
 		switch {
-		case len(conflicts) > 0 && (pl.push || pl.old == nil && !pl.inBase):
+		case len(conflicts) > 0 && (pl.push || pl.old == nil && !pl.inBase()):
 			// Nothing is merged or pushed while a Spec Branch conflicts, but
 			// a merge made already goes on to its push and land.
 		case pl.push:
@@ -602,51 +585,43 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 	return true
 }
 
-// planSpec works out how spec lands tickets in r. With rebase,
-// Rebase being in force there, a Spec Branch that doesn't descend from
-// the base's tip is rebased onto it first (rebaseSpecBranch), and a
-// conflict there is the plan's. ok is false when it can't, and then
-// handled is mergeSpec's answer: false when the Spec Branch can't be
-// read, true with a line saying why otherwise.
+// planSpec works out how spec lands tickets in r: at the merge it made
+// into a base the Project no longer names, or as planSpecIntoBase plans,
+// with rebase, Rebase being in force there. ok is false when it can't,
+// and then handled is mergeSpec's answer: false when the Spec Branch
+// isn't a branch, true with a line saying why otherwise.
 func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketView, rebase bool) (pl specPlan, handled, ok bool) {
-	id, branch := spec.ID, spec.Branch
 	pl = specPlan{r: r, tickets: tickets, rebase: rebase}
-	tip, err := r.git.Commit("refs/heads/" + branch)
-	if err != nil {
-		return pl, false, false
-	}
-	pl.tip = tip
 	if old, ok := l.mergedOnOldBase(r, tickets[0].ID); ok {
 		// Merged before the base changed, so finishing on its push or CI.
 		pl.old = &old
 		return pl, true, true
 	}
-	base := l.repos.baseOf(r)
-	if pl.baseTip, err = r.git.Commit("refs/heads/" + base); err != nil {
-		l.printf("warning: %s: the base, %s, isn't a branch%s, so the Spec can't land", id, base, r.where())
+	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: rebase})
+	switch {
+	case err != nil:
+		l.warnPlanFailed(spec.ID, r, err)
+		return pl, true, false
+	case o.cause == causeSpecBranchMissing:
+		return pl, false, false
+	case o.kind == reachCantYet:
+		l.warnSpecCantLand(spec, r, o)
 		return pl, true, false
 	}
-	if l.repos.inBaseOf(r, tip) {
-		pl.inBase = true
-		return pl, true, true
-	}
-	if rebase && !r.git.IsAncestor(pl.baseTip, tip) {
-		rebased, conflicts, why := l.rebaseSpecBranch(r, pl.baseTip, tip)
-		switch {
-		case len(conflicts) > 0:
-			pl.conflicts = conflicts
-			return pl, true, true
-		case why != "":
-			l.printf("warning: %s: can't rebase %s onto %s%s: %s", id, branch, base, r.where(), why)
-			return pl, true, false
-		}
-		pl.rebasedFrom, pl.tip, pl.rewritten = tip, rebased.tip, rebased.rewritten
-	}
-	if pl.tree, pl.conflicts, err = r.git.MergeTree(pl.baseTip, pl.tip); err != nil {
-		l.printf("warning: %s: can't merge %s%s: %v", id, branch, r.where(), err)
-		return pl, true, false
-	}
+	pl.reach = o
 	return pl, true, true
+}
+
+// warnSpecCantLand prints the warning line for spec's Spec Branch, which
+// can't reach the base in r yet, as o says.
+func (l *lander) warnSpecCantLand(spec api.SpecRef, r *repository, o reach) {
+	base := l.repos.baseOf(r)
+	switch o.cause {
+	case causeTargetMissing:
+		l.printf("warning: %s: the base, %s, isn't a branch%s, so the Spec can't land", spec.ID, base, r.where())
+	case causeCantRebuild:
+		l.printf("warning: %s: can't rebase %s onto %s%s: %s", spec.ID, spec.Branch, base, r.where(), o.reason)
+	}
 }
 
 // landsHere reports whether mergeSpec lands pl's Tickets, rather than the
@@ -655,7 +630,7 @@ func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketV
 // onto the Spec Branch under Rebase and the Spec Branch since rebased
 // onto the base.
 func (l *lander) landsHere(pl specPlan) bool {
-	if pl.push || !pl.inBase {
+	if pl.push || !pl.inBase() {
 		return true
 	}
 	return slices.ContainsFunc(pl.tickets, func(tk api.TicketView) bool {
@@ -673,14 +648,15 @@ func (l *lander) landsHere(pl specPlan) bool {
 func (l *lander) moveRebasedSpecBranches(ctx context.Context, spec api.SpecRef, plans []specPlan) bool {
 	id, branch := spec.ID, spec.Branch
 	for _, pl := range plans {
-		if pl.rebasedFrom == "" {
+		rb := pl.reach.rebuild
+		if rb == nil {
 			continue
 		}
-		if err := pl.r.git.UpdateRef("refs/heads/"+branch, pl.tip, pl.rebasedFrom); err != nil {
+		if err := pl.r.git.UpdateRef("refs/heads/"+branch, pl.reach.head, rb.from); err != nil {
 			l.printf("warning: %s: can't move %s to its rebase onto %s%s: %v", id, branch, l.repos.baseOf(pl.r), pl.r.where(), err)
 			return false
 		}
-		l.printf("%s: rebased %s onto %s at %s%s", id, branch, l.repos.baseOf(pl.r), short(pl.tip), pl.r.where())
+		l.printf("%s: rebased %s onto %s at %s%s", id, branch, l.repos.baseOf(pl.r), short(pl.reach.head), pl.r.where())
 		for _, tk := range pl.tickets {
 			l.moveTicketToRewrite(ctx, tk, pl)
 		}
@@ -695,16 +671,16 @@ func (l *lander) moveRebasedSpecBranches(ctx context.Context, spec api.SpecRef, 
 // is in the base once the Spec merges. Its Spec merge is reported again at
 // the rewritten commit. What the rebase didn't rewrite stays.
 func (l *lander) moveTicketToRewrite(ctx context.Context, tk api.TicketView, pl specPlan) {
-	r := pl.r
+	r, rewritten := pl.r, pl.reach.rebuild.rewritten
 	branch := branchIn(tk, r)
 	replayed, atReplayed := replayedTip(r, tk.ID, branch)
 	for _, ref := range []string{replayedRef(tk.ID), forkRef(tk.ID)} {
 		old, err := r.git.Commit(ref)
-		if err == nil && pl.rewritten[old] != "" {
-			l.moveToRewrite(tk, r, ref, old, pl.rewritten[old])
+		if err == nil && rewritten[old] != "" {
+			l.moveToRewrite(tk, r, ref, old, rewritten[old])
 		}
 	}
-	made := pl.rewritten[replayed]
+	made := rewritten[replayed]
 	if !atReplayed || made == "" {
 		return
 	}
@@ -727,25 +703,25 @@ func (l *lander) moveToRewrite(tk api.TicketView, r *repository, ref, old, made 
 // the Spec's merge and advancing the base first when it needs one. It
 // reports whether landing can go on to the next Repository.
 func (l *lander) landSpecIn(ctx context.Context, spec api.SpecDetail, p api.ProjectView, pl specPlan) bool {
-	r, base := pl.r, l.repos.baseOf(pl.r)
+	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
 	switch {
 	case pl.old != nil:
 		// It lands on the base it was merged into.
 		return l.landEachAt(ctx, pl.tickets, p, r, pl.old.base, pl.old.commit)
-	case pl.inBase:
+	case pl.inBase():
 		// Merged here on an earlier poll whose landing then failed.
-		commit := pl.tip
+		commit := o.head
 		if m, ok := l.stateOf(r).mergedOn[pl.tickets[0].ID]; ok && m.base == base {
 			commit = m.commit
 		}
 		return l.landEachAt(ctx, pl.tickets, p, r, base, commit)
 	}
-	merge, err := r.git.CommitTree(pl.tree, fmt.Sprintf("Merge spec %s: %s", spec.ID, spec.Title), pl.baseTip, pl.tip)
+	merge, err := r.git.CommitTree(o.tree, fmt.Sprintf("Merge spec %s: %s", spec.ID, spec.Title), o.tip, o.head)
 	if err != nil {
 		l.printf("warning: %s: can't make the merge commit%s: %v", spec.ID, r.where(), err)
 		return false
 	}
-	if why := l.advanceBase(r, pl.baseTip, merge); why != "" {
+	if why := l.advanceBase(r, o.tip, merge); why != "" {
 		for _, tk := range pl.tickets {
 			l.cantLandIn(ctx, tk, r, why)
 		}
@@ -840,11 +816,13 @@ func (l *lander) openSpecConflict(ctx context.Context, spec api.SpecDetail, conf
 	var names []string
 	if several {
 		for _, pl := range conflicts {
-			in.Repositories = append(in.Repositories, api.SpecMergeConflict{Name: pl.r.name, Conflicts: pl.conflicts, BaseTip: pl.baseTip, SpecBranchTip: pl.tip})
+			o := pl.reach
+			in.Repositories = append(in.Repositories, api.SpecMergeConflict{Name: pl.r.name, Conflicts: o.files, BaseTip: o.tip, SpecBranchTip: o.head})
 			names = append(names, pl.r.name)
 		}
 	} else {
-		in.Conflicts, in.BaseTip, in.SpecBranchTip = conflicts[0].conflicts, conflicts[0].baseTip, conflicts[0].tip
+		o := conflicts[0].reach
+		in.Conflicts, in.BaseTip, in.SpecBranchTip = o.files, o.tip, o.head
 	}
 	res, err := l.client.OpenSpecMerge(ctx, l.project, in)
 	if err != nil {
