@@ -223,5 +223,5 @@ func TestTheFactoryOnCopilotReportsItsAliasesAndEffortLevels(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
 	h.Start("--harness", "copilot")
-	wantAccepts(t, wantReport(t, h), claudeLevels, []string{"opus", "sonnet", "haiku"}, "", "")
+	wantAccepts(t, wantReport(t, h), []string{"low", "medium", "high", "xhigh", "max"}, []string{"opus", "sonnet", "haiku"}, "", "")
 }

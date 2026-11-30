@@ -1,12 +1,9 @@
-// Model Aliases (ADR 0079): Copilot doesn't know Claude Code's aliases,
-// so the Harness turns them into Copilot's own model IDs.
-
 package copilot
 
 import "github.com/tomoram/code-central/factory/harness"
 
-// modelIDs is Copilot's model ID for each alias, kept current by hand
-// (docs/research/copilot-cli.md, fact 13).
+// modelIDs is Copilot's model ID for each alias (ADR 0079), kept
+// current by hand (docs/research/copilot-cli.md, fact 13).
 var modelIDs = map[string]string{
 	"opus":   "claude-opus-5.5",
 	"sonnet": "claude-sonnet-5.5",
