@@ -300,6 +300,19 @@ func TestHookSessionIDAnswersCopilotWithItsStdinSession(t *testing.T) {
 	}
 }
 
+func TestHookSessionIDCompletesTheCapturedCopilotCall(t *testing.T) {
+	t.Parallel()
+	captured, err := os.ReadFile("../docs/research/copilot-cli/hook-pre-tool-use.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := hookUpdatedInput(t, string(captured))
+	want := map[string]any{"ticket": "scratch-2", "session_id": "aaf9a21e-3401-46c8-be0d-fe3be2f9b0af", "working_dir": "/tmp/scratch/repo", "client_version": cli.Version}
+	if b, w := mustJSON(got), mustJSON(want); !bytes.Equal(b, w) {
+		t.Fatalf("updatedInput\n got %s\nwant %s", b, w)
+	}
+}
+
 func TestHookSessionIDNeverBlocks(t *testing.T) {
 	t.Parallel()
 	for name, stdin := range map[string]string{
@@ -360,7 +373,7 @@ func TestInitWritesTheHooks(t *testing.T) {
 	ok(t, runIn(t, dir, map[string]string{"CODE_CENTRAL_URL": srv.URL}, "\ny\n", "init"))
 	doc := settings(t, dir)
 	want := map[string]map[string][]string{
-		"PreToolUse":  {sessionHookMatcher: {"code-central hook session-id"}},
+		"PreToolUse":  {wantSessionHookMatcher: {"code-central hook session-id"}},
 		"PostToolUse": {"Write": {"gofmt -w"}, "*": {"code-central ping"}},
 	}
 	got := hookCommands(doc)
@@ -388,15 +401,13 @@ func TestInitReplacesAnOlderSessionHookMatcherThatNamedPostRound(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, ".claude", "settings.json"), []byte(old), 0o644)
 
 	ok(t, runIn(t, dir, map[string]string{"CODE_CENTRAL_URL": srv.URL}, "\ny\n", "init"))
-	want := map[string][]string{sessionHookMatcher: {"code-central hook session-id"}}
+	want := map[string][]string{wantSessionHookMatcher: {"code-central hook session-id"}}
 	if b, w := mustJSON(hookCommands(settings(t, dir))["PreToolUse"]), mustJSON(want); !bytes.Equal(b, w) {
 		t.Fatalf("PreToolUse\n got %s\nwant %s", b, w)
 	}
 }
 
-// sessionHookMatcher names claim and set_session as Claude Code and Copilot
-// CLI call them.
-const sessionHookMatcher = "mcp__code-central__claim|mcp__code-central__set_session|code-central-claim|code-central-set_session"
+const wantSessionHookMatcher = "mcp__code-central__claim|mcp__code-central__set_session|code-central-claim|code-central-set_session"
 
 func mustJSON(v any) []byte {
 	b, _ := json.Marshal(v)

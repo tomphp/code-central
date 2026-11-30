@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,9 +75,8 @@ func runSetSession(ctx context.Context, e Env, args []string) error {
 // pingLimit is how long ping may take before it gives up.
 const pingLimit = 300 * time.Millisecond
 
-// hookInput is the part of a hook's stdin JSON we read. Copilot CLI's
-// PascalCase events send Claude Code's field names, and its session_id is
-// preferred over an inherited CLAUDE_CODE_SESSION_ID.
+// hookInput is the part of a hook's stdin JSON we read, which Copilot CLI
+// sends under Claude Code's field names.
 type hookInput struct {
 	SessionID string         `json:"session_id"`
 	Cwd       string         `json:"cwd"`
@@ -127,7 +127,7 @@ func ping(ctx context.Context, e Env, args []string) {
 }
 
 // runHook is `code-central hook <name>`, run by Claude Code's and Copilot
-// CLI's hooks, both answered in Claude Code's shape (ADR 0078). A hook
+// CLI's hooks, both answered in Claude Code's shape. A hook
 // never blocks the tool call: every failure exits 0 with no output.
 func runHook(_ context.Context, e Env, args []string) error {
 	if len(args) != 1 || args[0] != "session-id" {
@@ -174,33 +174,25 @@ func runHook(_ context.Context, e Env, args []string) error {
 	return nil
 }
 
-// completesInput reports whether the hook completes the MCP tool's input:
-// claim and set_session, named mcp__<server>__<tool> by Claude Code and
-// <server>-<tool> by Copilot CLI.
-func completesInput(tool string) bool {
-	for _, name := range completedTools {
-		if strings.HasSuffix(tool, "__"+name) || tool == copilotToolName(name) {
-			return true
+// completedToolNames are the MCP tools whose input the hook completes, claim
+// and set_session, as Claude Code (mcp__<server>__<tool>) and Copilot CLI
+// (<server>-<tool>) name them.
+func completedToolNames() []string {
+	var names []string
+	for _, prefix := range []string{"mcp__" + serverName + "__", serverName + "-"} {
+		for _, tool := range []string{"claim", "set_session"} {
+			names = append(names, prefix+tool)
 		}
 	}
-	return false
+	return names
 }
 
-var completedTools = []string{"claim", "set_session"}
+func completesInput(tool string) bool {
+	return slices.Contains(completedToolNames(), tool)
+}
 
-func claudeToolName(tool string) string  { return "mcp__" + serverName + "__" + tool }
-func copilotToolName(tool string) string { return serverName + "-" + tool }
-
-// sessionHookMatcher matches the tools completesInput completes, under both
-// harnesses' names.
 func sessionHookMatcher() string {
-	var names []string
-	for _, name := range []func(string) string{claudeToolName, copilotToolName} {
-		for _, tool := range completedTools {
-			names = append(names, name(tool))
-		}
-	}
-	return strings.Join(names, "|")
+	return strings.Join(completedToolNames(), "|")
 }
 
 // The hooks init writes into .claude/settings.json. The commands are
