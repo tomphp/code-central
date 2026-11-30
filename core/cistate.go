@@ -1,6 +1,7 @@
 package core
 
 import (
+	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"time"
 
@@ -107,7 +108,7 @@ func (c *Core) ciStateOf(r store.Reader, p domain.Project) *ciState {
 // keptRuns are the Project's CI Runs kept at now.
 func (s *ciState) keptRuns() []domain.CIRun {
 	if !s.runsRead {
-		s.runs, s.runsRead = keptCIRuns(s.r.CIRuns(s.p.Key), s.now), true
+		s.runs, s.runsRead = ci.Kept(s.r.CIRuns(s.p.Key), s.now), true
 	}
 	return s.runs
 }
@@ -128,7 +129,7 @@ func (s *ciState) ticket(t domain.Ticket) *ticketCI {
 	if len(t.PushedCommits) == 0 {
 		return a
 	}
-	for _, name := range namesInLandingOrder(s.p, pushedRepositories(s.p.Key, t)) {
+	for _, name := range namesInLandingOrder(s.p, ci.PushedRepositories(s.p.Key, t)) {
 		// Under Pull Request without CI Tracking a push is recorded for
 		// its pull request alone: it has no CI result.
 		if watchesCI(s.p, name) && landingPolicyIn(s.p, name).TracksCIResults() {
@@ -159,7 +160,7 @@ func (s *ciState) repo(t domain.Ticket, name string) *repoCI {
 // pushed, as far as its CI result: its pushed commits and their runs
 // there, and its CI result and the commit it comes from.
 func (s *ciState) repoResult(t domain.Ticket, name string) *repoCI {
-	rc := &repoCI{name: name, record: recordName(s.p.Key, name), pushed: pushedIn(s.p.Key, t, name)}
+	rc := &repoCI{name: name, record: ci.RecordName(s.p.Key, name), pushed: ci.PushedIn(s.p.Key, t, name)}
 	rc.latest = rc.pushed[len(rc.pushed)-1]
 	rc.runs = runsIn(s.keptRuns(), rc.record, rc.pushed)
 	rc.commit, rc.result = s.result(t, rc)
@@ -221,7 +222,7 @@ func (s *ciState) result(t domain.Ticket, rc *repoCI) (commit string, result api
 		}
 	}
 	latest := rc.latest
-	if s.now.Sub(latest.Pushed) > ciKeep && !slices.ContainsFunc(rc.runs, func(run domain.CIRun) bool { return run.Commit == latest.Commit }) {
+	if s.now.Sub(latest.Pushed) > ci.Keep && !slices.ContainsFunc(rc.runs, func(run domain.CIRun) bool { return run.Commit == latest.Commit }) {
 		return "", ""
 	}
 	return latest.Commit, s.commitResult(rc.record, latest.Commit, rc.runs)
@@ -248,7 +249,7 @@ func (s *ciState) unhandled(t domain.Ticket, rc *repoCI) {
 			rc.covering = &fix
 			return
 		}
-		finished = failedRuns(commit, rc.runs)
+		finished = ci.FailedRuns(commit, rc.runs)
 		rc.failure = &api.CIFailureSummary{Commit: commit, Workflows: []string{}}
 		for _, run := range finished {
 			rc.failure.Workflows = append(rc.failure.Workflows, run.Workflow)
@@ -257,7 +258,7 @@ func (s *ciState) unhandled(t domain.Ticket, rc *repoCI) {
 		rc.failure.Workflows = slices.Compact(rc.failure.Workflows)
 	case api.CICancelled:
 		rc.cancelled = true
-		finished = rerunnableRuns(commit, rc.runs)
+		finished = ci.RerunnableRuns(commit, rc.runs)
 	default:
 		return
 	}
@@ -284,7 +285,7 @@ func (s *ciState) unavailable(rc *repoCI) *api.CIUnavailableView {
 		view.Cause, view.Message = api.CIWatcherNotWatching, watcherMessageFor(w, rc.name)
 		return view
 	}
-	if slices.ContainsFunc(rc.runs, func(run domain.CIRun) bool { return countsFor(run, rc.latest.Commit) }) {
+	if slices.ContainsFunc(rc.runs, func(run domain.CIRun) bool { return ci.CountsFor(run, rc.latest.Commit) }) {
 		return nil
 	}
 	view.Cause = api.CINoRuns
@@ -323,10 +324,10 @@ func (s *ciState) reads(record, commit string) bool { return len(s.ticketsReadin
 // and under the CI gate those that pushed it there since they last moved
 // back to Ready.
 func (s *ciState) ticketsReading(record, commit string) []domain.Ticket {
-	name := recordRepository(s.p.Key, record)
+	name := ci.RecordRepository(s.p.Key, record)
 	var out []domain.Ticket
 	for _, t := range s.r.FindTickets(s.p.Key, pushedCommit(s.p.Key, name, commit)) {
-		pushed := pushedIn(s.p.Key, t, name)
+		pushed := ci.PushedIn(s.p.Key, t, name)
 		if len(pushed) > 0 && slices.ContainsFunc(s.resultCommits(t, name, pushed), func(pc domain.PushedCommit) bool { return pc.Commit == commit }) {
 			out = append(out, t)
 		}
@@ -341,7 +342,7 @@ func (s *ciState) commitResult(record, commit string, runs []domain.CIRun) api.C
 	if len(s.pendingReruns(record, commit, runs)) > 0 {
 		return api.CIRunning
 	}
-	return ciResultOf(commit, runs)
+	return ci.ResultOf(commit, runs)
 }
 
 // pendingReruns are the Project's Re-run requests for commit, in the
@@ -350,7 +351,7 @@ func (s *ciState) commitResult(record, commit string, runs []domain.CIRun) api.C
 // whose run has been pruned waits on nothing.
 func (s *ciState) pendingReruns(record, commit string, runs []domain.CIRun) []domain.CIRunAttempt {
 	res := s.response(record, commit)
-	if s.now.Sub(res.Rerun) >= ciRerunLapse {
+	if s.now.Sub(res.Rerun) >= ci.RerunLapse {
 		return nil
 	}
 	var out []domain.CIRunAttempt
@@ -371,17 +372,17 @@ func (s *ciState) pendingReruns(record, commit string, runs []domain.CIRun) []do
 
 // watched reports whether the CI Watcher watches pc, one of rc's pushed
 // commits, from rc's runs: running, or newly pushed or asked to be
-// re-run, and within ciWaitLimit of either.
+// re-run, and within ci.WaitLimit of either.
 func (s *ciState) watched(rc *repoCI, pc domain.PushedCommit) bool {
 	// A Re-run request starts the wait again.
 	since := pc.Pushed
 	if rerun := s.response(rc.record, pc.Commit).Rerun; rerun.After(since) {
 		since = rerun
 	}
-	if s.now.Sub(since) >= ciWaitLimit {
+	if s.now.Sub(since) >= ci.WaitLimit {
 		return false
 	}
-	return s.commitResult(rc.record, pc.Commit, rc.runs) == api.CIRunning || s.now.Sub(since) < ciNewlyPushed
+	return s.commitResult(rc.record, pc.Commit, rc.runs) == api.CIRunning || s.now.Sub(since) < ci.NewlyPushed
 }
 
 // landAnyway reports whether the human chose Land anyway for rc's latest

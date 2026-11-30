@@ -1,6 +1,7 @@
 package core
 
 import (
+	"github.com/tomoram/code-central/core/ci"
 	"slices"
 
 	"github.com/tomoram/code-central/api"
@@ -96,7 +97,7 @@ func (s *ciState) coveringFixes(k itemKey) []domain.Ticket {
 // they leave still carries their work.
 func (s *ciState) carriesFailureOf(fix domain.Ticket, k itemKey) bool {
 	m := fix.AutoFix
-	if m == nil || m.Repository != recordName(s.p.Key, k.name) {
+	if m == nil || m.Repository != ci.RecordName(s.p.Key, k.name) {
 		return false
 	}
 	return slices.ContainsFunc(m.Covers, func(n int) bool {
@@ -104,7 +105,7 @@ func (s *ciState) carriesFailureOf(fix domain.Ticket, k itemKey) bool {
 		if !ok {
 			return false
 		}
-		pushed := pushedIn(s.p.Key, t, k.name)
+		pushed := ci.PushedIn(s.p.Key, t, k.name)
 		i := slices.IndexFunc(pushed, func(pc domain.PushedCommit) bool { return pc.Commit == m.Commit })
 		return i >= 0 && slices.ContainsFunc(pushed[i+1:], func(pc domain.PushedCommit) bool { return pc.Commit == k.commit })
 	})
@@ -116,7 +117,7 @@ func (s *ciState) carriesFailureOf(fix domain.Ticket, k itemKey) bool {
 // result is worked out, not whether the failure is handled, which would
 // ask again whose fix Ticket covers what.
 func (s *ciState) listedOn(t domain.Ticket, k itemKey) bool {
-	pushed := pushedIn(s.p.Key, t, k.name)
+	pushed := ci.PushedIn(s.p.Key, t, k.name)
 	if t.State != domain.Accepted || landedIn(t, k.name) || len(pushed) == 0 || pushed[len(pushed)-1].Commit != k.commit {
 		return false
 	}

@@ -3,12 +3,12 @@ package core
 import (
 	"context"
 	"fmt"
+	"github.com/tomoram/code-central/core/ci"
 	"maps"
 	"path"
 	"reflect"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/foundation"
@@ -21,42 +21,6 @@ import (
 // reports each pushed commit on its Ticket with report_pushed_commit, the
 // CI Watcher reports the runs GitHub started for it with report_ci_runs,
 // and Code Central works the Ticket's CI result out on read.
-
-// ciNewlyPushed is how long after its push a pushed commit is still
-// watched once its runs have all finished: GitHub may start a workflow
-// after another has already finished.
-const ciNewlyPushed = 5 * time.Minute
-
-// ciWaitLimit is how long after its push a pushed commit is watched at
-// most: one GitHub never starts a run for, say in a repository with no
-// workflows, would otherwise be watched every 30 seconds for good.
-const ciWaitLimit = 24 * time.Hour
-
-// ciKeep is how long after it finished a CI Run is kept: older ones are
-// pruned from the store on the CI Watcher's next report, and every read
-// leaves them out from the moment they are due.
-const ciKeep = 30 * 24 * time.Hour
-
-// keptCIRuns is runs without those finished more than ciKeep before now.
-func keptCIRuns(runs []domain.CIRun, now time.Time) []domain.CIRun {
-	return slices.DeleteFunc(runs, func(run domain.CIRun) bool {
-		ended := ciRunEnded(run)
-		return !ended.IsZero() && now.Sub(ended) > ciKeep
-	})
-}
-
-// ciRunEnded is when a completed run finished, or, when the CI Provider
-// gave no finish time, when it started; zero for an unfinished run.
-func ciRunEnded(run domain.CIRun) time.Time {
-	if run.Status != domain.CICompleted {
-		return time.Time{}
-	}
-	if !run.Finished.IsZero() {
-		return run.Finished
-	}
-	return run.Started
-}
-
 // ciRunView is r as reads return it.
 func ciRunView(key string, r domain.CIRun) api.CIRunView {
 	v := api.CIRunView{Repository: r.Repository, ID: r.ID, Attempt: r.Attempt, Workflow: r.Workflow, Name: r.Name, Branch: r.Branch, Commit: r.Commit,
@@ -81,91 +45,6 @@ func ciRunView(key string, r domain.CIRun) api.CIRunView {
 	return v
 }
 
-// ciRerunLapse is how long a Re-run request waits for the run's new
-// attempt: one GitHub refuses, say for a run too old to re-run, lapses,
-// and the Ticket is CI failed again, with its failure options.
-const ciRerunLapse = 10 * time.Minute
-
-// countsFor reports whether run counts towards commit's CI result: one
-// of commit's runs that isn't ignored.
-func countsFor(run domain.CIRun, commit string) bool { return run.Commit == commit && !run.Ignored }
-
-// ciResultOf is the CI result of commit from runs: running while any of
-// its runs that aren't ignored is unfinished, or none is reported; failed
-// if any concluded failure or timed out; else cancelled if any was
-// cancelled, a lone cancelled run included; passed otherwise,
-// skipped and neutral counting as passed. A re-run's latest attempt
-// replaces its earlier ones.
-func ciResultOf(commit string, runs []domain.CIRun) api.CIResult {
-	latest := countedRuns(commit, runs)
-	if len(latest) == 0 {
-		return api.CIRunning
-	}
-	failed, cancelled := false, false
-	for _, run := range latest {
-		switch {
-		case run.Status != domain.CICompleted:
-			return api.CIRunning
-		case run.Conclusion.Failed():
-			failed = true
-		case run.Conclusion.Cancelled():
-			cancelled = true
-		}
-	}
-	if failed {
-		return api.CIFailed
-	}
-	if cancelled {
-		return api.CICancelled
-	}
-	return api.CIPassed
-}
-
-// failedRuns are the runs of commit, counted towards its CI result, that
-// concluded failure or timed out.
-func failedRuns(commit string, runs []domain.CIRun) []domain.CIRun {
-	var out []domain.CIRun
-	for _, run := range countedRuns(commit, runs) {
-		if run.Status == domain.CICompleted && run.Conclusion.Failed() {
-			out = append(out, run)
-		}
-	}
-	return out
-}
-
-// rerunnableRuns are the runs of commit, counted towards its CI result,
-// that failed or were cancelled: what a Re-run request covers.
-func rerunnableRuns(commit string, runs []domain.CIRun) []domain.CIRun {
-	var out []domain.CIRun
-	for _, run := range countedRuns(commit, runs) {
-		if run.Status == domain.CICompleted && (run.Conclusion.Failed() || run.Conclusion.Cancelled()) {
-			out = append(out, run)
-		}
-	}
-	return out
-}
-
-// countedRuns are the runs of commit that count towards its CI result,
-// by run ID: those that aren't ignored, each at its latest attempt.
-func countedRuns(commit string, runs []domain.CIRun) map[int64]domain.CIRun {
-	latest := map[int64]domain.CIRun{}
-	for _, run := range runs {
-		if !countsFor(run, commit) {
-			continue
-		}
-		if have, ok := latest[run.ID]; !ok || run.Attempt > have.Attempt {
-			latest[run.ID] = run
-		}
-	}
-	return latest
-}
-
-// ReportPushedCommit is the Factory's report_pushed_commit: the commit it
-// pushed in a Repository for an Accepted Ticket (or an In Review one,
-// merged by hand), recorded with when. It is recorded only while CI
-// Tracking and Push are on, so turning CI Tracking on tracks only pushes
-// from then on; with either off, nothing changes; under Pull Request,
-// which implies Push, it is recorded whether or not CI Tracking is on. It
 // is never recorded in a local-only Repository, whose Landing Policy has
 // Push off. A newer pushed commit in the Repository replaces the old one
 // as the one the Repository's CI result comes from.
@@ -190,12 +69,12 @@ func (c *Core) ReportPushedCommit(ctx context.Context, key string, in api.Report
 		if !landingPolicyIn(p, name).RecordsPushedCommit() {
 			return false, nil
 		}
-		if pc, ok := latestPushedTo(key, *t, name); ok && pc.Commit == commit {
+		if pc, ok := ci.LatestPushedTo(key, *t, name); ok && pc.Commit == commit {
 			return false, nil
 		}
-		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: recordName(key, name), Commit: commit, Branch: strings.TrimSpace(in.Branch), Pushed: c.now()})
+		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: ci.RecordName(key, name), Commit: commit, Branch: strings.TrimSpace(in.Branch), Pushed: c.now()})
 		for _, o := range r.FindTickets(key, pushedCommit(key, name, commit)) {
-			if pushed := pushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == commit {
+			if pushed := ci.PushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == commit {
 				sharing = append(sharing, o.Number)
 			}
 		}
@@ -236,7 +115,7 @@ func notARepository(p domain.Project, field, name string) error {
 
 // ReportCIRuns is the CI Watcher's report_ci_runs: it upserts each run,
 // keyed by its Repository, run ID and attempt, marking runs of Ignored workflows
-// ignored, and prunes the runs finished more than ciKeep ago. It needs
+// ignored, and prunes the runs finished more than Keep ago. It needs
 // CI Tracking on. Every Ticket whose runs changed gets a change notice,
 // as the Project gets ci.changed, so the UI updates live.
 func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRunsInput) (api.Written[api.CIRunsView], error) {
@@ -253,10 +132,10 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 			return &api.Error{Code: api.ActionNotAllowed, Message: "CI Tracking is off on " + key + ", so it tracks no CI Runs"}
 		}
 		stored := w.CIRuns(key)
-		kept := keptCIRuns(slices.Clone(stored), c.now())
+		kept := ci.Kept(slices.Clone(stored), c.now())
 		runs := slices.Clone(kept)
 		pruned := len(kept) < len(stored)
-		ci := c.ciStateOf(w, p)
+		state := c.ciStateOf(w, p)
 		for i, v := range in.Runs {
 			run, err := c.ciRunOf(w, p, v, fmt.Sprintf("runs[%d]", i))
 			if err != nil {
@@ -278,7 +157,7 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 				runs[at] = run
 			}
 			wrote = true
-			markCIRunChanged(ci, changed, run)
+			markCIRunChanged(state, changed, run)
 			reported.Runs = append(reported.Runs, ciRunView(key, run))
 		}
 		if !wrote && !pruned {
@@ -313,12 +192,12 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 // markCIRunChanged adds to changed every Ticket that reads run: those
 // whose CI result reads its commit. A run tracked against a Ticket that
 // has since pushed another still marks that Ticket.
-func markCIRunChanged(ci *ciState, changed map[int]bool, run domain.CIRun) {
+func markCIRunChanged(state *ciState, changed map[int]bool, run domain.CIRun) {
 	if run.Ticket == 0 {
 		return
 	}
 	changed[run.Ticket] = true
-	for _, t := range ci.ticketsReading(run.Repository, run.Commit) {
+	for _, t := range state.ticketsReading(run.Repository, run.Commit) {
 		changed[t.Number] = true
 	}
 }
@@ -327,14 +206,14 @@ func markCIRunChanged(ci *ciState, changed map[int]bool, run domain.CIRun) {
 // Repositories, tracked against an existing Ticket or Spec, and ignored
 // when its workflow is.
 func (c *Core) ciRunOf(r store.Reader, p domain.Project, v api.CIRunView, field string) (domain.CIRun, error) {
-	key, ci := p.Key, p.CI
+	key, pci := p.Key, p.CI
 	run := domain.CIRun{ID: v.ID, Attempt: v.Attempt, Workflow: strings.TrimSpace(v.Workflow), Name: v.Name, Branch: v.Branch,
 		Commit: strings.TrimSpace(v.Commit), Status: v.Status, Conclusion: v.Conclusion, URL: v.URL}
 	name, err := repositoryOf(p, field+".repository", v.Repository)
 	if err != nil {
 		return run, err
 	}
-	run.Repository = recordName(key, name)
+	run.Repository = ci.RecordName(key, name)
 	switch {
 	case run.ID <= 0:
 		return run, api.InvalidField(field+".id", "a CI Run needs its CI Provider's run ID")
@@ -382,7 +261,7 @@ func (c *Core) ciRunOf(r store.Reader, p domain.Project, v api.CIRunView, field 
 		}
 		run.Rule = n
 	}
-	run.Ignored = slices.Contains(ci.IgnoredWorkflows, run.Workflow)
+	run.Ignored = slices.Contains(pci.IgnoredWorkflows, run.Workflow)
 	return run, nil
 }
 
@@ -399,22 +278,22 @@ func joinNames[T ~string](vs []T) string {
 // watches, once per commit, oldest push first: each Ticket's latest
 // pushed commit there and, under the CI gate, every other it pushed there
 // since it last moved back to Ready, whose CI result is still running, or
-// that was pushed, or asked to be re-run, in the last ciNewlyPushed. A
+// that was pushed, or asked to be re-run, in the last ci.NewlyPushed. A
 // Cancelled Ticket's are left out, as is one pushed, or last asked to be
-// re-run, more than ciWaitLimit ago.
-func ciWaiting(ci *ciState, name string) []api.CIWaitingCommit {
+// re-run, more than ci.WaitLimit ago.
+func ciWaiting(state *ciState, name string) []api.CIWaitingCommit {
 	out := []api.CIWaitingCommit{}
-	key := ci.p.Key
-	for _, t := range ci.r.FindTickets(key, store.TicketFilter{HasPushes: true}) {
+	key := state.p.Key
+	for _, t := range state.r.FindTickets(key, store.TicketFilter{HasPushes: true}) {
 		if t.State == domain.Cancelled {
 			continue
 		}
-		rc := ci.ticket(t).in(name)
+		rc := state.ticket(t).in(name)
 		if rc == nil {
 			continue
 		}
-		for _, pc := range ci.resultCommits(t, name, rc.pushed) {
-			if !ci.watched(rc, pc) {
+		for _, pc := range state.resultCommits(t, name, rc.pushed) {
+			if !state.watched(rc, pc) {
 				continue
 			}
 			w := api.CIWaitingCommit{Ticket: domain.DisplayID(key, t.Number), Commit: pc.Commit, Pushed: pc.Pushed}

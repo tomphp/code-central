@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"strings"
 
@@ -118,30 +119,9 @@ func ciProviders(p domain.Project) []domain.CIProvider {
 	return out
 }
 
-// recordName is the Repository Name name as records keep it: "" for the
-// Home Repository, named key. recordRepository is its inverse.
-func recordName(key, name string) string {
-	if name == key {
-		return ""
-	}
-	return name
-}
-
-// pushedIn are the commits t pushed in the Repository name, oldest first.
-func pushedIn(key string, t domain.Ticket, name string) []domain.PushedCommit {
-	var out []domain.PushedCommit
-	for _, pc := range t.PushedCommits {
-		if recordRepository(key, pc.Repository) == name {
-			out = append(out, pc)
-		}
-	}
-	return out
-}
-
-// pushedCommit picks the Tickets that pushed commit in the Repository
 // name: those with commit among pushedIn's.
 func pushedCommit(key, name, commit string) store.TicketFilter {
-	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: recordName(key, name), Commit: commit}}
+	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: ci.RecordName(key, name), Commit: commit}}
 }
 
 // runsIn are the Ticket-tracked runs, in the Repository record names, of

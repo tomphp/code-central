@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"github.com/tomoram/code-central/core/ci"
 	"reflect"
 	"slices"
 	"strings"
@@ -249,20 +250,11 @@ func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api
 	return out
 }
 
-// recordRepository is the Repository Name a record names, home for one
-// naming none, as one written before Repositories existed.
-func recordRepository(home, name string) string {
-	if name == "" {
-		return home
-	}
-	return name
-}
-
 // latestPushedIn is the latest commit the Factory pushed for t in the
 // Repository name; nil when it pushed none there.
 func latestPushedIn(home string, t domain.Ticket, name string) *api.PushedCommitView {
 	for i := len(t.PushedCommits) - 1; i >= 0; i-- {
-		if pc := t.PushedCommits[i]; recordRepository(home, pc.Repository) == name {
+		if pc := t.PushedCommits[i]; ci.RecordRepository(home, pc.Repository) == name {
 			return &api.PushedCommitView{Commit: pc.Commit, Pushed: pc.Pushed}
 		}
 	}

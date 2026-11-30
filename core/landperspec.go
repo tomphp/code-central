@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"strings"
 
@@ -72,7 +73,7 @@ func waitingForSpec(r store.Reader, p domain.Project, t domain.Ticket) bool {
 		return ps.LandPerSpecInForce() && (len(t.PushedCommits) == 0 || !latestPushed(t).Pushed.After(backToReady(t)))
 	}
 	return slices.ContainsFunc(rs, func(cr domain.ChangedRepository) bool {
-		pc, ok := latestPushedTo(p.Key, t, cr.Name)
+		pc, ok := ci.LatestPushedTo(p.Key, t, cr.Name)
 		return cr.Landed == nil && ps.In(cr.Name).LandPerSpecInForce() && (!ok || !pc.Pushed.After(backToReady(t)))
 	})
 }
@@ -121,7 +122,7 @@ func specBranchPushedIn(key, branch string, tickets []domain.Ticket) []string {
 			if pc.Branch != branch {
 				continue
 			}
-			if name := recordRepository(key, pc.Repository); !slices.Contains(names, name) {
+			if name := ci.RecordRepository(key, pc.Repository); !slices.Contains(names, name) {
 				names = append(names, name)
 			}
 		}
@@ -149,10 +150,10 @@ func (c *Core) ReportSpecMerge(_ context.Context, key string, in api.ReportSpecM
 		if err != nil {
 			return false, err
 		}
-		if t.SpecMerge != nil && t.SpecMerge.Commit == commit && recordRepository(key, t.SpecMerge.Repository) == name && specMergeCounts(*t) {
+		if t.SpecMerge != nil && t.SpecMerge.Commit == commit && ci.RecordRepository(key, t.SpecMerge.Repository) == name && specMergeCounts(*t) {
 			return false, nil
 		}
-		t.SpecMerge = &domain.SpecMerge{Repository: recordName(key, name), Commit: commit, Merged: c.now()}
+		t.SpecMerge = &domain.SpecMerge{Repository: ci.RecordName(key, name), Commit: commit, Merged: c.now()}
 		return true, nil
 	})
 }

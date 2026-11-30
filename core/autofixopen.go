@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"sync"
 
@@ -27,7 +28,7 @@ func autoFixMarkView(p domain.Project, m *domain.AutoFixMark) *api.AutoFixMarkVi
 	}
 	v := &api.AutoFixMarkView{Attempt: m.Attempt, Commit: m.Commit, Covers: displayIDs(p.Key, m.Covers)}
 	if severalRepositories(p) {
-		v.Repository = recordRepository(p.Key, m.Repository)
+		v.Repository = ci.RecordRepository(p.Key, m.Repository)
 	}
 	if m.Previous != 0 {
 		v.Previous = domain.DisplayID(p.Key, m.Previous)
@@ -166,7 +167,7 @@ func (e *evaluation) planAutoFix(it ciItem) (autoFixPlan, autoFixStatus) {
 	if !autoFixActs(p) || it.reason != api.ReasonCIFailed || !slices.Contains(ciItemOptions(e.r, p, it), api.OptionNewFixTicket) || landingPolicyIn(p, it.repository).LandsByPullRequest() {
 		return autoFixPlan{}, autoFixLeaves
 	}
-	record := recordName(p.Key, it.repository)
+	record := ci.RecordName(p.Key, it.repository)
 	if res := responseOf(p, record, it.commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
 		return autoFixPlan{}, autoFixLeaves
 	}

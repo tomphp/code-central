@@ -1,6 +1,6 @@
 package core
 
-import "time"
+import "github.com/tomoram/code-central/core/ci"
 
 // CI unavailable (code-central-262): a Ticket the CI gate holds shows in
 // Needs Me once it has waited CIUnavailableAfter since its push while
@@ -10,4 +10,4 @@ import "time"
 
 // CIUnavailableAfter is how long after its push a Ticket the CI gate
 // holds may go without word of its CI before it is CI unavailable.
-const CIUnavailableAfter = 10 * time.Minute
+const CIUnavailableAfter = ci.UnavailableAfter
