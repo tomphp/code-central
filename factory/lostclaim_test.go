@@ -151,9 +151,8 @@ func TestAClaimLostOnEveryTryIsClaimedAgainAtLaterPolls(t *testing.T) {
 	}
 }
 
-// A claim whose answer is lost holds its slot until Code
-// Central answers, so once it does the Factory runs no more turns than
-// it has slots.
+// A claim whose answer is lost holds its slot until Code Central answers,
+// so once it does the Factory runs no more turns than it has slots.
 func TestALostClaimHoldsItsSlot(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())

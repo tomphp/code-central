@@ -172,8 +172,9 @@ func (f *factory) drain(ctx context.Context) {
 // drainLostClaims sends the claims whose answer was lost again at each
 // poll until Code Central answers them: one that went through has put
 // its Ticket In Progress already, so it gets its turn, which the drain
-// then waits on. It reports false if a stop came first, which abandons
-// them.
+// then waits on, even over Parallel Turns, since the drain can't end
+// while a Claim is lost. It reports false if a stop came first, which
+// abandons them.
 func (f *factory) drainLostClaims(ctx context.Context) bool {
 	f.claimLostAgain(ctx)
 	if len(f.lostClaims) == 0 || f.lander.claimingHeld() {
@@ -279,10 +280,12 @@ func (f *factory) slotsTaken() int {
 	return f.running() + len(f.lostClaims)
 }
 
-// readParallelTurns takes Parallel Turns from p, a Project read. Lowering
-// it stops nothing: the poll starts no turn until a slot under it is free.
+// readParallelTurns takes Parallel Turns from p, a Project read, keeping
+// the last value for one outside the range, as from an older server.
+// Lowering it stops nothing: the poll starts no turn until a slot under it
+// is free.
 func (f *factory) readParallelTurns(p api.ProjectView) {
-	if p.ParallelTurns >= domain.MinParallelTurns {
+	if domain.ParallelTurnsInRange(p.ParallelTurns) {
 		f.parallelTurns = p.ParallelTurns
 	}
 }
