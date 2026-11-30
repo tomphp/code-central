@@ -380,18 +380,33 @@ func (h *Rig) Script(ticket string, steps ...Step) {
 	must(h.t, os.WriteFile(filepath.Join(h.data, "scripts", ticket+".json"), b, 0o644))
 }
 
-// Call is one run of the fake claude. Its Ticket and Claim are the
+// Call is one run of a fake Harness program. Its Ticket and Claim are the
 // prompt's Ticket: and Claim: lines, or else its system prompt's.
 type Call struct {
-	Args   []string `json:"args"`
-	Dir    string   `json:"dir"`
-	Prompt string   `json:"prompt"`
+	// Harness is the program that ran: claude or copilot.
+	Harness string            `json:"harness"`
+	Args    []string          `json:"args"`
+	Dir     string            `json:"dir"`
+	Env     map[string]string `json:"env"`
+	Prompt  string            `json:"prompt"`
 	// SystemPrompt is what the run adds to the system prompt
-	// (--append-system-prompt), if anything.
+	// (claude's --append-system-prompt, copilot's instructions files), if
+	// anything.
 	SystemPrompt string `json:"system_prompt"`
 	Ticket       string `json:"ticket"`
 	Claim        string `json:"claim"`
 	Session      string `json:"session"`
+}
+
+// environ is the run's environment.
+func environ() map[string]string {
+	env := map[string]string{}
+	for _, kv := range os.Environ() {
+		if k, v, ok := strings.Cut(kv, "="); ok {
+			env[k] = v
+		}
+	}
+	return env
 }
 
 // Flag is the value after flag in the call's args, and whether it is there.
@@ -425,7 +440,7 @@ func (c Call) Has(arg string) bool {
 	return false
 }
 
-// Calls is every run of the fake claude so far, oldest first.
+// Calls is every run of a fake Harness so far, oldest first.
 func (h *Rig) Calls() []Call {
 	h.t.Helper()
 	dir := filepath.Join(h.data, "calls")
@@ -442,13 +457,13 @@ func (h *Rig) Calls() []Call {
 	return out
 }
 
-// WantCalls fails the test unless the fake claude has run n times, and
-// returns the Calls. A test settles the Factory first.
+// WantCalls fails the test unless the fake Harness programs have run n
+// times, and returns the Calls. A test settles the Factory first.
 func (h *Rig) WantCalls(n int) []Call {
 	h.t.Helper()
 	calls := h.Calls()
 	if len(calls) != n {
-		h.t.Fatalf("claude ran %d times, want %d: %+v", len(calls), n, calls)
+		h.t.Fatalf("the Harness ran %d times, want %d: %+v", len(calls), n, calls)
 	}
 	return calls
 }

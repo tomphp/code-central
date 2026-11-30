@@ -4,17 +4,14 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/factory/harness"
 )
 
 // Session Events (ADR 0008). The Harness turns each Turn's stream-json
 // into Session Events, which the Factory posts to Code Central so the
 // Claim's Transcript fills as the agent works.
-
-// toolResultMax is the most bytes of a tool result's text posted.
-const toolResultMax = 4 << 10
 
 // streamEvents maps one stream-json message to its Session Events, seen
 // at now: an assistant message's non-empty text blocks and tool calls,
@@ -32,7 +29,7 @@ func streamEvents(msg streamMessage, now time.Time, tools map[string]string, wt 
 			tools[c.ID] = c.Name
 			out = append(out, api.SessionEvent{Time: now, Kind: api.EventToolCall, Text: toolCall(c.Name, c.Input, wt), Tool: c.Name, ToolUseID: c.ID})
 		case msg.Type == "user" && c.Type == "tool_result":
-			text, cut := cutResult(resultText(c.Content))
+			text, cut := harness.CutToolResult(resultText(c.Content))
 			out = append(out, api.SessionEvent{Time: now, Kind: api.EventToolResult, Text: text, Tool: tools[c.ToolUseID], ToolUseID: c.ToolUseID, IsError: c.IsError, Truncated: cut})
 		}
 	}
@@ -58,17 +55,4 @@ func resultText(content json.RawMessage) string {
 		}
 	}
 	return strings.Join(texts, "\n")
-}
-
-// cutResult cuts text to toolResultMax bytes of whole runes, and says
-// whether it cut it.
-func cutResult(text string) (string, bool) {
-	if len(text) <= toolResultMax {
-		return text, false
-	}
-	n := toolResultMax
-	for n > 0 && !utf8.RuneStart(text[n]) {
-		n--
-	}
-	return text[:n], true
 }
