@@ -23,15 +23,20 @@ type reach struct {
 	// landed is, on reachThere, whether the work's landed commit holds
 	// head, so it has landed already, rather than the target holding it.
 	landed bool
-	// replay, on reachReady, is the rewrite to make before the join: the
-	// Ticket's branch moved to its work replayed onto tip.
-	replay *replay
-	join   join
+	// replay and replacement are, on reachReady, the rewrite to make
+	// before the join: the Ticket's branch moved to its work replayed onto
+	// tip, or, for a Spec merge Ticket, the Spec Branch moved from tip to
+	// head, its rebased result.
+	replay      *replay
+	replacement *specBranchReplacement
+	join        join
 	// tree is the tree MergeTree made, on a reachReady by joinMerge.
 	tree string
-	// files and what are what conflicted, on reachConflicts.
+	// files and what are what conflicted, on reachConflicts, and fork the
+	// fork point replacing replayed the target's commits from.
 	files []string
 	what  attempt
+	fork  string
 	// cause and reason are why it can't land yet, on reachCantYet, in the
 	// wording comments use.
 	cause  cause
@@ -59,7 +64,7 @@ const (
 	// joinMerge is a merge of head into tip, making tree.
 	joinMerge join = iota
 	// joinFastForward is a move of the target to head, which descends
-	// from tip, or is it.
+	// from tip, or is it, or, by a replacement, is the target rebased.
 	joinFastForward
 )
 
@@ -69,6 +74,9 @@ type attempt int
 const (
 	attemptMerging attempt = iota
 	attemptReplaying
+	// attemptReplacing is replaying the Spec Branch's commits since a Spec
+	// merge Ticket's fork point onto its head.
+	attemptReplacing
 )
 
 // cause is why work can't reach the target yet, for each route to keep
@@ -80,7 +88,8 @@ const (
 	// causeTargetMissing is a target that isn't a branch.
 	causeTargetMissing cause = iota + 1
 	// causeCantReplay is work that can't be replayed: it has no branch,
-	// its branch has moved on, or uncommitted changes are in the way.
+	// its branch has moved on, uncommitted changes are in the way, or, to
+	// replace a Spec Branch, its fork point isn't recorded.
 	causeCantReplay
 )
 
@@ -96,16 +105,25 @@ func readyByFastForward(tip, head string, rp *replay) reach {
 	return reach{kind: reachReady, tip: tip, head: head, replay: rp, join: joinFastForward}
 }
 
+func readyByReplacing(rp *specBranchReplacement) reach {
+	return reach{kind: reachReady, tip: rp.tip, head: rp.next, replacement: rp, join: joinFastForward}
+}
+
 func conflictsIn(tip, head string, files []string, what attempt) reach {
 	return reach{kind: reachConflicts, tip: tip, head: head, files: files, what: what}
+}
+
+func replacingConflictsIn(tip, head, fork string, files []string) reach {
+	return reach{kind: reachConflicts, tip: tip, head: head, files: files, what: attemptReplacing, fork: fork}
 }
 
 func cantReachYet(c cause, reason string) reach {
 	return reach{kind: reachCantYet, cause: c, reason: reason}
 }
 
-// planError is a git failure in a planning step: replay or merge, as
-// the warning line names it.
+// planError is a git failure in a planning step: replay, merge, or
+// replay a Spec Branch onto its rebased result, as the warning line names
+// it.
 type planError struct {
 	step string
 	err  error
