@@ -235,3 +235,26 @@ func TestSIGTERMStopsACopilotTurnAndKeepsTheClaim(t *testing.T) {
 		t.Errorf("state file holds %q, want the kept Claim", got)
 	}
 }
+
+func TestACopilotTurnGetsCopilotsIDForAModelAliasAndAnyOtherModelUnchanged(t *testing.T) {
+	t.Parallel()
+	for model, want := range map[string]string{"sonnet": "claude-sonnet-5.5", "gpt-5": "gpt-5"} {
+		t.Run(model, func(t *testing.T) {
+			t.Parallel()
+			h := factorytest.New(t, factorytest.FakeGit())
+			id := h.ReadyTicket("Work")
+			h.Start("--harness", "copilot", "--model", model)
+			h.WantState(id, domain.InReview)
+			if got, _ := h.WantCalls(1)[0].Flag("--model"); got != want {
+				t.Errorf("--model %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestTheFactoryOnCopilotReportsItsAliasesAndEffortLevels(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	h.Start("--harness", "copilot")
+	wantAccepts(t, wantReport(t, h), []string{"low", "medium", "high", "xhigh", "max"}, []string{"opus", "sonnet", "haiku"}, "", "")
+}

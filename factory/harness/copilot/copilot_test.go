@@ -2,6 +2,7 @@ package copilot_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -368,5 +369,43 @@ func TestTheSkillPromptRunsTheSkillAsASlashCommandAndNoToolNeedsLoading(t *testi
 	}
 	if got := h.ToolLoadingNote(); got != "" {
 		t.Errorf("Tool loading note %q, want none", got)
+	}
+}
+
+func TestATurnsModelAliasIsTranslatedAndAnyOtherModelPassesThrough(t *testing.T) {
+	t.Parallel()
+	for model, want := range map[string]string{
+		"opus": "claude-opus-5.5", "sonnet": "claude-sonnet-5.5", "haiku": "claude-haiku-5.5",
+		"gpt-5": "gpt-5", "claude-sonnet-5": "claude-sonnet-5",
+	} {
+		t.Run(model, func(t *testing.T) {
+			t.Parallel()
+			tt := newTurnTest(t, options{})
+			tt.h.Script("turn-1", factorytest.CopilotResult(0))
+			turn := tt.turn("turn-1")
+			turn.Model = model
+
+			wantKind(t, tt.harness.Run(context.Background(), turn), harness.Done)
+
+			if got, _ := tt.call(t).Flag("--model"); got != want {
+				t.Errorf("copilot got --model %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestDiscoverReportsTheAliasesAndEffortLevelsAndWarnsItCantFindMore(t *testing.T) {
+	t.Parallel()
+	var warned []string
+	got := copilot.New(copilot.Options{}).Discover("", func(f string, a ...any) { warned = append(warned, fmt.Sprintf(f, a...)) })
+
+	if want := []string{"opus", "sonnet", "haiku"}; !slices.Equal(got.Aliases, want) {
+		t.Errorf("aliases %q, want %q", got.Aliases, want)
+	}
+	if want := []string{"low", "medium", "high", "xhigh", "max"}; !slices.Equal(got.Efforts, want) {
+		t.Errorf("efforts %q, want %q", got.Efforts, want)
+	}
+	if len(warned) != 1 || !strings.Contains(warned[0], "can't list") {
+		t.Errorf("warnings %q, want one that copilot can't list more", warned)
 	}
 }

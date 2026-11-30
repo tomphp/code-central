@@ -67,9 +67,6 @@ func (*Harness) Capabilities() harness.Capabilities { return harness.Capabilitie
 // Denials is nil: copilot's Turns end in no denial Round.
 func (*Harness) Denials() harness.DenialRules { return nil }
 
-// Discover finds out nothing yet: any effort and model are passed on.
-func (*Harness) Discover(string, func(string, ...any)) harness.Accepts { return harness.Accepts{} }
-
 // VerifyArgs checks nothing yet: copilot reports a flag it doesn't
 // accept when the first Turn runs.
 func (*Harness) VerifyArgs(string, func(string, ...any)) error { return nil }
@@ -111,7 +108,7 @@ func (h *Harness) args(t harness.Turn) []string {
 		args = append(args, "--session-id", t.Session)
 	}
 	if t.Model != "" {
-		args = append(args, "--model", t.Model)
+		args = append(args, "--model", modelID(t.Model))
 	}
 	if t.Effort != "" {
 		args = append(args, "--reasoning-effort", t.Effort)
