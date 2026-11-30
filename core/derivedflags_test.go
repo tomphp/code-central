@@ -333,3 +333,24 @@ func TestASpecIsClaimedWhileAnyOfItsTicketsHoldsALiveClaim(t *testing.T) {
 		t.Fatal("claimed after acme-3's Claim ended")
 	}
 }
+
+// Spec row: a Requirement's headline says the reason of the first of its
+// needs, its Stage Tickets first, as its Stage strip reads them, though a
+// Build Ticket older in claim order also needs the human.
+func TestARequirementsNeedIsItsFirstNeedsReason(t *testing.T) {
+	f := newFixture(t)
+	f.plainSpec(t, domain.Ready)
+	f.claim(t, api.ClaimInput{Ticket: "2"})
+	if _, err := f.core.ReportFailure(ctx, "acme", report("2", "claim-1")); err != nil {
+		t.Fatalf("report_failure: %v", err)
+	}
+	stage := f.ticket(t, "acme", api.CreateTicketInput{Spec: "1", Title: "Write the Spec", Labels: []string{"stage:spec"}})
+	f.move(t, api.Ref(stage.ID), domain.InReview)
+	sp := f.specRead(t, "1")
+	if sp.Requirement == nil || len(sp.Requirement.Needs) == 0 || sp.Requirement.Needs[0].Ticket != stage.ID {
+		t.Fatalf("requirement %+v, want %s's need first", sp.Requirement, stage.ID)
+	}
+	if sp.Need != sp.Requirement.Needs[0].Reason {
+		t.Fatalf("need %q, want the first need's %q", sp.Need, sp.Requirement.Needs[0].Reason)
+	}
+}

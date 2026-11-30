@@ -30,7 +30,6 @@ import { Select } from "../controls/Select";
 import { StateChip } from "../controls/StateChip";
 import { useApi, useSpec } from "../live";
 import { REASON_LABEL } from "../format";
-import { isCIItemReason } from "../needsme/model";
 import { AutoAcceptSwitch } from "./AutoAcceptSwitch";
 import { AUTO_ACCEPT_LABEL, canAutoAccept, moveText, wouldAutoAccept } from "./autoAccept";
 
@@ -143,7 +142,7 @@ export function TicketDetail(props: TicketDetailProps) {
       {/* A Ticket in a CI item has the CI section in its action panel,
           with the failure options; any other has it here, under the
           header, so its CI never waits below the controls. */}
-      {!isCIItemReason(t.needs_me_reason) && <CISection ticket={t} project={props.project} />}
+      {!t.ci_item && <CISection ticket={t} project={props.project} />}
       <TicketBody {...props} ticket={t} editing={editing} />
     </>
   );
