@@ -91,15 +91,46 @@ func autoAcceptKind(sp domain.Spec, t domain.Ticket) (domain.AutoAcceptKind, boo
 	return domain.AutoAcceptImplementation, true
 }
 
-// autoAcceptCause is why t, In Review, is auto-accept eligible in
-// Project p, with sp its Spec: the first cause that applies (the Label
-// on t, the Label on sp, then p's setting for t's kind), or false when
-// none does. A spec Stage is eligible only once a finish has given its
-// Spec recommendation.
-func autoAcceptCause(p domain.Project, sp domain.Spec, t domain.Ticket) (domain.AutoAcceptCause, bool) {
+// autoAcceptOffered reports whether the UI offers t's Auto-accept switch:
+// t has an Auto-accept kind and is not Accepted, Done or Cancelled.
+func autoAcceptOffered(sp domain.Spec, t domain.Ticket) bool {
+	_, ok := autoAcceptKind(sp, t)
+	return ok && !slices.Contains([]domain.State{domain.Accepted, domain.Done, domain.Cancelled}, t.State)
+}
+
+// autoAcceptable is t's Auto-accept kind when an auto-accept cause would
+// accept t now: t is In Review, has an Auto-accept kind, and is not a
+// spec Stage still waiting for its Spec recommendation. A finish's
+// auto-accept, the auto-accept Label's sweep and the counts the UI
+// confirms before it all go by it.
+func autoAcceptable(sp domain.Spec, t domain.Ticket) (domain.AutoAcceptKind, bool) {
 	kind, ok := autoAcceptKind(sp, t)
+	if !ok || t.State != domain.InReview || kind == domain.AutoAcceptSpec && t.Recommendation == "" {
+		return "", false
+	}
+	return kind, true
+}
+
+// autoAcceptSweep counts the tickets of sp turning on an auto-accept
+// Label that covers them would accept now.
+func autoAcceptSweep(sp domain.Spec, tickets []domain.Ticket) int {
+	n := 0
+	for _, t := range tickets {
+		if _, ok := autoAcceptable(sp, t); ok {
+			n++
+		}
+	}
+	return n
+}
+
+// autoAcceptCause is why t is auto-accept eligible in Project p, with sp
+// its Spec: the first cause that applies (the Label on t, the Label on
+// sp, then p's setting for t's kind), or false when none does or t isn't
+// autoAcceptable.
+func autoAcceptCause(p domain.Project, sp domain.Spec, t domain.Ticket) (domain.AutoAcceptCause, bool) {
+	kind, ok := autoAcceptable(sp, t)
 	switch {
-	case !ok || kind == domain.AutoAcceptSpec && t.Recommendation == "":
+	case !ok:
 		return "", false
 	case slices.Contains(t.Labels, domain.AutoAcceptLabel):
 		return domain.CauseTicketLabel, true
@@ -175,9 +206,6 @@ func (c *Core) sweepAutoAccept(ctx context.Context, r store.Reader, key string, 
 		sp, _ = r.Spec(key, covered[0].Spec)
 	}
 	for _, t := range covered {
-		if t.State != domain.InReview {
-			continue
-		}
 		cause, ok := autoAcceptCause(p, sp, t)
 		if !ok {
 			continue

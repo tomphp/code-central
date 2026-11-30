@@ -35,6 +35,20 @@ async function seeded(opts: { specLabels?: string[]; specTitle?: string } = {}) 
 
 const ticketUrl = (id: string) => `/?view=inbox&ticket=${id}`;
 
+// specStageInReview has Offline mode's spec Stage In Review: finished with
+// the Spec recommendation if there is one, else moved there by the human.
+async function specStageInReview(recommendation?: "implement" | "split") {
+  const w = await newWorld();
+  const s = scenario(w);
+  await s.project("acme", "Acme");
+  const r = await w.api.submitRequirement("acme", "Offline mode");
+  const [grilling, stage] = r.stages.map((t) => t.id);
+  await w.api.act("acme", grilling, "move", { to_state: "Done" });
+  if (recommendation) await s.finish("acme", stage, "Wrote the Spec", { recommendation });
+  else await s.human(`${s.ticketPath("acme", stage)}/move`, { to_state: "In Review" });
+  return { w, spec: r.spec.id, stage };
+}
+
 describe("the Auto-accept switch on a Ticket", () => {
   it("reads on exactly when the Ticket carries the Label, and turns off at once without asking", async () => {
     const { w, ticket } = await seeded();
@@ -83,6 +97,25 @@ describe("the Auto-accept switch on a Ticket", () => {
     expect((await w.api.getTicket("acme", id)).moves!.at(-1)).toMatchObject({ actor: "human", cause: "ticket-label" });
   });
 
+  it("asks first for a spec Stage In Review with its Spec recommendation", async () => {
+    const { w, stage } = await specStageInReview("split");
+    await renderApp(w, ticketUrl(stage));
+
+    await turn(w, switchIn(detail()), "On");
+    expect(screen.getByRole("form", { name: "Turn on auto-accept" })).toHaveTextContent("This will accept 1 Ticket now In Review. Turn on?");
+  });
+
+  it("turns on at once for a spec Stage In Review without a Spec recommendation, which stays In Review", async () => {
+    const { w, stage } = await specStageInReview();
+    await renderApp(w, ticketUrl(stage));
+
+    const sw = switchIn(detail());
+    await turn(w, sw, "On");
+    expect(screen.queryByRole("form", { name: "Turn on auto-accept" })).toBeNull();
+    expect(isOn(sw)).toBe(true);
+    expect((await w.api.getTicket("acme", stage)).state).toBe("In Review");
+  });
+
   it("notes that the Spec's Label covers the Ticket, linking the Spec, while the switch reads off", async () => {
     const { w, spec, ticket } = await seeded({ specLabels: ["auto-accept"] });
     const id = await ticket("Login page", "Ready");
@@ -98,6 +131,7 @@ describe("the Auto-accept switch on a Ticket", () => {
 
   it.each<[string, State, string[], string[]]>([
     ["a Prototype", "Ready", ["prototype"], []],
+    ["a Wayfinder-type Ticket", "Ready", ["wayfinder:research"], []],
     ["a Map's Ticket", "Ready", [], ["wayfinder:map"]],
     ["an Accepted Ticket", "Accepted", [], []],
     ["a Done Ticket", "Done", [], []],
@@ -164,6 +198,26 @@ describe("the Auto-accept switch on a Spec", () => {
     await turn(w, sw, "Off");
     expect(isOn(sw)).toBe(false);
     expect((await w.api.getSpec("acme", spec)).labels).toEqual(["long-lived"]);
+  });
+
+  it("counts a Requirement's spec Stage In Review with its Spec recommendation", async () => {
+    const { w, spec } = await specStageInReview("implement");
+    await renderApp(w, `/?view=inbox&requirement=${spec}`);
+
+    const pane = screen.getByRole("region", { name: "Requirement" });
+    await turn(w, switchIn(pane), "On");
+    expect(within(pane).getByRole("form", { name: "Turn on auto-accept" })).toHaveTextContent("This will accept 1 Ticket now In Review. Turn on?");
+  });
+
+  it("leaves a spec Stage In Review without a Spec recommendation out, turning on at once", async () => {
+    const { w, spec, stage } = await specStageInReview();
+    await renderApp(w, `/?view=inbox&requirement=${spec}`);
+
+    const sw = switchIn(screen.getByRole("region", { name: "Requirement" }));
+    await turn(w, sw, "On");
+    expect(screen.queryByRole("form", { name: "Turn on auto-accept" })).toBeNull();
+    expect(isOn(sw)).toBe(true);
+    expect((await w.api.getTicket("acme", stage)).state).toBe("In Review");
   });
 
   it("is on a Requirement's pane", async () => {

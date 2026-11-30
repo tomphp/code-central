@@ -31,7 +31,7 @@ import { useApi, useSpec } from "../live";
 import { REASON_LABEL } from "../format";
 import { isCIItemReason } from "../needsme/model";
 import { AutoAcceptSwitch } from "./AutoAcceptSwitch";
-import { AUTO_ACCEPT_LABEL, canAutoAccept, moveText, wouldAutoAccept } from "./autoAccept";
+import { AUTO_ACCEPT_LABEL, moveText } from "./autoAccept";
 
 export interface TicketDetailProps {
   project: string;
@@ -260,21 +260,20 @@ function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, o
   );
 }
 
-// TicketAutoAccept is the Ticket's Auto-accept switch, offered unless the
-// Ticket can't be auto-accepted or is Accepted, Done or Cancelled. It
-// reflects only the Ticket's own Label; when its Spec carries the Label, a
-// note says so. It waits for the Spec's Labels.
+// TicketAutoAccept is the Ticket's Auto-accept switch, where Go's view
+// offers it. It reflects only the Ticket's own Label; when its Spec carries
+// the Label, a note says so.
 function TicketAutoAccept({ project, ticket: t, specLabels, openSpec, archived }: Pick<TicketBodyProps, "project" | "ticket" | "specLabels" | "openSpec" | "archived">) {
-  if (!specLabels || !canAutoAccept(t, specLabels) || t.state === "Accepted" || t.state === "Done" || t.state === "Cancelled") return null;
+  if (!t.auto_accept_offered) return null;
   return (
     <AutoAcceptSwitch
       project={project}
       target={t.id}
       on={t.labels.includes(AUTO_ACCEPT_LABEL)}
-      accepts={t.state === "In Review" && wouldAutoAccept(t, specLabels) ? 1 : 0}
+      accepts={t.auto_accept_sweep ?? 0}
       archived={archived}
       viaSpec={
-        specLabels.includes(AUTO_ACCEPT_LABEL) && (
+        specLabels?.includes(AUTO_ACCEPT_LABEL) && (
           <>
             Auto-accepted via its Spec's Label: <SpecRef ticket={t} openSpec={openSpec} />
           </>

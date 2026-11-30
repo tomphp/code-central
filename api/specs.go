@@ -55,6 +55,11 @@ type SpecDetail struct {
 	// whyNotNewTicket decides it, the rule new_ticket refuses by. Every
 	// read sets it.
 	Ticketable bool `json:"ticketable"`
+	// AutoAcceptSweep is how many of the Spec's Tickets turning on its
+	// auto-accept Label would accept now: each In Review, with an
+	// Auto-accept kind and not a spec Stage still waiting for its Spec
+	// recommendation, the rule the sweep accepts by. Every read sets it.
+	AutoAcceptSweep int `json:"auto_accept_sweep,omitempty"`
 	// Repositories are the Spec's Changed Repositories, the union of its
 	// Tickets', by Name in landing order; left out while the Project has
 	// the Home Repository alone.

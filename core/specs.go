@@ -79,6 +79,7 @@ func (c *Core) GetSpec(_ context.Context, key string, in api.GetSpecInput) (api.
 		v.Kind, v.Need, v.Claimed = specKind(s, v.Requirement), specNeed(e, tickets), specClaimed(tickets)
 		v.Editable, v.Retroable = specEditable(p, s, v.Finished), specRetroable(p, s, v.Finished)
 		v.Ticketable = whyNotNewTicket(p, s, tickets) == ""
+		v.AutoAcceptSweep = autoAcceptSweep(s, tickets)
 		v.LandPerSpec = landPerSpecView(r, key, s, tickets)
 		v.Map = mapView(e, s, tickets)
 		v.Retros = retrosOf(r, key, domain.DisplayID(key, n))
