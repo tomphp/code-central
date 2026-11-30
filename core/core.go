@@ -254,6 +254,7 @@ func shapeView(v api.TicketView, r store.Reader, p domain.Project, t domain.Tick
 		v.ModelChoice = &mc
 		sp, _ := r.Spec(p.Key, t.Spec)
 		v.AutoAcceptKind, _ = autoAcceptKind(sp, t)
+		v.MoveTargets = moveTargets(t.State)
 	}
 	return v
 }

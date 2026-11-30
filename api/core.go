@@ -326,6 +326,9 @@ type TicketView struct {
 	// tickets, implementation or merge); left out when it has none. Only
 	// the UI's read carries it.
 	AutoAcceptKind domain.AutoAcceptKind `json:"auto_accept_kind,omitempty"`
+	// MoveTargets are the States move accepts for the Ticket, in State
+	// order. Only the UI's read carries it.
+	MoveTargets []domain.State `json:"move_targets,omitempty"`
 }
 
 // TicketRow is one find_tickets result.

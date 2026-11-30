@@ -1,7 +1,6 @@
 // The selected Ticket, shared by every view: TicketPane reads what the
 // pane needs beyond the Ticket, and TicketDetail draws it from props.
 import { useState } from "react";
-import { moveTargets } from "../api/actions/move";
 import type { EditView, ReportedModels, State, TicketView } from "../api/types";
 import { ago, CLAUDE_CODE_DEFAULT } from "../format";
 import { Markdown } from "../Markdown";
@@ -342,7 +341,7 @@ function LinkedNote({ project, ticket: t }: { project: string; ticket: TicketVie
 
 function MoveControl({ project, ticket: t, onMoved }: { project: string; ticket: TicketView; onMoved?(): void }) {
   const api = useApi();
-  const targets = moveTargets(t.state);
+  const targets = t.move_targets ?? [];
   const [to, setTo] = useState<State>(targets[0]);
   const { busy, error, run } = useAct();
   return (
