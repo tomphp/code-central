@@ -9,6 +9,7 @@ const meta = {
   component: ChatPopup,
   args: {
     project: "Acme",
+    harnessName: "Claude Code",
     chatAvailable: true,
     chatRow: { model: "", effort: "" },
     reported: { effort_levels: ["low", "medium", "high"], aliases: ["haiku", "sonnet", "opus"], model_ids: [], model_flag: "", effort_flag: "" },

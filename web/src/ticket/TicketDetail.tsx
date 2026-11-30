@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { moveTargets } from "../api/actions/move";
 import type { EditView, ReportedModels, State, TicketView } from "../api/types";
-import { ago, CLAUDE_CODE_DEFAULT } from "../format";
+import { ago } from "../format";
+import { harnessDefault } from "../harness";
+import { useHarnessName } from "../live";
 import { Markdown } from "../Markdown";
 import { EditForm } from "../edit/EditForm";
 import { NewRetro } from "../requirement/NewRequirement";
@@ -167,6 +169,7 @@ type TicketBodyProps = Omit<TicketDetailProps, "ticket" | "error" | "back"> & {
 // comments and edits merged by time.
 function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, openTicket, archived, editing, onMoved }: TicketBodyProps) {
   const claims = [...(t.claims ?? [])].sort((a, b) => b.number - a.number);
+  const harness = useHarnessName(project);
   return (
     <article aria-label="Ticket details" className="ticket-body">
       <div className="meta">
@@ -236,8 +239,8 @@ function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, o
                 )}
                 <ClaimStops stops={c.stops} />
                 {" · "}
-                <span className="claim-field">model {c.model || CLAUDE_CODE_DEFAULT}</span> ·{" "}
-                <span className="claim-field">effort {c.effort || CLAUDE_CODE_DEFAULT}</span>
+                <span className="claim-field">model {c.model || harnessDefault(harness)}</span> ·{" "}
+                <span className="claim-field">effort {c.effort || harnessDefault(harness)}</span>
                 {c.session_id && (
                   <>
                     {" · "}

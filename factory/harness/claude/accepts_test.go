@@ -38,6 +38,13 @@ func TestTheClaudeHarnessIsCalledClaude(t *testing.T) {
 	}
 }
 
+func TestTheClaudeHarnessIsNamedClaudeCodeForTheUI(t *testing.T) {
+	t.Parallel()
+	if got := newTurnTest(t, options{}).harness.DisplayName(); got != "Claude Code" {
+		t.Errorf("Harness Name %q, want Claude Code", got)
+	}
+}
+
 func TestDiscoverReadsTheEffortLevelsAndAliasesOfReWrappedAndReorderedHelp(t *testing.T) {
 	t.Parallel()
 	for name, help := range map[string]string{

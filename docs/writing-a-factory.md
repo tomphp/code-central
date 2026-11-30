@@ -23,6 +23,7 @@ Content-Type: application/json
 | `note` | Optional. Free text for the human, cut to 200 characters. Code Central never interprets it. |
 | `interval_seconds` | Required. How often the Factory polls, from 1 to 86400. It sets when Code Central gives up on it, below. |
 | `chat` | Optional boolean, `false` when left out. **Chat support**: the Factory can run Conversations for the Project's Chat. Chat is available for the Project while an Online Factory reports it. A change in it counts as a change, so the UI refetches. |
+| `harness_name` | Optional. The **Harness Name**: what the UI calls the agent the Factory runs, such as `Claude Code`. The UI uses it in Chat's "Ask …", the model pickers' "…'s default" and the Resume Command fallback; with none reported, or Factories that disagree, it says "the agent". |
 | `plan_limits` | Optional. The account's **Plan Limits** as the Factory last read them; see [Plan Limits](#plan-limits). |
 | `full` | Optional. Returns the Project in place of the acknowledgement. |
 

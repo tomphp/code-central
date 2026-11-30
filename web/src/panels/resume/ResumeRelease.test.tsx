@@ -21,6 +21,7 @@ async function silentWorld(session_id?: string, over: { working_dir?: string; re
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   await s.project("spare", "Spare"); // a second active Project, so All Projects stays offered
   const id = await s.ticket("acme", { title: "Wire the API" });
   await claimAs(s, id, { session_id, ...over });
@@ -34,6 +35,7 @@ async function longWorld() {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   await s.project("spare", "Spare"); // a second active Project, so All Projects stays offered
   const id = await s.ticket("acme", { title: "Wire the API" });
   await claimAs(s, id, { session_id: "sess-42" });
@@ -50,6 +52,7 @@ async function answeredWorld(claimSession = true) {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   await s.project("spare", "Spare"); // a second active Project, so All Projects stays offered
   const id = await s.ticket("acme", { title: "Pick a colour" });
   await s.claim("acme", id, "sess-round");

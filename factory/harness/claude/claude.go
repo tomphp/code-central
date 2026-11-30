@@ -49,6 +49,9 @@ func New(o Options) *Harness {
 // Name is claude.
 func (h *Harness) Name() string { return "claude" }
 
+// DisplayName is Claude Code.
+func (*Harness) DisplayName() string { return "Claude Code" }
+
 // MCPConfig is .mcp.json, where claude finds the Code Central MCP server.
 func (*Harness) MCPConfig() string { return ".mcp.json" }
 
