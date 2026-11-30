@@ -64,7 +64,7 @@ func init() {
 			}
 			field("from", "human")(t, ms[0].(map[string]any))
 			field("text", "What is acme?")(t, ms[0].(map[string]any))
-			field("from", "claude")(t, ms[1].(map[string]any))
+			field("from", "agent")(t, ms[1].(map[string]any))
 		},
 		bad:  call{http: sendChatMessage(`{"text":" "}`)},
 		code: api.Invalid,

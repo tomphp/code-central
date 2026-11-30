@@ -9,7 +9,7 @@ import { useApi, useVersion } from "../live";
 // withLast changes the last Chat Message, the Claude one a reply fills.
 const withLast = (c: Conversation, change: (m: ChatMessage) => ChatMessage): Conversation => {
   const last = c.messages.length - 1;
-  if (last < 0 || c.messages[last].from !== "claude") return c;
+  if (last < 0 || c.messages[last].from !== "agent") return c;
   return { ...c, messages: c.messages.map((m, i) => (i === last ? change(m) : m)) };
 };
 
@@ -29,7 +29,7 @@ export function useConversation(project: string, active: boolean): Conversation 
       // same as get_chat gives it.
       onReplaced: () => setConversation(undefined),
       // A Claude message is a reply starting; its outcome ends it.
-      onMessage: (m) => setConversation((c) => c && { ...c, running: c.running || m.from === "claude", messages: [...c.messages, m] }),
+      onMessage: (m) => setConversation((c) => c && { ...c, running: c.running || m.from === "agent", messages: [...c.messages, m] }),
       onItem: (item) => setConversation((c) => c && withLast(c, (m) => ({ ...m, items: [...(m.items ?? []), item] }))),
       onOutcome: (o) => setConversation((c) => c && { ...withLast(c, (m) => ({ ...m, outcome: o.outcome, error: o.error })), running: false }),
       onSession: (s) => setConversation((c) => c && { ...c, session_id: s.session_id, resume_command: s.resume_command }),
