@@ -510,7 +510,7 @@ func start(e Env, o options) (*factory, error) {
 	// The Home Repository is named by the Project Key.
 	home.name = project
 	f.repos.replace(map[string]*repository{project: home}, []*repository{home})
-	if f.harness, err = newHarness(e, o); err != nil {
+	if f.harness, err = newHarness(e, o, project); err != nil {
 		return nil, err
 	}
 	if err := writable(home.worktrees); err != nil {

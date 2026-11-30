@@ -3,15 +3,13 @@
 package claude
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"strings"
-)
 
-// summaryMax is the most characters a tool call's summary runs to.
-const summaryMax = 120
+	"github.com/tomoram/code-central/factory/harness"
+)
 
 // toolCall is a tool call as one line, "<Tool>: <summary>", or "<Tool>"
 // when there is nothing to say of its input. Paths inside the worktree
@@ -61,44 +59,10 @@ func toolCall(tool string, input json.RawMessage, wt string) string {
 				s += " " + fmt.Sprint(tk)
 			}
 		} else {
-			s = firstString(input)
+			s = harness.FirstString(input)
 		}
 	}
-	s = shorten(strings.Join(strings.Fields(s), " "), summaryMax)
-	if s == "" {
-		return tool
-	}
-	return tool + ": " + s
-}
-
-// firstString is the first non-empty string value of a JSON object, in
-// the order it is written.
-func firstString(input json.RawMessage) string {
-	dec := json.NewDecoder(bytes.NewReader(input))
-	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
-		return ""
-	}
-	for dec.More() {
-		if _, err := dec.Token(); err != nil {
-			return ""
-		}
-		var v any
-		if err := dec.Decode(&v); err != nil {
-			return ""
-		}
-		if s, ok := v.(string); ok && strings.TrimSpace(s) != "" {
-			return s
-		}
-	}
-	return ""
-}
-
-// shorten is s cut to n characters, ending in an ellipsis when cut.
-func shorten(s string, n int) string {
-	if r := []rune(s); len(r) > n {
-		return string(r[:n-1]) + "…"
-	}
-	return s
+	return harness.ToolCall(tool, s)
 }
 
 // firstLine is s up to its first newline.
