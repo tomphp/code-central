@@ -1,0 +1,10 @@
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "updatedInput": {
+      "ticket": "scratch-3",
+      "session_id": "a361ff42-21d3-4ea3-aed8-5e2a22ef9a3f",
+      "working_dir": "/tmp/scratch/repo"
+    }
+  }
+}

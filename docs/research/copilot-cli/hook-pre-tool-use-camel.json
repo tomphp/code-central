@@ -1,0 +1,10 @@
+{
+  "sessionId": "08677afe-ce4c-4dfd-b285-6678be21452f",
+  "timestamp": 1796072301019,
+  "cwd": "/tmp/scratch/repo",
+  "toolCallId": "toolu_0183GJww2nVjpM4VmQZcGhPL",
+  "toolName": "code-central-claim",
+  "toolArgs": {
+    "ticket": "scratch-5"
+  }
+}
