@@ -57,8 +57,12 @@ A Project's colour bar, whose colour is fixed by the Project's Key, so a Project
 _Avoid_: colour bar, project colour
 
 **Project Options**:
-The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus and Check Command, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
+The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
 _Avoid_: Project settings, preferences, config
+
+**Parallel Turns**:
+The most Claim Turns each of a Project's Factories runs at once. It is set in the Factories section of Project Options, from 1 to 20, and is 3 until the human sets it. Chat replies don't count toward it. A Factory reads it on every poll, and saving it wakes the Project's Factories. Lowering it stops no running Turn: the Factory just starts none until it is under the new limit.
+_Avoid_: parallelism, concurrency, max parallel, slots, `--parallel`
 
 **Store**:
 Where Code Central keeps the Projects' records, Options, CI Runs and Usage. A service opens one Store, of one Store Kind.

@@ -64,7 +64,7 @@ func liveClaimBeforeAndAfter(was, t domain.Ticket) (before, after domain.Claim, 
 
 // projectWakesTheFactory says whether writing Project p, over the record
 // r holds before the write, changes a setting the Factory reads: the
-// base, Landing, CI, Models, Stage Guides, Auto-accept or Archived. The
+// base, Landing, CI, Models, Stage Guides, Auto-accept, Parallel Turns or Archived. The
 // Push remote the Factory reports, its Reported Models and UI-only
 // settings such as Focus Kinds don't count.
 func projectWakesTheFactory(r store.Reader, p domain.Project) bool {
@@ -78,7 +78,8 @@ func projectWakesTheFactory(r store.Reader, p domain.Project) bool {
 	}
 	return was.Base() != p.Base() || was.Landing != p.Landing || !ci(was.CI).Equal(ci(p.CI)) ||
 		!was.Models.Equal(p.Models) || was.StageGuides != p.StageGuides ||
-		!slices.Equal(was.AutoAccept, p.AutoAccept) || !was.Archived.Equal(p.Archived)
+		!slices.Equal(was.AutoAccept, p.AutoAccept) || was.ParallelTurnsOrDefault() != p.ParallelTurnsOrDefault() ||
+		!was.Archived.Equal(p.Archived)
 }
 
 // specWakesTheFactory says whether writing Spec s, over the record r

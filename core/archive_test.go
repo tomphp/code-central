@@ -274,6 +274,10 @@ var writesOnAcme = map[string]func(f fixture) error{
 		_, err := f.core.SetSubagentExploration(human, "acme", api.SetSubagentExplorationInput{On: false})
 		return err
 	},
+	"set_parallel_turns": func(f fixture) error {
+		_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
+		return err
+	},
 	"set_check_command": func(f fixture) error {
 		_, err := f.core.SetCheckCommand(human, "acme", api.SetCheckCommandInput{CheckCommand: "make check"})
 		return err

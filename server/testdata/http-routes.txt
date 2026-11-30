@@ -99,6 +99,7 @@ set_landing_order	POST	/api/p/{key}/set_landing_order
 set_model_assignment	POST	/api/p/{key}/set_model_assignment
 set_models	POST	/api/p/{key}/set_models
 set_options	POST	/api/set_options
+set_parallel_turns	POST	/api/p/{key}/set_parallel_turns
 set_project_mode	POST	/api/projects/{key}/set_project_mode
 set_repository_ci	POST	/api/p/{key}/set_repository_ci
 set_session	POST	/api/p/{key}/tickets/{n}/set_session

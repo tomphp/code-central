@@ -105,6 +105,9 @@ type ProjectView struct {
 	// CheckCommand is the Project's Check Command, the default for each
 	// Repository without its own; empty for none.
 	CheckCommand string `json:"check_command"`
+	// ParallelTurns is the most Claim Turns each of the Project's
+	// Factories runs at once: the saved value, else 3.
+	ParallelTurns int `json:"parallel_turns"`
 	// Repositories are the Project's Repositories in landing order, always
 	// filled in: the Home Repository alone until the human adds another.
 	Repositories []RepositoryView `json:"repositories"`

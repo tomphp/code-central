@@ -101,6 +101,9 @@ type Project struct {
 	// CheckCommand is the Project's Check Command, the default for each
 	// Repository without its own; empty for none.
 	CheckCommand string
+	// ParallelTurns is the Project's Parallel Turns as saved; 0 until the
+	// human sets it, when ParallelTurnsOrDefault reads the default.
+	ParallelTurns int
 	// Repositories are the Project's Repositories in landing order (Spec
 	// code-central-848), the Home Repository among them. A Project stored
 	// without them has the Home Repository alone, as RepositoryList reads
