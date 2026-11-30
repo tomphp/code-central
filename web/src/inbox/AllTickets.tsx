@@ -3,7 +3,6 @@
 // two-line row with a State chip and a kind label, and names its Spec on the
 // second line.
 import type { ProjectSpec, ProjectTicket } from "../live";
-import { stageOf } from "../requirement/progress";
 import { ListCIBadge } from "../ticket/CIBadge";
 import { TicketLine, type InboxRowLinkFactory } from "../ticket/TicketLine";
 import { groupBySpec } from "./groupBySpec";
@@ -28,7 +27,7 @@ export function newestFirst(tickets: ProjectTicket[]): ProjectTicket[] {
 // kindLabel is the Stage name, "Prototype", or a Map node type other than
 // `ticket`; none for implementation and Fix Tickets.
 export function kindLabel(t: ProjectTicket): string | undefined {
-  if (stageOf(t)) return stageOf(t);
+  if (t.stage) return t.stage;
   if (t.labels.includes("prototype")) return "Prototype";
   return t.node_type && t.node_type !== "ticket" ? t.node_type : undefined;
 }

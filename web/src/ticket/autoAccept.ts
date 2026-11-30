@@ -1,7 +1,6 @@
 // Auto-accept as the UI shows it (Spec code-central-536): the names of the
 // Auto-accept kinds and the line a Move that an auto-accept made reads as.
 import type { AutoAcceptCause, AutoAcceptKind, MoveView, SpecKind, TicketView } from "../api/types";
-import { stageOf } from "../requirement/progress";
 
 export const AUTO_ACCEPT_KIND_NAME: Record<AutoAcceptKind, string> = {
   grilling: "Grilling outcomes",
@@ -14,8 +13,8 @@ export const AUTO_ACCEPT_KIND_NAME: Record<AutoAcceptKind, string> = {
 // autoAcceptKindOf is the kind of a Ticket as core works it out on read: a
 // Stage's own, merge on a Spec merge Ticket, else Implementation results.
 // (A Prototype or Map Ticket has none and is never auto-accepted.)
-export function autoAcceptKindOf(t: Pick<TicketView, "labels" | "spec_merge_ticket">): AutoAcceptKind {
-  return stageOf(t) ?? (t.spec_merge_ticket ? "merge" : "implementation");
+export function autoAcceptKindOf(t: Pick<TicketView, "stage" | "spec_merge_ticket">): AutoAcceptKind {
+  return t.stage ?? (t.spec_merge_ticket ? "merge" : "implementation");
 }
 
 export const AUTO_ACCEPT_LABEL = "auto-accept";
@@ -30,11 +29,11 @@ export function canAutoAccept(t: { labels: string[] }, specKind: SpecKind): bool
 // wouldAutoAccept is core's autoAcceptCause for the Label case, for a
 // Ticket In Review: canAutoAccept, and a spec Stage needs its Spec
 // recommendation.
-export function wouldAutoAccept(t: Pick<TicketView, "labels" | "recommendation">, specKind: SpecKind): boolean {
-  return canAutoAccept(t, specKind) && (stageOf(t) !== "spec" || !!t.recommendation);
+export function wouldAutoAccept(t: Pick<TicketView, "labels" | "stage" | "recommendation">, specKind: SpecKind): boolean {
+  return canAutoAccept(t, specKind) && (t.stage !== "spec" || !!t.recommendation);
 }
 
-function causeText(cause: AutoAcceptCause, t: Pick<TicketView, "labels" | "spec" | "spec_merge_ticket">): string {
+function causeText(cause: AutoAcceptCause, t: Pick<TicketView, "stage" | "spec" | "spec_merge_ticket">): string {
   switch (cause) {
     case "project":
       return `Project setting: ${AUTO_ACCEPT_KIND_NAME[autoAcceptKindOf(t)]}`;
@@ -48,7 +47,7 @@ function causeText(cause: AutoAcceptCause, t: Pick<TicketView, "labels" | "spec"
 // moveText is a Move's history line: "In Review → Accepted by human", and
 // for an auto-accept "…, Auto-accepted (Project setting: Implementation
 // results)".
-export function moveText(m: MoveView, t: Pick<TicketView, "labels" | "spec" | "spec_merge_ticket">): string {
+export function moveText(m: MoveView, t: Pick<TicketView, "stage" | "spec" | "spec_merge_ticket">): string {
   const text = `${m.from ? `${m.from} → ` : ""}${m.to} by ${m.actor}`;
   return m.cause ? `${text}, Auto-accepted (${causeText(m.cause, t)})` : text;
 }

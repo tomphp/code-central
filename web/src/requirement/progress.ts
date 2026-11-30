@@ -3,7 +3,7 @@
 // requirement block (ADR 0063); this names the segments and words the
 // headline and what it waits for.
 import { REASON_LABEL } from "../format";
-import type { RequirementView, Segment, SegmentStage, StageName } from "../api/types";
+import type { RequirementView, Segment, SegmentStage } from "../api/types";
 
 // MAP_TITLE names the segment a Requirement made from a Map has in
 // place of its grilling Stage.
@@ -23,22 +23,6 @@ export const segmentName = (s: Segment): string => (s.map ? MAP_TITLE : STAGE_TI
 // currentSegment is a Requirement's current segment, the first neither
 // done nor skipped, else Build.
 const currentSegment = (req: RequirementView): Segment => req.segments.find((s) => s.stage === req.current)!;
-
-const STAGES: StageName[] = ["grilling", "spec", "tickets"];
-
-// isStage reports whether a Ticket is a Stage Ticket: one of its Labels is
-// a Stage's, stage:grilling, stage:spec or stage:tickets, as core says.
-export const isStage = (t: { labels: string[] }) => !!stageOf(t);
-
-// stageOf is a Stage Ticket's Stage, from its Label; none for any other Ticket.
-export const stageOf = (t: { labels: string[] }): StageName | undefined => STAGES.find((s) => t.labels.includes(`stage:${s}`));
-
-// stageRank orders a Requirement's Tickets: its Stage Tickets first, in
-// Stage order, then every other Ticket.
-export const stageRank = (t: { labels: string[] }): number => {
-  const s = stageOf(t);
-  return s ? STAGES.indexOf(s) : STAGES.length;
-};
 
 // waitingNote says what a Requirement waiting for a Factory is waiting for.
 export function waitingNote(req: RequirementView): string | undefined {

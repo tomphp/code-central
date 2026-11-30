@@ -456,6 +456,7 @@ export const TICKET_FIELDS = [
   "retros",
   "auto_accept_kind",
   "move_targets",
+  "stage",
 ] as const;
 
 // SPEC_FIELDS are SpecView's JSON names in field order, the order
@@ -694,6 +695,9 @@ export interface TicketView {
   // MoveTargets are the States move accepts for the Ticket, in State
   // order. Only the UI's read carries it.
   move_targets?: State[];
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket. Only the UI's read carries it.
+  stage?: StageName;
 }
 
 // TicketRow is one find_tickets result.
@@ -710,6 +714,9 @@ export interface TicketRow {
   // NodeType is the Ticket's type on a Map (see NodeTypeOf); left out
   // for a Ticket on any other Spec.
   node_type?: NodeType;
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket.
+  stage?: StageName;
   // BlockedBy is the Ticket's Blockers, including any on another Spec: on
   // a find_tickets row only for a Ticket on a Map (the Map view's edges),
   // on a get_spec row for every Spec kind except Long-lived. Left out

@@ -21,7 +21,7 @@ import { LinkBadge } from "../ticket/LinkBadge";
 import { OpenExternal } from "../ticket/OpenExternal";
 import type { Link } from "../url";
 import { NewPrototype, NewRetro, NewTicket } from "./NewRequirement";
-import { isStage, waitingNote } from "./progress";
+import { waitingNote } from "./progress";
 import { Strip } from "./Strip";
 import { SpecPaneHeader } from "../controls/SpecPaneHeader";
 
@@ -41,7 +41,7 @@ export interface RequirementPaneProps {
 
 export function RequirementPane({ spec, archived, now, ticket, select, specLink }: RequirementPaneProps) {
   const api = useApi();
-  const build = (spec.tickets ?? []).filter((t) => !isStage(t));
+  const build = (spec.tickets ?? []).filter((t) => !t.stage);
   const note = waitingNote(spec.requirement);
   const specDone = spec.requirement.stages.some((s) => s.name === "spec" && s.state === "Done");
   return (

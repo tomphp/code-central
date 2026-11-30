@@ -19,7 +19,6 @@ import { REASON_LABEL, projectItemOf, ticketOf } from "../format";
 import type { InboxData, ProjectSpec } from "../live";
 import { useNeedsMe } from "../needsme/context";
 import { useProjectScope } from "../projectScope";
-import { isStage } from "../requirement/progress";
 import { InboxDetail } from "./InboxDetail";
 import { OptionsLink } from "../options/OptionsLink";
 import { UsageLink } from "../usage/UsageLink";
@@ -234,7 +233,7 @@ export function Inbox({
             station={s}
             on={loc.state === s}
             label={s}
-            count={tickets.filter((t) => t.state === s && !isStage(t)).length}
+            count={tickets.filter((t) => t.state === s && !t.stage).length}
             onClick={() => navigate({ state: s, list: undefined })}
           />
         ))}

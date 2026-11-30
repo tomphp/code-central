@@ -329,6 +329,9 @@ type TicketView struct {
 	// MoveTargets are the States move accepts for the Ticket, in State
 	// order. Only the UI's read carries it.
 	MoveTargets []domain.State `json:"move_targets,omitempty"`
+	// Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+	// any other Ticket. Only the UI's read carries it.
+	Stage domain.StageName `json:"stage,omitempty"`
 }
 
 // TicketRow is one find_tickets result.
@@ -345,6 +348,9 @@ type TicketRow struct {
 	// NodeType is the Ticket's type on a Map (see NodeTypeOf); left out
 	// for a Ticket on any other Spec.
 	NodeType NodeType `json:"node_type,omitempty"`
+	// Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+	// any other Ticket.
+	Stage domain.StageName `json:"stage,omitempty"`
 	// BlockedBy is the Ticket's Blockers, including any on another Spec: on
 	// a find_tickets row only for a Ticket on a Map (the Map view's edges),
 	// on a get_spec row for every Spec kind except Long-lived. Left out

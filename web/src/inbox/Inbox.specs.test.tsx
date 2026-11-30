@@ -251,6 +251,19 @@ describe("the Spec row", () => {
     expect(openIds("Export a Spec as Markdown")).toEqual([]);
   });
 
+  it("lists a Requirement's Stage Tickets in Stage order, badged with their Stage, before older Build Tickets", async () => {
+    const { w, s } = await startWorld("acme");
+    const spec = await s.spec("acme", { title: "Search" });
+    const build = await s.ticket("acme", { title: "Search box", spec });
+    const tickets = await s.ticket("acme", { title: "Cut Tickets", spec, labels: ["stage:tickets"] });
+    const write = await s.ticket("acme", { title: "Write the Spec", spec, labels: ["stage:spec"] });
+    await renderApp(w, "/?view=inbox&list=requirements");
+    await userEvent.click(within(list()).getByRole("button", { name: "Search" }));
+    expect(openIds("Search")).toEqual([write, tickets, build]);
+    expect(within(list()).getByRole("link", { name: new RegExp(write) })).toHaveTextContent("spec");
+    expect(within(list()).getByRole("link", { name: new RegExp(tickets) })).toHaveTextContent("tickets");
+  });
+
   it("shows a Map in the Requirements view with chips and its decision count", async () => {
     await renderApp(await bySpecWorld(), "/?view=inbox&list=requirements");
     const map = within(list()).getByRole("region", { name: "Wayfinding" });
