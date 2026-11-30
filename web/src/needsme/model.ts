@@ -11,7 +11,6 @@ import type { NeedsMeGroup, NeedsMeReason, NeedsMeRow } from "../api/types";
 import { requirementList } from "../inbox/lists";
 import { groupBySpec } from "../inbox/groupBySpec";
 import type { InboxData, ProjectSpec, ProjectTicket } from "../live";
-import { stageRank } from "../requirement/progress";
 
 // PopupKind is which popup the Board opens for an ID.
 export type PopupKind = "spec" | "focus" | "ticket";
@@ -39,9 +38,8 @@ export interface FocusScope {
 
 // NeedsMe is the questions every view asks of Needs Me.
 export interface NeedsMe {
-  // reasonOf is why a Ticket needs the human, or a Spec: the first of its
-  // Tickets that does, Stage Tickets first, in Stage order. None for an ID
-  // that doesn't, or isn't loaded.
+  // reasonOf is why a Ticket needs the human, or a Spec: its row's need,
+  // as core reads it. None for an ID that doesn't, or isn't loaded.
   reasonOf(id: string): NeedsMeReason | undefined;
   // count is the Needs Me count, of every Project or of one.
   count(project?: string): number;
@@ -66,14 +64,6 @@ export interface NeedsMe {
   popupKind(id: string): PopupKind | undefined;
 }
 
-// CI_ITEM_REASONS are the reasons of a CI item: one row per commit,
-// listing the Tickets waiting on it.
-const CI_ITEM_REASONS: NeedsMeReason[] = ["ci_failed", "ci_cancelled", "ci_unavailable"];
-
-// isCIItemReason reports whether a reason is a CI item's, which a listed
-// Ticket's own pane leaves to the item.
-export const isCIItemReason = (r: NeedsMeReason | undefined): boolean => !!r && CI_ITEM_REASONS.includes(r);
-
 // needsMeOf builds the read model from one Inbox load; before the first,
 // it is the model of no data, which needs nothing.
 export function needsMeOf(data: InboxData | undefined): NeedsMe {
@@ -82,14 +72,11 @@ export function needsMeOf(data: InboxData | undefined): NeedsMe {
   const inProject = (project?: string) => (x: { project: string }) => !project || x.project === project;
   const byId = new Map(tickets.map((t) => [t.id, t]));
   const bySpec = new Map(groupBySpec(tickets).map((g) => [g.id, g.tickets]));
-  const specs = new Set((data?.specs ?? []).map((s) => s.id));
+  const specs = new Map((data?.specs ?? []).map((s) => [s.id, s]));
   const ticketsOf = (spec: string) => bySpec.get(spec) ?? [];
-  // A Spec's reason is its Stage Tickets', in Stage order, then its other
-  // Tickets' in list order, as a Requirement's needs are ordered.
   const reasonOf = (id: string): NeedsMeReason | undefined => {
     const t = byId.get(id);
-    if (t) return t.needs_me_reason;
-    return [...ticketsOf(id)].sort((a, b) => stageRank(a) - stageRank(b)).find((x) => x.needs_me_reason)?.needs_me_reason;
+    return t ? t.needs_me_reason : specs.get(id)?.need;
   };
   // order is where each Ticket comes in Needs Me, a CI item's Tickets at
   // the item's place.

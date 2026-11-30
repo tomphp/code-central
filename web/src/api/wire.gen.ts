@@ -458,6 +458,7 @@ export const TICKET_FIELDS = [
   "auto_accept_offered",
   "auto_accept_sweep",
   "move_targets",
+  "stage",
 ] as const;
 
 // SPEC_FIELDS are SpecView's JSON names in field order, the order
@@ -706,6 +707,9 @@ export interface TicketView {
   // MoveTargets are the States move accepts for the Ticket, in State
   // order. Only the UI's read carries it.
   move_targets?: State[];
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket. Only the UI's read carries it.
+  stage?: StageName;
 }
 
 // TicketRow is one find_tickets result.
@@ -722,6 +726,9 @@ export interface TicketRow {
   // NodeType is the Ticket's type on a Map (see NodeTypeOf); left out
   // for a Ticket on any other Spec.
   node_type?: NodeType;
+  // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
+  // any other Ticket.
+  stage?: StageName;
   // BlockedBy is the Ticket's Blockers, including any on another Spec: on
   // a find_tickets row only for a Ticket on a Map (the Map view's edges),
   // on a get_spec row for every Spec kind except Long-lived. Left out
@@ -819,10 +826,12 @@ export interface SpecRow {
   link?: LinkView;
   // Kind is the Spec's kind, for its badge.
   kind: SpecKind;
-  // Need is the reason of the first of its Tickets, in claim order,
-  // that waits on the human, as Needs Me reads it; left out when none
-  // does. Claimed says any of its Tickets holds a live Claim. A plain
-  // Spec's headline says them. Computed at read time.
+  // Need is the reason of the first of its Tickets that waits on the
+  // human, as Needs Me reads it; left out when none does. A
+  // Requirement's is its first need's, Stage Tickets first; any other
+  // Spec's Tickets are read in claim order. Claimed says any of its
+  // Tickets holds a live Claim. A plain Spec's headline says them.
+  // Computed at read time.
   need?: NeedsMeReason;
   claimed: boolean;
   // Requirement is set only when the Spec is a Requirement.

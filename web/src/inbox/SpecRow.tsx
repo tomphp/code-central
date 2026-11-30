@@ -7,10 +7,9 @@
 // only. A Board lane is headed by a Lane header instead.
 import { useEffect, useState } from "react";
 import { Caret } from "../controls/Icon";
-import { STATES, type State } from "../api/types";
+import { SEGMENT_STAGES, STATES, type State } from "../api/types";
 import type { ProjectSpec, ProjectTicket } from "../live";
 import { NeedsYouDot, useNeedsMe } from "../needsme/context";
-import { stageOf, stageRank } from "../requirement/progress";
 import { Strip } from "../requirement/Strip";
 import { KindBadge } from "../controls/KindBadge";
 import { StateChip } from "../controls/StateChip";
@@ -98,7 +97,7 @@ export function SpecRow({ id, spec, all, shown, here, now, link, ticketLink, sel
       {open && (
         <div className="spec-row-tickets" role="group" aria-label={`Tickets of ${title}`}>
           {listed.map((t) => (
-            <TicketLine key={t.id} t={t} link={ticketLink(t.id)} badge={stageOf(t)} chip={!here} now={now}>
+            <TicketLine key={t.id} t={t} link={ticketLink(t.id)} badge={t.stage} chip={!here} now={now}>
               <ListCIBadge t={t} />
             </TicketLine>
           ))}
@@ -108,9 +107,13 @@ export function SpecRow({ id, spec, all, shown, here, now, link, ticketLink, sel
   );
 }
 
+// stripPlace is a Ticket's Stage's place in strip order, after every Stage
+// for a Ticket with none.
+const stripPlace = (t: ProjectTicket): number => (t.stage ? SEGMENT_STAGES.indexOf(t.stage) : SEGMENT_STAGES.length);
+
 // stagesFirst is a Spec's Tickets as an open row lists them all: a
 // Requirement's Stage Tickets first, in Stage order, then the rest oldest
 // first.
 export function stagesFirst(tickets: ProjectTicket[]): ProjectTicket[] {
-  return [...tickets].sort((a, b) => stageRank(a) - stageRank(b) || a.created.localeCompare(b.created));
+  return [...tickets].sort((a, b) => stripPlace(a) - stripPlace(b) || a.created.localeCompare(b.created));
 }

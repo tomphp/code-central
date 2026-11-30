@@ -101,10 +101,12 @@ type SpecRow struct {
 	Link         *LinkView         `json:"link,omitempty"`
 	// Kind is the Spec's kind, for its badge.
 	Kind SpecKind `json:"kind"`
-	// Need is the reason of the first of its Tickets, in claim order,
-	// that waits on the human, as Needs Me reads it; left out when none
-	// does. Claimed says any of its Tickets holds a live Claim. A plain
-	// Spec's headline says them. Computed at read time.
+	// Need is the reason of the first of its Tickets that waits on the
+	// human, as Needs Me reads it; left out when none does. A
+	// Requirement's is its first need's, Stage Tickets first; any other
+	// Spec's Tickets are read in claim order. Claimed says any of its
+	// Tickets holds a live Claim. A plain Spec's headline says them.
+	// Computed at read time.
 	Need    NeedsMeReason `json:"need,omitempty"`
 	Claimed bool          `json:"claimed"`
 	// Requirement is set only when the Spec is a Requirement.

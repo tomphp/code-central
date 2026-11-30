@@ -54,7 +54,7 @@ export function ReviewPanel({ project, ticket: t }: PanelProps) {
         <textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
       </label>
       <div className="review-actions">
-        {t.labels.includes("stage:spec") ? (
+        {t.stage === "spec" ? (
           specChoices.map(({ recommendation, action, label }) => {
             const recommended = t.recommendation === recommendation;
             return (
