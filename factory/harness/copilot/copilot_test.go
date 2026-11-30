@@ -290,15 +290,9 @@ func TestATurnsJSONEventsBecomeSessionEvents(t *testing.T) {
 	}
 }
 
-func TestCopilotConfirmsNoCapabilityAndNoDenials(t *testing.T) {
+func TestCopilotIsNamedAndPointsTheBaseAtItsMCPConfig(t *testing.T) {
 	t.Parallel()
 	h := copilot.New(copilot.Options{})
-	if c := h.Capabilities(); c != (harness.Capabilities{}) {
-		t.Errorf("Capabilities %+v, want none", c)
-	}
-	if h.Denials() != nil {
-		t.Error("Denials isn't nil")
-	}
 	if h.Name() != "copilot" || h.DisplayName() != "Copilot CLI" || h.MCPConfig() != ".mcp.json" {
 		t.Errorf("named %q, %q, MCP config %q", h.Name(), h.DisplayName(), h.MCPConfig())
 	}

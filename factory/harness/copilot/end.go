@@ -18,13 +18,16 @@ type result struct {
 
 // end is how a Turn ended: how copilot exited, its result if it printed
 // one, the agent's last text, the message of the last session.error the
-// stream carried, and what copilot wrote to standard error.
+// stream carried, what copilot wrote to standard error, the calls it
+// denied and whether it ran a review.
 type end struct {
 	exit         harness.Exit
 	result       *result
 	lastText     string
 	sessionError string
 	stderr       string
+	denials      []harness.Denial
+	reviewCalled bool
 }
 
 // Error classes copilot's failures are named by, the ones the Factory
@@ -50,11 +53,13 @@ var (
 // outcome is the end as an Outcome, stopped when its Turn was.
 func (e end) outcome(stopped bool) harness.Outcome {
 	o := harness.Outcome{
-		Kind:        harness.Failed,
-		ExitSummary: e.summary(", no result", ", result exit %d"),
-		ExitDetail:  e.summary(", with no result", ", result exitCode %d"),
-		Ended:       e.result != nil,
-		LastText:    e.lastText,
+		Kind:         harness.Failed,
+		ExitSummary:  e.summary(", no result", ", result exit %d"),
+		ExitDetail:   e.summary(", with no result", ", result exitCode %d"),
+		Ended:        e.result != nil,
+		LastText:     e.lastText,
+		Denials:      e.denials,
+		ReviewCalled: e.reviewCalled,
 	}
 	switch {
 	case stopped:

@@ -64,11 +64,11 @@ func (*Harness) DisplayName() string { return "Copilot CLI" }
 // Options.MCPConfig.
 func (*Harness) MCPConfig() string { return ".mcp.json" }
 
-// Capabilities: none is confirmed for copilot yet.
-func (*Harness) Capabilities() harness.Capabilities { return harness.Capabilities{} }
-
-// Denials is nil: copilot's Turns end in no denial Round.
-func (*Harness) Denials() harness.DenialRules { return nil }
+// Capabilities: copilot's stream shows a review running, but not a plan's
+// limits (docs/research/copilot-cli.md).
+func (*Harness) Capabilities() harness.Capabilities {
+	return harness.Capabilities{ReviewDetection: true}
+}
 
 // VerifyArgs checks nothing yet: copilot reports a flag it doesn't
 // accept when the first Turn runs.

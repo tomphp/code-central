@@ -52,4 +52,7 @@ type Outcome struct {
 type Denial struct {
 	Tool  string
 	Input json.RawMessage
+	// MCPServer is the MCP server the tool is of, for a Harness whose tool
+	// names don't tell it apart from the tool's own name; empty otherwise.
+	MCPServer string
 }
