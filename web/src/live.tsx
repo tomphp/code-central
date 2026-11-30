@@ -25,6 +25,7 @@ import {
   type UsageFilter,
   type UsageView,
 } from "./api/types";
+import { harnessName } from "./harness";
 
 interface LiveValue {
   api: Api;
@@ -176,6 +177,13 @@ export function useSpec(project: string | undefined, id: string | undefined): Re
 export function useTicket(project: string | undefined, id: string | undefined): ReadResult<TicketView> {
   const { api, version } = useLive("useTicket");
   return useFetch(project && id ? () => api.getTicket(project, id) : null, [api, project, id, version]);
+}
+
+// useHarnessName is what the Project's Factories call their Harness, live.
+export function useHarnessName(project: string): string {
+  const { api, version } = useLive("useHarnessName");
+  const { data } = useFetch(() => api.listProjects(), [api, version]);
+  return harnessName(data?.find((p) => p.key === project)?.factory_status);
 }
 
 // useCIOverview reads the CI overview for filter, live. With no filter, as

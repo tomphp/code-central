@@ -7,6 +7,7 @@
 import { useState } from "react";
 import type { ApiError, FactoryView, ModelRow, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
+import { harnessName } from "../harness";
 import { useApi } from "../live";
 import "./chat.css";
 import { ChatPopup } from "./ChatPopup";
@@ -68,6 +69,7 @@ function Dock({ project }: { project: ProjectRow }) {
   return (
     <ChatPopup
       project={project.display_name || project.key}
+      harnessName={harnessName(project.factory_status)}
       conversation={conversation}
       chatAvailable={available}
       chatRow={project.models.chat}

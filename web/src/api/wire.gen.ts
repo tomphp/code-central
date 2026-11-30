@@ -2668,6 +2668,9 @@ export interface FactoryView {
   // Chat is Chat support: the Factory can run Conversations. Chat is
   // available for the Project while an Online Factory has it.
   chat: boolean;
+  // HarnessName is what the Factory's Harness is called on screen
+  // ("Claude Code"); empty when it reports none.
+  harness_name?: string;
   // ReportsTo is the host of the Factory's Reporting Service, the
   // service its Heartbeats reach, when that is another service sharing
   // the Store; empty when it is this one.

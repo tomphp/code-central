@@ -44,6 +44,9 @@ type FactoryView struct {
 	// Chat is Chat support: the Factory can run Conversations. Chat is
 	// available for the Project while an Online Factory has it.
 	Chat bool `json:"chat"`
+	// HarnessName is what the Factory's Harness is called on screen
+	// ("Claude Code"); empty when it reports none.
+	HarnessName string `json:"harness_name,omitempty"`
 	// ReportsTo is the host of the Factory's Reporting Service, the
 	// service its Heartbeats reach, when that is another service sharing
 	// the Store; empty when it is this one.
@@ -64,6 +67,9 @@ type ReportHeartbeatInput struct {
 	// Chat is Chat support: the Factory can run Conversations. It
 	// defaults to false, so a Factory that doesn't know Chat has none.
 	Chat bool `json:"chat"`
+	// HarnessName is what the Factory's Harness is called on screen;
+	// left out by a Factory that doesn't report one.
+	HarnessName string `json:"harness_name,omitempty"`
 	// PlanLimits are the Plan Limits the Factory last read from its
 	// Turns; left out when it has none. Plan Limits with neither window
 	// are none.

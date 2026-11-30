@@ -15,6 +15,7 @@ function renderPopup(c: Conversation | undefined, props: Partial<ChatPopupProps>
   render(
     <ChatPopup
       project="Acme"
+      harnessName="Claude Code"
       conversation={c}
       chatAvailable
       chatRow={{ model: "", effort: "" }}

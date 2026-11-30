@@ -28,6 +28,7 @@ type heartbeatDoc struct {
 	Note            string             `json:"note,omitempty"`
 	IntervalSeconds int                `json:"interval_seconds"`
 	Chat            bool               `json:"chat,omitempty"`
+	HarnessName     string             `json:"harness_name,omitempty"`
 	At              time.Time          `json:"at"`
 	PlanLimits      *api.PlanLimits    `json:"plan_limits,omitempty"`
 	Reported        *api.PlanLimits    `json:"reported,omitempty"`
@@ -55,7 +56,7 @@ func (h heartbeat) expires() time.Time { return h.offlineAt().Add(heartbeatExpir
 
 // recordHeartbeat writes h, the Heartbeat of k, through to the Store.
 func (c *Factories) recordHeartbeat(k heartbeatKey, h heartbeat) {
-	doc, err := json.Marshal(heartbeatDoc{State: h.state, Note: h.note, IntervalSeconds: h.interval, Chat: h.chat, At: h.at,
+	doc, err := json.Marshal(heartbeatDoc{State: h.state, Note: h.note, IntervalSeconds: h.interval, Chat: h.chat, HarnessName: h.harness, At: h.at,
 		PlanLimits: h.limits, Reported: h.reported})
 	if err == nil {
 		err = c.f.Store.Services().PutHeartbeat(store.Heartbeat{Project: k.project, Factory: k.name, FactoryHost: k.host, Doc: doc,
@@ -181,7 +182,7 @@ func heartbeatOf(row store.Heartbeat) (heartbeat, error) {
 		return heartbeat{}, err
 	}
 	return heartbeat{name: row.Factory, host: row.FactoryHost, state: doc.State, note: doc.Note, interval: doc.IntervalSeconds,
-		chat: doc.Chat, at: doc.At, limits: doc.PlanLimits, reported: doc.Reported, service: row.Service, serviceHost: row.ServiceHost}, nil
+		chat: doc.Chat, harness: doc.HarnessName, at: doc.At, limits: doc.PlanLimits, reported: doc.Reported, service: row.Service, serviceHost: row.ServiceHost}, nil
 }
 
 // sameBases says whether a and b show the human the same bases: what

@@ -206,7 +206,3 @@ export function count(n: number): string {
 function oneDecimal(x: number): string {
   return (Math.round(x * 10) / 10).toFixed(1);
 }
-
-// CLAUDE_CODE_DEFAULT stands for a model or effort left unset, so the
-// session ran on Claude Code's own default.
-export const CLAUDE_CODE_DEFAULT = "Claude Code's default";

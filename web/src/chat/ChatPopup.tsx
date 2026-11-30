@@ -8,7 +8,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import type { ApiError, Conversation, ModelRow, ReportedModels } from "../api/types";
 import { Button } from "../controls/Button";
 import { Select } from "../controls/Select";
-import { CLAUDE_CODE_DEFAULT } from "../format";
+import { harnessDefault } from "../harness";
 import { CHAT_DEFAULT_MODEL, chatDefaults, effortOptions, modelSuggestions, ModelSuggestions } from "../modelPickers";
 import { ChatMessages } from "./ChatMessages";
 
@@ -18,6 +18,9 @@ export const NO_CHAT_FACTORY = "No Factory of this Project is Online with Chat s
 export interface ChatPopupProps {
   // project is the Project's name, for the prompt to ask.
   project: string;
+  // harnessName is what the Project's Factories call their Harness, or
+  // neutral wording.
+  harnessName: string;
   // conversation is the Conversation as followed; undefined until the
   // stream first sends it.
   conversation?: Conversation;
@@ -102,6 +105,7 @@ export function ChatPopup(p: ChatPopupProps) {
       </header>
       {picking && (
         <NewConversation
+          harnessName={p.harnessName}
           chatRow={p.chatRow}
           reported={p.reported}
           onStart={(pick) => {
@@ -123,8 +127,8 @@ export function ChatPopup(p: ChatPopupProps) {
           Working…
         </p>
       )}
-      {exists && c.messages.length === 0 && !picking && <p className="muted small chat-note">Ask Claude about {p.project}.</p>}
-      {!exists && c && !picking && <p className="muted small chat-note">Ask Claude about {p.project}: your first message starts a Conversation.</p>}
+      {exists && c.messages.length === 0 && !picking && <p className="muted small chat-note">Ask {p.harnessName} about {p.project}.</p>}
+      {!exists && c && !picking && <p className="muted small chat-note">Ask {p.harnessName} about {p.project}: your first message starts a Conversation.</p>}
       {p.error && (
         <p role="alert" className="banner chat-refusal">
           {p.error.message}
@@ -165,7 +169,19 @@ function cannotAnswerReason(c: Conversation | undefined): string {
 
 // NewConversation asks for the model and effort the Conversation holds
 // for its whole life, filled from the Chat row, then haiku and none.
-function NewConversation({ chatRow, reported, onStart, onCancel }: { chatRow: ModelRow; reported: ReportedModels; onStart(pick: ModelRow): void; onCancel(): void }) {
+function NewConversation({
+  harnessName,
+  chatRow,
+  reported,
+  onStart,
+  onCancel,
+}: {
+  harnessName: string;
+  chatRow: ModelRow;
+  reported: ReportedModels;
+  onStart(pick: ModelRow): void;
+  onCancel(): void;
+}) {
   const defaults = chatDefaults({ chat: chatRow });
   const [model, setModel] = useState(defaults.model);
   const [effort, setEffort] = useState(defaults.effort);
@@ -190,7 +206,7 @@ function NewConversation({ chatRow, reported, onStart, onCancel }: { chatRow: Mo
         <Select
           value={effort}
           onChange={setEffort}
-          placeholder={`Default (${CLAUDE_CODE_DEFAULT})`}
+          placeholder={`Default (${harnessDefault(harnessName)})`}
           options={effortOptions(reported.effort_levels, effort).map((l) => ({ value: l }))}
         />
       </label>
