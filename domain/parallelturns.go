@@ -9,9 +9,10 @@ const (
 )
 
 // ParallelTurnsOrDefault is the Project's Parallel Turns: the saved value,
-// else DefaultParallelTurns.
+// else DefaultParallelTurns, which also stands for a stored value outside
+// the range.
 func (p Project) ParallelTurnsOrDefault() int {
-	if p.ParallelTurns == 0 {
+	if p.ParallelTurns < MinParallelTurns || p.ParallelTurns > MaxParallelTurns {
 		return DefaultParallelTurns
 	}
 	return p.ParallelTurns
