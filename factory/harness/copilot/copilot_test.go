@@ -348,10 +348,25 @@ func TestLocateRefusesTheNpmCmdShimOnWindows(t *testing.T) {
 	}
 }
 
-func TestTheResumeCommandResumesTheSessionWithTheOtherWorktrees(t *testing.T) {
+func TestTheResumeCommandResumesTheSessionWithTheOtherWorktreesAndCodeCentralsMCPConfig(t *testing.T) {
 	t.Parallel()
 	h := copilot.New(copilot.Options{})
-	if got, want := h.ResumeCommand("s1", []string{"/wt/api", "/wt/my web"}), `copilot --resume=s1 --add-dir /wt/api --add-dir "/wt/my web"`; got != want {
+	const mcp = ` --additional-mcp-config "$(code-central copilot-mcp)"`
+	if got, want := h.ResumeCommand("s1", nil), `copilot --resume=s1`+mcp; got != want {
 		t.Errorf("Resume Command %q, want %q", got, want)
+	}
+	if got, want := h.ResumeCommand("s1", []string{"/wt/api", "/wt/my web"}), `copilot --resume=s1 --add-dir /wt/api --add-dir "/wt/my web"`+mcp; got != want {
+		t.Errorf("Resume Command %q, want %q", got, want)
+	}
+}
+
+func TestTheSkillPromptRunsTheSkillAsASlashCommandAndNoToolNeedsLoading(t *testing.T) {
+	t.Parallel()
+	h := copilot.New(copilot.Options{})
+	if got, want := h.SkillPrompt("implement", "acme-12"), "/implement acme-12"; got != want {
+		t.Errorf("Skill prompt %q, want %q", got, want)
+	}
+	if got := h.ToolLoadingNote(); got != "" {
+		t.Errorf("Tool loading note %q, want none", got)
 	}
 }
