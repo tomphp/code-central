@@ -536,17 +536,22 @@ func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork
 		return pl, false
 	}
 	var err error
-	pl.reach, err = planTicketIntoBase(r, l.repos.baseOf(r), work)
-	var failed *planError
-	switch {
-	case errors.As(err, &failed):
-		l.printf("warning: %s: can't %s%s: %v", tk.ID, failed.step, r.where(), failed.err)
-		return pl, false
-	case err != nil:
-		l.printf("warning: %s: can't plan landing%s: %v", tk.ID, r.where(), err)
+	if pl.reach, err = planTicketIntoBase(r, l.repos.baseOf(r), work); err != nil {
+		l.warnPlanFailed(tk, r, err)
 		return pl, false
 	}
 	return pl, true
+}
+
+// warnPlanFailed prints the warning line for a git failure planning how
+// tk's work reaches a branch in r, naming the step that failed.
+func (l *lander) warnPlanFailed(tk api.TicketView, r *repository, err error) {
+	var failed *planError
+	if errors.As(err, &failed) {
+		l.printf("warning: %s: can't %s%s: %v", tk.ID, failed.step, r.where(), failed.err)
+		return
+	}
+	l.printf("warning: %s: can't plan landing%s: %v", tk.ID, r.where(), err)
 }
 
 // mergeAndLand lands tk in pl's Repository as pl says, making the merge

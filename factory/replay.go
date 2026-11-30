@@ -171,49 +171,6 @@ func replayLine(r *repository, head, from, onto string, merges bool) (tip string
 	return tip, nil, nil
 }
 
-// specBranchReplacement is a Spec Branch's move to a Spec merge Ticket's
-// rebased result under Rebase: from tip, its tip now, to next, the
-// Ticket's head with the commits the Spec Branch gained after fork, the
-// Ticket's fork point, replayed onto it. next doesn't descend from tip.
-type specBranchReplacement struct {
-	fork, tip, next string
-}
-
-// planSpecBranchReplacement works out replacing the Spec Branch branch in
-// r, at tip, with a Spec merge Ticket's head under Rebase: the Ticket's
-// branch was cut from the Spec Branch, at its fork point, and its agent
-// rebased it onto the base, so head doesn't descend from the Spec Branch.
-// When the Spec Branch is still at the fork point, head is the new tip.
-// When it has gone on since, because other Tickets were accepted
-// meanwhile, their commits after the fork point are replayed onto head
-// first, each `Merge <id>` remade (replayLine), so none is lost or
-// duplicated. It makes the commits and moves nothing. It returns the
-// files the first commit that doesn't apply cleanly conflicts in, with
-// the replacement's fork point and no next, or why it can't: without a
-// fork ref the Spec Branch holds, it can't tell which of the Spec
-// Branch's commits the branch lacks, and replaying from head's merge
-// base with it would replay the whole Spec Branch.
-func planSpecBranchReplacement(r *repository, ticket, branch, head, tip string) (rp *specBranchReplacement, conflicts []string, why string, err error) {
-	fork, err := r.git.Commit(forkRef(ticket))
-	if err != nil || !r.git.IsAncestor(fork, tip) {
-		return nil, nil, fmt.Sprintf("the Factory doesn't know where its branch forked from %s (its fork point isn't recorded, or %s no longer holds it), so it can't tell which of %s's commits to replay onto the branch. Move %s to the branch by hand, with any commits %s gained since the branch was cut rebased onto it first, and the Factory carries on.", branch, branch, branch, branch, branch), nil
-	}
-	rp = &specBranchReplacement{fork: fork, tip: tip, next: head}
-	if fork == tip {
-		return rp, nil, "", nil
-	}
-	next, conflicts, err := replayLine(r, tip, fork, head, true)
-	if err != nil {
-		return nil, nil, "", err
-	}
-	if len(conflicts) > 0 {
-		rp.next = ""
-		return rp, conflicts, "", nil
-	}
-	rp.next = next
-	return rp, nil, "", nil
-}
-
 // apply moves the Ticket's branch in r to the replayed commits. Its fork
 // ref, to onto, the Spec Branch's or the base's tip they were replayed
 // onto, and its replayed ref, to them, move first, so that a branch found

@@ -81,20 +81,15 @@ func specBranchFailed(wt string, err error) *failure {
 	}}
 }
 
-// specBranchMerge is a Ticket's merge into its Spec Branch in r: its work
-// there, head, into the Spec Branch at tip, making tree, or under Rebase
-// replayed onto it as replay says, or, for a Spec merge Ticket under
-// Rebase, the Spec Branch moved to its rebased result as replacement
-// says; merged when the Spec Branch holds head already, or held it
-// replayed and the merge is reported. Once the merge, replay or move is
-// made, tip is the Spec Branch's new tip. replayed says the work went in
-// by a replay, and replaced that the Spec Branch was moved to it.
+// specBranchMerge is a Ticket's merge into its Spec Branch in r, as reach,
+// the Ticket into Spec Branch route's plan, says. tip is the Spec
+// Branch's tip, and once the merge, replay or move is made, its new tip.
+// replayed says the work is the Factory's replay of it.
 type specBranchMerge struct {
-	r                          *repository
-	head, tip, tree            string
-	replay                     *replay
-	replacement                *specBranchReplacement
-	merged, replayed, replaced bool
+	r        *repository
+	reach    reach
+	tip      string
+	replayed bool
 }
 
 // mergeIntoSpecBranch merges an Accepted Spec-landed Ticket's work into
@@ -102,88 +97,39 @@ type specBranchMerge struct {
 // Spec Branch, but for one it has landed in, and reports the merge to
 // Code Central once its work is in every one, unless it is reported
 // already: a Repository can come under Land per Spec after the Ticket was
-// merged elsewhere, as when its Own Landing changes. Where Rebase is in
-// force it replays the work onto the Spec Branch instead (planReplay),
-// moving the Ticket's branch to the replayed commits and fast-forwarding
-// the Spec Branch to them. Work replayed, once reported, is on its Spec
-// Branch even after the Spec Branch is rewritten, so it is never
-// replayed twice. A Spec merge Ticket's work under Rebase is the Spec
-// Branch rebased onto the base: the Spec Branch moves to it instead, with
-// what it gained while the Ticket was open replayed onto it first
-// (planSpecBranchReplacement); when that conflicts, the Ticket is sent
-// back to bring those commits onto its branch itself, and its fork point
-// moves on to them (takeSpecBranchAsBrought). Nothing reaches a base:
-// the Spec lands later. It works
-// out every merge first: a conflict in any merges it into none and sends
-// the Ticket back to Ready (ADR 0049). ok is false when it didn't merge
-// into every one, so the Ticket's other landing steps wait.
+// merged elsewhere, as when its Own Landing changes. How the work reaches
+// each Spec Branch is planTicketIntoSpecBranch's: by a merge, or under
+// Rebase by a replay, moving the Ticket's branch to the replayed commits
+// and fast-forwarding the Spec Branch to them, or, for a Spec merge
+// Ticket, by moving the Spec Branch to its rebased result. When replacing
+// it conflicts, the Ticket is sent back to bring the Spec Branch's later
+// commits onto its branch itself, and its fork point moves on to them
+// (takeSpecBranchAsBrought). Nothing reaches a base: the Spec lands
+// later. It works out every merge first: a conflict in any merges it into
+// none and sends the Ticket back to Ready (ADR 0049). ok is false when it
+// didn't merge into every one, so the Ticket's other landing steps wait.
 func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, policies api.LandingPolicies, ws []changedWork) (ok bool) {
 	branch := tk.Spec.Branch
-	ref := "refs/heads/" + branch
 	var merges []specBranchMerge
 	var conflicts []landConflict
 	reported := tk.SpecMerge != nil && tk.SpecMerge.Counts
 	for _, w := range ws {
-		r := w.r
-		head, replayed, what, err := l.replayedWorkIn(r, tk)
-		if err != nil {
-			l.cantLandIn(ctx, tk, r, what+" isn't in this repository.")
+		m, planned := l.planSpecBranchMerge(ctx, tk, w, policies, reported)
+		if !planned {
 			return false
 		}
-		if w.landed != "" && r.git.IsAncestor(head, w.landed) {
+		if m.reach.landed {
 			continue
 		}
-		tip, err := l.repos.specBranchTip(r, branch)
-		if err != nil {
-			l.cantLandIn(ctx, tk, r, err.Error()+".")
+		switch o := m.reach; o.kind {
+		case reachCantYet:
+			l.cantLandIn(ctx, tk, w.r, o.reason)
 			return false
+		case reachConflicts:
+			conflicts = append(conflicts, landConflict{r: w.r, head: o.head, into: branch, tip: o.tip, fork: o.fork, files: o.files, rebase: o.what != attemptMerging, replaying: o.what != attemptMerging, replacing: o.what == attemptReplacing})
+		case reachThere, reachReady:
+			merges = append(merges, m)
 		}
-		// Replayed work, once reported, is merged though a rewrite of the
-		// Spec Branch left it off.
-		m := specBranchMerge{r: r, head: head, tip: tip, replayed: replayed, merged: r.git.IsAncestor(head, ref) || (replayed && reported)}
-		if !m.merged {
-			var files []string
-			rebase := r.policy(policies).RebaseInForce()
-			switch {
-			case rebase && tk.IsSpecMergeTicket():
-				// Its agent rebased the Spec Branch onto the base: the
-				// Spec Branch moves to that result, with whatever it
-				// gained meanwhile replayed onto it.
-				var why string
-				if m.replacement, files, why, err = planSpecBranchReplacement(r, tk.ID, branch, head, tip); err != nil {
-					l.printf("warning: %s: can't replay %s onto its rebased result%s: %v", tk.ID, branch, r.where(), err)
-					return false
-				}
-				if why != "" {
-					l.cantLandIn(ctx, tk, r, why)
-					return false
-				}
-				if len(files) > 0 {
-					conflicts = append(conflicts, landConflict{r: r, head: head, into: branch, tip: tip, fork: m.replacement.fork, files: files, rebase: true, replaying: true, replacing: true})
-					continue
-				}
-			case rebase:
-				var why string
-				if m.replay, files, why, err = planReplay(r, tk.ID, branchIn(tk, r), head, tip); err != nil {
-					l.printf("warning: %s: can't replay%s: %v", tk.ID, r.where(), err)
-					return false
-				}
-				if why != "" {
-					l.cantLandIn(ctx, tk, r, why)
-					return false
-				}
-			default:
-				if m.tree, files, err = r.git.MergeTree(tip, head); err != nil {
-					l.printf("warning: %s: can't merge%s: %v", tk.ID, r.where(), err)
-					return false
-				}
-			}
-			if len(files) > 0 {
-				conflicts = append(conflicts, landConflict{r: r, head: head, into: branch, tip: tip, files: files, rebase: rebase, replaying: rebase})
-				continue
-			}
-		}
-		merges = append(merges, m)
 	}
 	if len(conflicts) > 0 {
 		if l.sendBackConflicts(ctx, tk, "Spec Branch", conflicts) {
@@ -192,29 +138,11 @@ func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, pol
 		return false
 	}
 	for i, m := range merges {
-		if m.merged {
+		if m.reach.kind == reachThere {
 			continue
 		}
-		var next string
-		switch {
-		case m.replacement != nil:
-			next, merges[i].replaced = m.replacement.next, true
-		case m.replay != nil:
-			if err := m.replay.apply(m.r, tk.ID, m.tip); err != nil {
-				l.cantLandIn(ctx, tk, m.r, err.Error()+".")
-				return false
-			}
-			next, merges[i].replayed = m.replay.tip, true
-		default:
-			merge, err := m.r.git.CommitTree(m.tree, fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title), m.tip, m.head)
-			if err != nil {
-				l.printf("warning: %s: can't make the merge commit%s: %v", tk.ID, m.r.where(), err)
-				return false
-			}
-			next = merge
-		}
-		if err := m.r.git.UpdateRef(ref, next, m.tip); err != nil {
-			l.cantLandIn(ctx, tk, m.r, fmt.Sprintf("the Spec Branch %s moved while the Factory was merging, or git refused: %v", branch, err))
+		next, moved := l.moveSpecBranch(ctx, tk, m)
+		if !moved {
 			return false
 		}
 		merges[i].tip = next
@@ -224,6 +152,65 @@ func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, pol
 		l.reportSpecMerge(ctx, tk, branch, merges)
 	}
 	return true
+}
+
+// planSpecBranchMerge is how tk's work reaches its Spec Branch in w's
+// Repository, as planTicketIntoSpecBranch plans it, making sure the Spec
+// Branch is there first (specBranchTip), unless it has landed there.
+// planned is false when it can't be worked out this poll, with a comment
+// or a line saying why.
+func (l *lander) planSpecBranchMerge(ctx context.Context, tk api.TicketView, w changedWork, policies api.LandingPolicies, reported bool) (m specBranchMerge, planned bool) {
+	r := w.r
+	head, replayed, what, err := l.replayedWorkIn(r, tk)
+	if err != nil {
+		l.cantLandIn(ctx, tk, r, what+" isn't in this repository.")
+		return m, false
+	}
+	work := specBranchWork{
+		ticketWork: ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: r.policy(policies).RebaseInForce()},
+		ticket:     tk.ID, replayed: replayed, reported: reported, specMerge: tk.IsSpecMergeTicket(),
+	}
+	if work.hasLanded(r) {
+		return specBranchMerge{r: r, reach: reachedAlready(head, true)}, true
+	}
+	tip, err := l.repos.specBranchTip(r, tk.Spec.Branch)
+	if err != nil {
+		l.cantLandIn(ctx, tk, r, err.Error()+".")
+		return m, false
+	}
+	m = specBranchMerge{r: r, tip: tip, replayed: replayed}
+	if m.reach, err = planTicketIntoSpecBranch(r, tk.Spec.Branch, tip, work); err != nil {
+		l.warnPlanFailed(tk, r, err)
+		return m, false
+	}
+	return m, true
+}
+
+// moveSpecBranch makes m's merge, replay or replacement and moves the
+// Spec Branch to it, returning its new tip. moved is false when a step
+// failed, with a comment or a line saying why.
+func (l *lander) moveSpecBranch(ctx context.Context, tk api.TicketView, m specBranchMerge) (next string, moved bool) {
+	r, o, branch := m.r, m.reach, tk.Spec.Branch
+	next = o.head
+	switch {
+	case o.replay != nil:
+		if err := o.replay.apply(r, tk.ID, o.tip); err != nil {
+			l.cantLandIn(ctx, tk, r, err.Error()+".")
+			return "", false
+		}
+	case o.join == joinMerge:
+		merge, err := r.git.CommitTree(o.tree, fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title), o.tip, o.head)
+		if err != nil {
+			l.printf("warning: %s: can't make the merge commit%s: %v", tk.ID, r.where(), err)
+			return "", false
+		}
+		next = merge
+	}
+	if err := r.git.UpdateRef("refs/heads/"+branch, next, o.tip); err != nil {
+		l.cantLandIn(ctx, tk, r, fmt.Sprintf("the Spec Branch %s moved while the Factory was merging, or git refused: %v", branch, err))
+		return "", false
+	}
+	return next, true
 }
 
 // takeSpecBranchAsBrought moves a Spec merge Ticket's fork point to its
@@ -259,9 +246,9 @@ func (l *lander) reportSpecMerge(ctx context.Context, tk api.TicketView, branch 
 	}
 	for _, m := range merges {
 		switch {
-		case m.replaced:
+		case m.reach.replacement != nil:
 			l.printf("%s: moved %s to its rebased result at %s%s", tk.ID, branch, short(m.tip), m.r.where())
-		case m.replayed:
+		case m.replayed || m.reach.replay != nil:
 			l.printf("%s: replayed onto %s at %s%s", tk.ID, branch, short(m.tip), m.r.where())
 		default:
 			l.printf("%s: merged into %s at %s%s", tk.ID, branch, short(m.tip), m.r.where())
