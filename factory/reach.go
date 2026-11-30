@@ -96,8 +96,7 @@ const (
 	// branch.
 	causeSpecBranchMissing
 	// causeCantRebuild is a Spec Branch that can't be rebuilt onto the
-	// base: it holds a merge the Factory didn't make, or one with more than
-	// two parents.
+	// base: it holds a merge with more than two parents.
 	causeCantRebuild
 )
 
