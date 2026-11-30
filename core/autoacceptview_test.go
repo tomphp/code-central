@@ -107,6 +107,24 @@ func TestATicketsSweepCountsItWhenTurningOnItsLabelWouldAcceptItNow(t *testing.T
 			f.finishTicket(t, "acme-2")
 			return f
 		}, "acme-1", "acme-2", 0},
+		{"a Wayfinder-type Ticket In Review", func(t *testing.T) fixture {
+			f := newFixture(t)
+			f.work(t)
+			f.ticket(t, "acme", api.CreateTicketInput{Spec: "acme-1", Title: "Research", State: domain.Ready, Labels: []string{"wayfinder:research"}})
+			f.finishTicket(t, "acme-2")
+			return f
+		}, "acme-1", "acme-2", 0},
+		{"a Spec merge Ticket In Review", func(t *testing.T) fixture {
+			f := specMergeWorld(t)
+			f.finishTicket(t, api.Ref(f.openSpecMerge(t, "README").Ticket))
+			return f
+		}, "acme-1", "acme-3", 1},
+		{"a grilling Stage In Review", func(t *testing.T) fixture {
+			f := newFixture(t)
+			f.requirement(t)
+			f.finishTicket(t, "acme-3")
+			return f
+		}, "acme-2", "acme-3", 1},
 		{"a Map's Ticket In Review", func(t *testing.T) fixture {
 			f := newFixture(t)
 			f.mapWith(t, api.CreateTicketInput{Title: "Untyped", State: domain.Ready})

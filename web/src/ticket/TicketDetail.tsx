@@ -42,8 +42,8 @@ export interface TicketDetailProps {
   // back, when given, is the link back from the read-error banner to where
   // the Ticket was chosen from.
   back?(): void;
-  // specLabels are the Labels of the Ticket's Spec once read, which the
-  // Auto-accept switch waits for.
+  // specLabels are the Labels of the Ticket's Spec once read, for the
+  // Auto-accept switch's note that the Spec's Label covers the Ticket.
   specLabels?: string[];
   now: Date;
   // reported is the Project's Reported Models, once read: what the Model
