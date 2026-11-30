@@ -2,7 +2,6 @@ package factory_test
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -158,9 +157,7 @@ func TestAClaimResumedAfterARestartTakesItsModelChoiceAfresh(t *testing.T) {
 	h.Script(id, factorytest.Wait())
 	r := h.Start()
 	h.WantCalls(1)
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
+	r.StopKeepingClaims()
 
 	setTags(t, h, id, map[string]string{"model": "opus", "effort": "medium"})
 	h.Script(id, factorytest.Finish("Done."), factorytest.Result("success"))

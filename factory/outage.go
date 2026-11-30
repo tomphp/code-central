@@ -164,8 +164,12 @@ func (f *factory) resumeSession(ctx context.Context, c claim, after, prompt stri
 	if !ok {
 		return false
 	}
+	c, briefing, ok := f.ownSession(ctx, c)
+	if !ok {
+		return false
+	}
 	f.claimf(c, "%s resumed %s %s", c.Ticket, f.about(c), after)
-	f.resumeTurn(ctx, c, mc, prompt)
+	f.resumeTurn(ctx, c, mc, briefing, prompt)
 	return true
 }
 

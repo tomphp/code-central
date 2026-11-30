@@ -35,13 +35,6 @@ func stateDoc(t *testing.T, h *factorytest.Rig) map[string]any {
 	return doc
 }
 
-// stopFactory stops r and waits for it to exit.
-func stopFactory(r *factorytest.Running) {
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
-}
-
 func TestAClaimStartedUnderClaudeStartsANewSessionWhenTheFactoryRestartsUnderCopilot(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
@@ -52,7 +45,7 @@ func TestAClaimStartedUnderClaudeStartsANewSessionWhenTheFactoryRestartsUnderCop
 	if got := stateClaim(t, h, id)["harness"]; got != "claude" {
 		t.Errorf("state file's Claim harness %v, want claude", got)
 	}
-	stopFactory(r)
+	r.StopKeepingClaims()
 
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.CopilotResult(0))
 	r = h.Start("--harness", "copilot")
@@ -85,6 +78,36 @@ func TestAClaimStartedUnderClaudeStartsANewSessionWhenTheFactoryRestartsUnderCop
 	h.WantState(id, domain.InReview)
 }
 
+func TestANewSessionWhoseSetSessionFailsWaitsAPollAndStartsNothing(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	id := h.ReadyTicket("Cut off")
+	h.Script(id, factorytest.Wait())
+	r := h.Start()
+	first := h.WantCalls(1)[0]
+	r.StopKeepingClaims()
+
+	h.SetFailing("/set_session")
+	h.Script(id, factorytest.Finish("Done."), factorytest.CopilotResult(0))
+	r = h.Start("--harness", "copilot")
+	r.PollUntil("a refused set_session", func() bool { return strings.Contains(r.Stdout(), id+": set_session: ") })
+	r.Poll()
+	if calls := h.Calls(); len(calls) != 1 {
+		t.Fatalf("ran %d turns while set_session failed, want none", len(calls)-1)
+	}
+	if got := stateClaim(t, h, id); got["session_id"] != first.Session || got["harness"] != "claude" {
+		t.Errorf("state file's Claim %v; want claude's session %s kept", got, first.Session)
+	}
+
+	h.SetFailing("")
+	r.Poll()
+	r.Settle()
+	h.WantState(id, domain.InReview)
+	if c := lastCall(h, id); c.Harness != "copilot" || c.Session == first.Session || h.Ticket(id).Claims[0].SessionID != c.Session {
+		t.Errorf("copilot ran session %s, Claim holds %s; want a new session on both", c.Session, h.Ticket(id).Claims[0].SessionID)
+	}
+}
+
 func TestAnAnsweredClaimStartedUnderCopilotStartsANewSessionWithTheAnswersWhenTheFactoryRestartsUnderClaude(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
@@ -94,7 +117,7 @@ func TestAnAnsweredClaimStartedUnderCopilotStartsANewSessionWithTheAnswersWhenTh
 	h.WantState(id, domain.NeedsAnswer)
 	r.WantOutput(id + " turn ended")
 	first := h.WantCalls(1)[0]
-	stopFactory(r)
+	r.StopKeepingClaims()
 
 	h.Answer(id, "Blue")
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Painted it blue."), factorytest.Result("success"))
@@ -133,7 +156,7 @@ func TestAClaimInAStateFileWithNoHarnessResumesItsSessionUnderClaude(t *testing.
 	h.Script(id, factorytest.Wait())
 	r := h.Start()
 	first := h.WantCalls(1)[0]
-	stopFactory(r)
+	r.StopKeepingClaims()
 	doc := stateDoc(t, h)
 	for _, c := range doc["claims"].([]any) {
 		delete(c.(map[string]any), "harness")
@@ -163,7 +186,7 @@ func TestAChatStartedUnderClaudeStartsANewSessionWhenTheFactoryRestartsUnderCopi
 	if got := stateDoc(t, h)["chat"]; got == nil || got.(map[string]any)["harness"] != "claude" {
 		t.Errorf("state file's Chat %v, want its session under claude", got)
 	}
-	stopFactory(r)
+	r.StopKeepingClaims()
 
 	h.Start("--harness", "copilot")
 	h.SendChat("Second")
@@ -190,7 +213,7 @@ func TestAChatStartedUnderCopilotStartsANewSessionWhenTheFactoryRestartsUnderCla
 	r := h.Start("--harness", "copilot")
 	h.SendChat("First")
 	first := h.WaitForReply()
-	stopFactory(r)
+	r.StopKeepingClaims()
 
 	h.Start()
 	h.SendChat("Second")
@@ -214,7 +237,7 @@ func TestAChatSessionTheStateFileDoesntHoldResumesUnderClaude(t *testing.T) {
 	r := h.Start()
 	h.SendChat("First")
 	first := h.WaitForReply()
-	stopFactory(r)
+	r.StopKeepingClaims()
 	if err := os.WriteFile(h.StateFile(), []byte(`{"claims":[]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}

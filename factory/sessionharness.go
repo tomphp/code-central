@@ -19,40 +19,59 @@ const unrecordedHarness = "claude"
 // with recorded.
 func startedBy(recorded string) string { return cmp.Or(recorded, unrecordedHarness) }
 
-// resumeTurn starts c's next Turn with prompt: in its session, or, when
-// another Harness started it, in a new one briefed as a first Turn is.
-func (f *factory) resumeTurn(ctx context.Context, c claim, mc turnChoice, prompt string) {
+// ownSession readies c's session for a resume: when another Harness
+// started it, it gives c a new one and returns the briefing that starts
+// it. ok is false when the new session couldn't be recorded, so the
+// resume waits a poll.
+func (f *factory) ownSession(ctx context.Context, c claim) (_ claim, briefing string, ok bool) {
+	if startedBy(c.Harness) == f.harness.Name() {
+		return c, "", true
+	}
+	return f.newSession(ctx, c)
+}
+
+// resumeTurn starts c's next Turn with prompt: in its session, or, after
+// ownSession gave it a new one, there, after the briefing.
+func (f *factory) resumeTurn(ctx context.Context, c claim, mc turnChoice, briefing, prompt string) {
 	t := harness.Turn{Dir: f.repos.worktree(c.Ticket), Resume: true, Prompt: prompt}
-	if startedBy(c.Harness) != f.harness.Name() {
-		var briefing string
-		c, briefing = f.newSession(ctx, c)
+	if briefing != "" {
 		t.Resume, t.Prompt = false, briefing+"\n\n"+prompt
+		c.Harness = f.harness.Name()
+		if err := f.updateClaim(c.ClaimID, func(saved *claim) { saved.Harness = c.Harness }); err != nil {
+			f.claimf(c, "%s: can't write the state file: %v", c.Ticket, err)
+		}
 	}
 	f.startTurn(ctx, c, turnInput{Turn: t, Choice: mc})
 }
 
-// newSession gives c a new session under the Factory's Harness, with the
-// system prompt and first prompt it briefs a Claim's start with, and
-// records it in the state file and through set_session. The allowed
-// tools, being rules of the old Harness, are dropped.
-func (f *factory) newSession(ctx context.Context, c claim) (claim, string) {
+// newSession gives c a new session, with the system prompt and first
+// prompt a Claim's start briefs it with, recorded through set_session
+// and then the state file. The allowed tools and a denials Round, being
+// the old Harness's rules, are dropped. The recorded Harness changes when
+// the session's first Turn starts, so one that never starts is replaced
+// again.
+func (f *factory) newSession(ctx context.Context, c claim) (claim, string, bool) {
 	old, oldHarness := c.SessionID, startedBy(c.Harness)
 	stage := f.claimInfo(c).stage
 	ws := f.repos.worktreesNamed(c.Ticket, workBranch(stage, c.Ticket))
 	guide := f.stageGuide(ctx, nil, stage)
-	c.SessionID, c.Harness, c.AllowedTools = newSessionID(), f.harness.Name(), []string{}
+	c.SessionID, c.AllowedTools, c.Denials = newSessionID(), []string{}, nil
 	var briefing string
 	c.SystemPrompt, briefing = f.briefing(c, stage, ws, guide, nil, false)
-	if err := f.updateClaim(c.ClaimID, func(saved *claim) { *saved = c }); err != nil {
-		f.claimf(c, "%s: can't write the state file: %v", c.Ticket, err)
-	}
 	wt := ws.home().path
 	resume := f.harness.ResumeCommand(c.SessionID, c.AddDirs)
 	if _, err := f.client.SetSession(ctx, f.project, api.SetSessionInput{Ticket: api.Ref(c.Ticket), ClaimID: c.ClaimID, SessionID: c.SessionID, WorkingDir: &wt, ResumeCommand: &resume}); err != nil {
-		f.claimf(c, "%s: set_session: %v", c.Ticket, err)
+		f.claimf(c, "%s: set_session: %v: waiting a poll before resuming", c.Ticket, err)
+		return c, "", false
 	}
-	f.claimf(c, "%s: session %s was started by %s: starting session %s under %s; resume: %s", c.Ticket, old, oldHarness, c.SessionID, c.Harness, resume)
-	return c, briefing
+	err := f.updateClaim(c.ClaimID, func(saved *claim) {
+		saved.SessionID, saved.SystemPrompt, saved.AllowedTools, saved.Denials = c.SessionID, c.SystemPrompt, c.AllowedTools, nil
+	})
+	if err != nil {
+		f.claimf(c, "%s: can't write the state file: %v", c.Ticket, err)
+	}
+	f.claimf(c, "%s: session %s was started by %s: starting session %s under %s; resume: %s", c.Ticket, old, oldHarness, c.SessionID, f.harness.Name(), resume)
+	return c, briefing, true
 }
 
 // chatSession is the Chat session the Factory last started, and the Name

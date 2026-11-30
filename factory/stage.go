@@ -185,7 +185,7 @@ const mapResearch = "map-research"
 // Claim at stage in the worktrees ws with the Stage Guide g, conflicting
 // with the base in conflicts.
 func (f *factory) briefing(c claim, stage string, ws worktreeSet, g api.StageGuideView, conflicts []conflict, rebase bool) (system, first string) {
-	h := f.runner.harness
+	h := f.harness
 	if ws.several() {
 		return severalSystemPrompt(h, c, stage, ws, g, len(conflicts) > 0), severalFirstPrompt(h, c, stage, ws, conflicts, rebase)
 	}

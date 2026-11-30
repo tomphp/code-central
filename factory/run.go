@@ -683,6 +683,10 @@ func (f *factory) resumeAnswered(ctx context.Context, c claim) {
 	if !ok {
 		return
 	}
+	c, briefing, ok := f.ownSession(ctx, c)
+	if !ok {
+		return
+	}
 	res, err := f.client.PickUpAnswers(ctx, f.project, api.PickUpAnswersInput{Ticket: api.Ref(c.Ticket), ClaimID: c.ClaimID})
 	if err != nil {
 		if ctx.Err() == nil {
@@ -700,7 +704,7 @@ func (f *factory) resumeAnswered(ctx context.Context, c claim) {
 	if decided != "" {
 		prompt += "\n" + decided + "\n"
 	}
-	f.resumeTurn(ctx, c, mc, prompt)
+	f.resumeTurn(ctx, c, mc, briefing, prompt)
 }
 
 // sessionHolder looks through the process list for a process other than
