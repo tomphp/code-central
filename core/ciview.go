@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -50,15 +51,15 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 		for _, p := range projects {
 			v := ciView(p, c.watchers.view(watcherKey{api.WatcherCI, p.Key}, now))
 			out.Projects = append(out.Projects, api.CIProjectStatus{Project: p.Key, Tracking: v.Tracking, Provider: v.Provider, Repository: v.Repository, ProjectURL: v.ProjectURL, Watcher: v.Watcher})
-			ci := c.ciStateOf(r, p)
-			for _, run := range latestAttempts(keptCIRuns(r.CIRuns(p.Key), now)) {
+			state := c.ciStateOf(r, p)
+			for _, run := range latestAttempts(ci.Kept(r.CIRuns(p.Key), now)) {
 				if in.Running {
-					if runningForTicket(ci, run) {
+					if runningForTicket(state, run) {
 						rows = append(rows, listed{p.Key, run})
 					}
 					continue
 				}
-				if ended := ciRunEnded(run); run.Status != domain.CICompleted || (!ended.IsZero() && now.Sub(ended) <= ciViewDays*24*time.Hour) {
+				if ended := ci.RunEnded(run); run.Status != domain.CICompleted || (!ended.IsZero() && now.Sub(ended) <= ciViewDays*24*time.Hour) {
 					rows = append(rows, listed{p.Key, run})
 				}
 			}
@@ -69,7 +70,7 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 		return api.CIOverview{}, err
 	}
 	slices.SortStableFunc(rows, func(a, b listed) int {
-		aEnded, bEnded := ciRunEnded(a.run), ciRunEnded(b.run)
+		aEnded, bEnded := ci.RunEnded(a.run), ci.RunEnded(b.run)
 		switch {
 		case aEnded.IsZero() != bEnded.IsZero():
 			if aEnded.IsZero() {
@@ -91,11 +92,11 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 // the kept runs, counts as running towards a Ticket's CI result: it is
 // unfinished, tracked against a Ticket rather than a CI Rule, and on a
 // commit some Ticket's CI result reads.
-func runningForTicket(ci *ciState, run domain.CIRun) bool {
+func runningForTicket(state *ciState, run domain.CIRun) bool {
 	if run.Status != domain.CIQueued && run.Status != domain.CIInProgress || run.Ticket == 0 {
 		return false
 	}
-	return ci.reads(run.Repository, run.Commit) && !run.Ignored
+	return state.reads(run.Repository, run.Commit) && !run.Ignored
 }
 
 // latestAttempts is runs with each run's latest attempt only, a run being

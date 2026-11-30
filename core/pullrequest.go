@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
@@ -34,7 +35,7 @@ func pullRequestView(p *domain.PullRequest) *api.PullRequestView {
 func pullRequestViewIn(pr domain.Project, p domain.PullRequest) api.PullRequestView {
 	v := *pullRequestView(&p)
 	if severalRepositories(pr) {
-		v.Repository = recordRepository(pr.Key, p.Repository)
+		v.Repository = ci.RecordRepository(pr.Key, p.Repository)
 	}
 	return v
 }
@@ -43,7 +44,7 @@ func pullRequestViewIn(pr domain.Project, p domain.PullRequest) api.PullRequestV
 // whose Home Repository is home; nil when it has none there.
 func pullRequestIn(home string, t domain.Ticket, name string) *domain.PullRequest {
 	for i, p := range t.PullRequests {
-		if recordRepository(home, p.Repository) == name {
+		if ci.RecordRepository(home, p.Repository) == name {
 			return &t.PullRequests[i]
 		}
 	}
@@ -70,7 +71,7 @@ func closedPullRequests(p domain.Project, t domain.Ticket) []api.PullRequestView
 			out = append(out, pullRequestViewIn(p, pr))
 		}
 	}
-	inLandingOrder(p, out, func(v api.PullRequestView) string { return recordRepository(p.Key, v.Repository) })
+	inLandingOrder(p, out, func(v api.PullRequestView) string { return ci.RecordRepository(p.Key, v.Repository) })
 	return out
 }
 
@@ -131,35 +132,11 @@ func branchOf(t domain.Ticket) string {
 	return t.Branch
 }
 
-// latestPushedTo is t's latest pushed commit in the Repository name, of
-// a Project whose Home Repository is home; ok is false when none was
-// pushed there.
-func latestPushedTo(home string, t domain.Ticket, name string) (domain.PushedCommit, bool) {
-	for i := len(t.PushedCommits) - 1; i >= 0; i-- {
-		if pc := t.PushedCommits[i]; recordRepository(home, pc.Repository) == name {
-			return pc, true
-		}
-	}
-	return domain.PushedCommit{}, false
-}
-
-// pushedRepositories is the Repositories t has pushed commits in, in
-// the order of their first push.
-func pushedRepositories(home string, t domain.Ticket) []string {
-	var names []string
-	for _, pc := range t.PushedCommits {
-		if name := recordRepository(home, pc.Repository); !slices.Contains(names, name) {
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
 // branchIn is the branch t's latest pushed commit in the Repository name
 // was pushed as: the report's, or for a push reported without one, the
 // Ticket's branch there.
 func branchIn(home string, t domain.Ticket, name string) string {
-	if pc, ok := latestPushedTo(home, t, name); ok && pc.Branch != "" {
+	if pc, ok := ci.LatestPushedTo(home, t, name); ok && pc.Branch != "" {
 		return pc.Branch
 	}
 	for _, r := range changedRepositories(home, t) {
@@ -195,12 +172,12 @@ func pushedWork(r store.Reader, key string) []api.PushedWorkView {
 		if !watchesPullRequest(t) {
 			continue
 		}
-		for _, name := range pushedRepositories(key, t) {
+		for _, name := range ci.PushedRepositories(key, t) {
 			branch := branchIn(key, t, name)
 			if branch == "" {
 				continue
 			}
-			latest, _ := latestPushedTo(key, t, name)
+			latest, _ := ci.LatestPushedTo(key, t, name)
 			if i, ok := index[at{name, branch}]; ok {
 				out[i].Tickets = append(out[i].Tickets, domain.DisplayID(key, t.Number))
 				covered[i] = append(covered[i], t)
@@ -253,7 +230,7 @@ func pullRequestsToClose(r store.Reader, p domain.Project) []api.PullRequestToCl
 			if !pr.Close || (pr.State != domain.PROpen && pr.State != domain.PRConflicting) {
 				continue
 			}
-			name := recordRepository(p.Key, pr.Repository)
+			name := ci.RecordRepository(p.Key, pr.Repository)
 			out = append(out, api.PullRequestToClose{Repository: name, Branch: branchIn(p.Key, t, name), Number: pr.Number, Link: pr.Link})
 		}
 	}
@@ -404,7 +381,7 @@ func (c *Core) ReportPullRequest(_ context.Context, key string, in api.ReportPul
 		// A push reported without a branch was pushed as the Ticket's, so
 		// the Tickets are found by their pushes, not by the branch.
 		for _, t := range r.FindTickets(key, store.TicketFilter{States: unfinished, HasPushes: true}) {
-			if pc, ok := latestPushedTo(key, t, name); ok && pushedAs(pc, t, branch) {
+			if pc, ok := ci.LatestPushedTo(key, t, name); ok && pushedAs(pc, t, branch) {
 				covered = append(covered, t.Number)
 			}
 		}
@@ -475,7 +452,7 @@ func openPullRequests(r store.Reader, p domain.Project) []api.OpenPullRequest {
 	ps := landingPolicies(p)
 	for _, t := range r.FindTickets(p.Key, store.TicketFilter{States: []domain.State{domain.Accepted}}) {
 		for _, pr := range t.PullRequests {
-			if pullRequestOpen(pr) && !ps.In(recordRepository(p.Key, pr.Repository)).LandsByPullRequest() {
+			if pullRequestOpen(pr) && !ps.In(ci.RecordRepository(p.Key, pr.Repository)).LandsByPullRequest() {
 				out = append(out, api.OpenPullRequest{Ticket: domain.DisplayID(p.Key, t.Number), Link: pr.Link})
 			}
 		}

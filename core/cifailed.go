@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
@@ -233,7 +234,7 @@ func (c *Core) RerunCI(ctx context.Context, key string, in api.CIResponseInput) 
 func requestRerun(p *domain.Project, record, commit string, runs []domain.CIRun, now time.Time) {
 	respond(p, record, commit, func(res *domain.CIResponse) {
 		res.Reruns = nil
-		for _, run := range rerunnableRuns(commit, runs) {
+		for _, run := range ci.RerunnableRuns(commit, runs) {
 			res.Reruns = append(res.Reruns, domain.CIRunAttempt{ID: run.ID, Attempt: run.Attempt})
 		}
 		slices.SortFunc(res.Reruns, func(a, b domain.CIRunAttempt) int { return cmp.Compare(a.ID, b.ID) })

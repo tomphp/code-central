@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 )
 
@@ -20,7 +21,7 @@ import (
 
 // runSummary is the Run summary of it, a CI failed or CI cancelled item.
 func (e *evaluation) runSummary(it ciItem) string {
-	record := recordName(e.p.Key, it.repository)
+	record := ci.RecordName(e.p.Key, it.repository)
 	var runs []domain.CIRun
 	for _, run := range e.ci.keptRuns() {
 		if run.Ticket != 0 && run.Repository == record {
@@ -37,7 +38,7 @@ func (e *evaluation) runSummary(it ciItem) string {
 		verb = "cancelled"
 	}
 	var badRuns []domain.CIRun
-	for _, run := range countedRuns(it.commit, runs) {
+	for _, run := range ci.CountedRuns(it.commit, runs) {
 		if run.Status == domain.CICompleted && bad(run.Conclusion) {
 			badRuns = append(badRuns, run)
 		}
@@ -78,10 +79,10 @@ func (e *evaluation) lastPassedCommit(name string, runs []domain.CIRun) string {
 	var last domain.PushedCommit
 	for _, t := range e.evaluated().list {
 		for _, pc := range t.PushedCommits {
-			if recordRepository(e.p.Key, pc.Repository) != name || pc.Pushed.Before(last.Pushed) {
+			if ci.RecordRepository(e.p.Key, pc.Repository) != name || pc.Pushed.Before(last.Pushed) {
 				continue
 			}
-			if ciResultOf(pc.Commit, runs) == api.CIPassed {
+			if ci.ResultOf(pc.Commit, runs) == api.CIPassed {
 				last = pc
 			}
 		}
