@@ -385,11 +385,11 @@ export type ChatAvailability = (typeof CHAT_AVAILABILITIES)[number];
 // ChatAuthor is who wrote a Chat Message.
 export const CHAT_AUTHORS = [
   "human",
-  "claude",
+  "agent",
 ] as const;
 export type ChatAuthor = (typeof CHAT_AUTHORS)[number];
 
-// ChatOutcome is how a Claude Chat Message ended.
+// ChatOutcome is how an agent Chat Message ended.
 export const CHAT_OUTCOMES = [
   "done",
   "stopped",

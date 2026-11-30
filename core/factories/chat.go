@@ -193,7 +193,7 @@ func (c *Factories) SendChatMessage(ctx context.Context, key string, in api.Send
 	now := c.f.Now()
 	cv.messages = append(cv.messages,
 		api.ChatMessageView{From: api.ChatFromHuman, Time: now, Text: in.Text},
-		api.ChatMessageView{From: api.ChatFromClaude, Time: now})
+		api.ChatMessageView{From: api.ChatFromAgent, Time: now})
 	cv.emit(ChatEventMessage, cv.messages[len(cv.messages)-2])
 	cv.emit(ChatEventMessage, cv.messages[len(cv.messages)-1])
 	cv.running, cv.queued, cv.stopAsked, cv.turn = true, true, false, in.Text

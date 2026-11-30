@@ -1,6 +1,9 @@
 package api
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // ChatAvailability is whether the Project's current Conversation can take
 // a Chat Message now, worked out from the Heartbeats on every read.
@@ -23,7 +26,7 @@ func ChatAvailabilities() []ChatAvailability {
 	return []ChatAvailability{ChatNone, ChatAvailable, ChatUnavailable}
 }
 
-// ChatOutcome is how a Claude Chat Message ended.
+// ChatOutcome is how an agent Chat Message ended.
 type ChatOutcome string
 
 const (
@@ -35,7 +38,7 @@ const (
 	ChatFailed ChatOutcome = "failed"
 )
 
-// ChatOutcomes are the ways a Claude Chat Message ends.
+// ChatOutcomes are the ways an agent Chat Message ends.
 func ChatOutcomes() []ChatOutcome { return []ChatOutcome{ChatDone, ChatStopped, ChatFailed} }
 
 // ChatAuthor is who wrote a Chat Message.
@@ -43,12 +46,26 @@ type ChatAuthor string
 
 // The authors of Chat Messages.
 const (
-	ChatFromHuman  ChatAuthor = "human"
-	ChatFromClaude ChatAuthor = "claude"
+	ChatFromHuman ChatAuthor = "human"
+	ChatFromAgent ChatAuthor = "agent"
 )
 
 // ChatAuthors are the authors of Chat Messages.
-func ChatAuthors() []ChatAuthor { return []ChatAuthor{ChatFromHuman, ChatFromClaude} }
+func ChatAuthors() []ChatAuthor { return []ChatAuthor{ChatFromHuman, ChatFromAgent} }
+
+// UnmarshalJSON reads the author "claude", as stored before Harnesses other
+// than Claude Code, as the agent.
+func (a *ChatAuthor) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err != nil {
+		return err
+	}
+	*a = ChatAuthor(s)
+	if s == "claude" {
+		*a = ChatFromAgent
+	}
+	return nil
+}
 
 // ConversationView is a Project's current Conversation as get_chat and
 // the Chat writes return it. With none, Availability is none and the rest

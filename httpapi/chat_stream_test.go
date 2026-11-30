@@ -213,7 +213,7 @@ func TestAChatStreamOpensWithTheConversationAsItStandsThenSendsEachNewItemAndOut
 
 	// A second message streams as two Chat Messages, then its items.
 	f.send(t, "again")
-	wantMessages(t, r, "human", "claude")
+	wantMessages(t, r, "human", "agent")
 	f.post(t, []string{"four"}, "")
 	wantChatItems(t, r, "four")
 }
