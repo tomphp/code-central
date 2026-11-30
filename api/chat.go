@@ -26,7 +26,7 @@ func ChatAvailabilities() []ChatAvailability {
 	return []ChatAvailability{ChatNone, ChatAvailable, ChatUnavailable}
 }
 
-// ChatOutcome is how a Claude Chat Message ended.
+// ChatOutcome is how an agent Chat Message ended.
 type ChatOutcome string
 
 const (
@@ -38,7 +38,7 @@ const (
 	ChatFailed ChatOutcome = "failed"
 )
 
-// ChatOutcomes are the ways a Claude Chat Message ends.
+// ChatOutcomes are the ways an agent Chat Message ends.
 func ChatOutcomes() []ChatOutcome { return []ChatOutcome{ChatDone, ChatStopped, ChatFailed} }
 
 // ChatAuthor is who wrote a Chat Message.

@@ -389,7 +389,7 @@ export const CHAT_AUTHORS = [
 ] as const;
 export type ChatAuthor = (typeof CHAT_AUTHORS)[number];
 
-// ChatOutcome is how a Claude Chat Message ended.
+// ChatOutcome is how an agent Chat Message ended.
 export const CHAT_OUTCOMES = [
   "done",
   "stopped",
