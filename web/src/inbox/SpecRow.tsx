@@ -107,13 +107,13 @@ export function SpecRow({ id, spec, all, shown, here, now, link, ticketLink, sel
   );
 }
 
+// stripPlace is a Ticket's Stage's place in strip order, after every Stage
+// for a Ticket with none.
+const stripPlace = (t: ProjectTicket): number => (t.stage ? SEGMENT_STAGES.indexOf(t.stage) : SEGMENT_STAGES.length);
+
 // stagesFirst is a Spec's Tickets as an open row lists them all: a
 // Requirement's Stage Tickets first, in Stage order, then the rest oldest
 // first.
 export function stagesFirst(tickets: ProjectTicket[]): ProjectTicket[] {
-  return [...tickets].sort((a, b) => stageRank(a) - stageRank(b) || a.created.localeCompare(b.created));
+  return [...tickets].sort((a, b) => stripPlace(a) - stripPlace(b) || a.created.localeCompare(b.created));
 }
-
-// stageRank is a Ticket's Stage's place in strip order, after every Stage
-// for a Ticket with none.
-const stageRank = (t: ProjectTicket): number => (t.stage ? SEGMENT_STAGES.indexOf(t.stage) : SEGMENT_STAGES.length);
