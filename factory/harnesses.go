@@ -8,6 +8,7 @@ import (
 	"github.com/tomoram/code-central/factory/harness/claude"
 )
 
+// defaultHarness is what --harness is when it isn't given.
 const defaultHarness = "claude"
 
 // harnessBuilder finds the program of a Harness and builds the Harness
@@ -17,7 +18,8 @@ type harnessBuilder struct {
 	build  func(program string, e Env, o options) harness.Harness
 }
 
-var harnessBuilders = map[string]harnessBuilder{
+// harnessBuilders are the Harnesses --harness accepts, by name.
+var harnessBuilders =map[string]harnessBuilder{
 	"claude": {
 		locate: claude.Locate,
 		build: func(program string, e Env, o options) harness.Harness {
@@ -29,6 +31,7 @@ var harnessBuilders = map[string]harnessBuilder{
 	},
 }
 
+// harnessNames lists the accepted --harness values, sorted.
 func harnessNames() string {
 	names := make([]string, 0, len(harnessBuilders))
 	for name := range harnessBuilders {
@@ -44,6 +47,7 @@ func checkHarnessArgs(name string, args []string) error {
 	return harnessBuilders[name].build("", Env{}, options{}).CheckArgs(args)
 }
 
+// newHarness locates the program of o's Harness and builds the Harness.
 func newHarness(e Env, o options) (harness.Harness, error) {
 	b := harnessBuilders[o.harness]
 	program, err := b.locate(e.lookPath)

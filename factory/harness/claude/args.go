@@ -1,5 +1,5 @@
 // Harness Args (Spec code-central-516): what follows -- on the Factory's
-// command line is claude flags the Factory passes, as given, to every
+// command line is flags of claude the Factory passes, as given, to every
 // start and resume. The Harness refuses the ones the Factory sets itself
 // and checks at startup that claude accepts the rest.
 

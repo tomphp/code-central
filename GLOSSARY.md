@@ -103,6 +103,9 @@ _Avoid_: Controller, runner, orchestrator
 
 **Harness**:
 The coding-agent CLI a Factory runs its Turns with, such as Claude Code, Codex CLI, Copilot CLI, Gemini CLI or OpenCode. Each Factory runs one Harness, chosen when it starts.
+
+**Harness Args**:
+What follows `--` on the Factory's command line: flags of its Harness, passed as given to every start and resume. The Harness refuses the ones the Factory sets itself.
 _Avoid_: agent (the model at work inside a session), tool (an MCP or agent tool), provider, backend, runner
 
 **Turn**:

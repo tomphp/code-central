@@ -419,11 +419,11 @@ passing to every claude turn: --chrome --add-dir ../shared
 
 Any `claude` flag works the same way, written as you would type it to `claude`. A resumed session gets them again, and after a restart it gets the restarted Factory's. They stay on the machine: Code Central never sees them. Parallel sessions share one Chrome, so if browser work collides, try `--parallel 1`.
 
-The Factory refuses to start when a Claude Arg is a flag it sets itself, in its `--flag=value` form too, and points at its own flag where it has one:
+The Factory refuses to start when a Harness Arg is a flag it sets itself, in its `--flag=value` form too, and points at its own flag where it has one:
 
 ```console
 $ code-central-factory -- --model=opus
-code-central-factory: --model=opus can't be a Claude Arg: use the Factory's --model
+code-central-factory: --model=opus can't be a Harness Arg: use the Factory's --model
 ```
 
 Those are `--model` and `--effort` (use the Factory's), `--permission-mode`, `--permission-prompts` and `--dangerously-skip-permissions` (use `--bypass-permissions`), and the ones the Factory sets itself: `-p`/`--print`, `--session-id`, `-r`/`--resume`, `-c`/`--continue`, `--output-format`, `--input-format`, `--allowedTools`/`--allowed-tools`, `--append-system-prompt`, `--system-prompt`, `--system-prompt-file`, `--no-session-persistence` and `--bare`. A bare `--` among them is refused too.

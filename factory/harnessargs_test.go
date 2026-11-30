@@ -55,7 +55,7 @@ func TestTheFactoryRefusesHarnessArgsItSetsItself(t *testing.T) {
 	refuses(t, h, h.Repo, `unexpected argument "stray"`, "stray")
 }
 
-func TestTheFactoryRefusesToStartWhenClaudeNamesAClaudeArgUnknown(t *testing.T) {
+func TestTheFactoryRefusesToStartWhenClaudeNamesAHarnessArgUnknown(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
 	h.ClaudeRejects("--chrom")

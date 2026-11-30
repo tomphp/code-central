@@ -196,8 +196,8 @@ type options struct {
 	project  string
 	verbose  bool
 	harness  string
-	// harnessArgs are what follows -- on the command line: claude flags
-	// every start and resume passes as given.
+	// harnessArgs are what follows -- on the command line: flags of the
+	// chosen Harness that every start and resume passes as given.
 	harnessArgs []string
 }
 
