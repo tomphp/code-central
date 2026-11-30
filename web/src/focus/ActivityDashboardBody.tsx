@@ -23,7 +23,7 @@ import { ErrorBanner } from "../controls/ErrorBanner";
 import { projectName } from "../controls/ProjectName";
 import { RowLatestEvent } from "../LatestEvent";
 import type { InboxData, ProjectTicket } from "../live";
-import { STAGE_TITLE, stageOf } from "../requirement/progress";
+import { STAGE_TITLE } from "../requirement/progress";
 import { CILink } from "../ci/CILink";
 import { CIRunEntry, runKey } from "../ci/CIRunEntry";
 import { OneProject, ShortId } from "../inbox/ShortId";
@@ -184,7 +184,7 @@ function CIRunningList({ now, data, runs, loc, project, navigate }: CIRunningLis
 // A Ticket the Inbox data doesn't hold yet opens on its own.
 function inboxFor(data: InboxData, project: string, id: string, loc: UiLocation): UiLocation {
   const t = data.tickets.find((t) => t.project === project && t.id === id);
-  return { view: "inbox", project: loc.project, requirement: t && stageOf(t) && t.spec, ticket: id };
+  return { view: "inbox", project: loc.project, requirement: t?.stage && t.spec, ticket: id };
 }
 
 // nameOf is a Project's display name, or its key until the Inbox data holds it.
@@ -201,7 +201,7 @@ interface InProgressEntryProps extends EntryProps {
 
 function InProgressEntry({ now, data, ticket: t, changes, joined, loc, project, navigate }: InProgressEntryProps) {
   const pulse = usePulse("dashboard-entry", changes, joined);
-  const stage = stageOf(t);
+  const stage = t.stage;
   const requirement = stage && data.requirements.find((s) => s.id === t.spec);
   const inbox = inboxFor(data, t.project, t.id, loc);
   return (
