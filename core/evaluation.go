@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -18,8 +19,8 @@ import (
 // out a reason for itself. It holds the one precedence chain, and splits
 // the Tickets waiting on the human between rows of their own and CI
 // items. Core keeps no cache of it, since timed reasons depend on the
-// clock: every read evaluates again. Like the CI state it is built on,
-// it is an implementation name, kept out of the glossary.
+// clock: every read evaluates again. It is an implementation name, kept
+// out of the glossary.
 
 // evaluation is a Project's Needs Me as one read has it at now: each
 // Ticket's reason and since, the CI items listing the Tickets whose
@@ -33,9 +34,12 @@ type evaluation struct {
 	r    store.Reader
 	p    domain.Project
 	rule blockRule
-	// ci is the Project's CI state, which the chain reads each Ticket's
-	// CI from.
-	ci *ciState
+	// derived is the Project's CI, which the chain reads each Ticket's
+	// CI from, derived on the first ask from stored, the Project's
+	// Tickets as stored, read once.
+	derived    *ci.Derivation
+	stored     []domain.Ticket
+	storedRead bool
 	// given is read in place of the stored Ticket of its number: a
 	// write's view of a Ticket it hasn't stored yet. Its number is 0 when
 	// there is none.
@@ -68,7 +72,24 @@ type ticketReason struct {
 
 // evaluate is p's evaluation as r has it now.
 func (c *Core) evaluate(r store.Reader, p domain.Project) *evaluation {
-	return &evaluation{c: c, r: r, p: p, rule: c.blockRule(r, p.Key), ci: c.ciStateOf(r, p)}
+	return &evaluation{c: c, r: r, p: p, rule: c.blockRule(r, p.Key)}
+}
+
+// projectCI is the Project's CI, derived on the first ask.
+func (e *evaluation) projectCI() *ci.Derivation {
+	if e.derived == nil {
+		e.derived = e.c.ciOf(e.r, e.p, e.storedTickets())
+	}
+	return e.derived
+}
+
+// storedTickets are the Project's Tickets' heads as stored, read on the
+// first ask: the evaluation reads no History.
+func (e *evaluation) storedTickets() []domain.Ticket {
+	if !e.storedRead {
+		e.stored, e.storedRead = allTickets(e.r, e.p), true
+	}
+	return e.stored
 }
 
 // evaluateWith is p's evaluation with t read in place of the stored
@@ -85,9 +106,9 @@ func (e *evaluation) evaluated() *evaluation {
 		return e
 	}
 	e.done = true
-	// Every Ticket's head: the evaluation reads no History.
-	e.list = e.r.FindTickets(e.p.Key, store.TicketFilter{})
+	e.list = e.storedTickets()
 	if n := e.given.Number; n != 0 {
+		e.list = slices.Clone(e.list)
 		i, found := slices.BinarySearchFunc(e.list, n, func(t domain.Ticket, n int) int { return cmp.Compare(t.Number, n) })
 		if found {
 			e.list[i] = e.given
@@ -136,11 +157,11 @@ func (e *evaluation) chain(t domain.Ticket) (api.NeedsMeReason, time.Time) {
 		}
 		return api.ReasonAnswered, entered(t)
 	case domain.InProgress, domain.Accepted:
-		a := e.ci.ticket(t)
-		if a.failed {
-			return api.ReasonCIFailed, a.since
-		} else if a.cancelled {
-			return api.ReasonCICancelled, a.since
+		a := e.projectCI().Ticket(t)
+		if a.Failed {
+			return api.ReasonCIFailed, a.Since
+		} else if a.Cancelled {
+			return api.ReasonCICancelled, a.Since
 		}
 		if lead, waiting := e.specPullRequestLead(t); waiting && !lead {
 			// A Spec's pull request is one item, on its lead Ticket.
@@ -162,8 +183,8 @@ func (e *evaluation) chain(t domain.Ticket) (api.NeedsMeReason, time.Time) {
 		if s := c.longSince(t); s != nil {
 			return api.ReasonLongClaim, *s
 		}
-		if a.unavailable != nil {
-			return api.ReasonCIUnavailable, a.unavailable.Pushed
+		if a.Unavailable != nil {
+			return api.ReasonCIUnavailable, a.Unavailable.Pushed
 		}
 		// One the CI gate holds on a running CI result in every Repository
 		// it hasn't landed in, or waiting for its Spec to land, is never
@@ -198,19 +219,19 @@ func (e *evaluation) group(tickets []domain.Ticket) {
 		return cmp.Or(entered(a).Compare(entered(b)), cmp.Compare(a.Number, b.Number))
 	})
 	for _, t := range tickets {
-		for _, rc := range e.ci.ticket(t).repos {
-			reason, since := rc.itemReason()
+		for _, rc := range e.projectCI().Ticket(t).Repositories {
+			reason, since := ciItemReason(rc)
 			if reason == "" {
 				continue
 			}
 			i := slices.IndexFunc(e.ciItems, func(it ciItem) bool {
-				return it.repository == rc.name && it.commit == rc.latest.Commit && it.reason == reason
+				return it.repository == rc.Name && it.commit == rc.Latest.Commit && it.reason == reason
 			})
 			if i < 0 {
 				// Only the detail of its reason is set: a running commit has
 				// no failure, and a failed or cancelled one isn't unavailable.
-				e.ciItems = append(e.ciItems, ciItem{reason: reason, repository: rc.name, commit: rc.latest.Commit, since: since,
-					failure: rc.failure, unavailable: rc.unavailable, result: rc.result})
+				e.ciItems = append(e.ciItems, ciItem{reason: reason, repository: rc.Name, commit: rc.Latest.Commit, since: since,
+					failure: rc.Failure, unavailable: rc.Unavailable, result: rc.Result})
 				i = len(e.ciItems) - 1
 			}
 			it := &e.ciItems[i]
@@ -223,16 +244,16 @@ func (e *evaluation) group(tickets []domain.Ticket) {
 	}
 }
 
-// itemReason is the reason of the CI item listing a Ticket in rc's
+// ciItemReason is the reason of the CI item listing a Ticket in rc's
 // Repository, and since when, or "" when none lists it there.
-func (rc *repoCI) itemReason() (api.NeedsMeReason, time.Time) {
+func ciItemReason(rc *ci.RepositoryAnswers) (api.NeedsMeReason, time.Time) {
 	switch {
-	case rc.failure != nil:
-		return api.ReasonCIFailed, rc.since
-	case rc.cancelled:
-		return api.ReasonCICancelled, rc.since
-	case rc.unavailable != nil:
-		return api.ReasonCIUnavailable, rc.unavailable.Pushed
+	case rc.Failure != nil:
+		return api.ReasonCIFailed, rc.Since
+	case rc.Cancelled:
+		return api.ReasonCICancelled, rc.Since
+	case rc.Unavailable != nil:
+		return api.ReasonCIUnavailable, rc.Unavailable.Pushed
 	}
 	return "", time.Time{}
 }

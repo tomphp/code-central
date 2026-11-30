@@ -48,19 +48,6 @@ func acceptFailedCI(p *domain.Project, record, commit string, now time.Time) {
 	respond(p, record, commit, func(res *domain.CIResponse) { res.LandAnyway = now })
 }
 
-// fixTicketOpen is the fix Ticket the human, or Auto-fix, opened for the
-// failure of commit, in the Repository record names, while it is neither
-// Done nor Cancelled, which leaves the commit's CI failed item out of
-// Needs Me.
-func fixTicketOpen(r store.Reader, p domain.Project, record, commit string) (domain.Ticket, bool) {
-	n := responseOf(p, record, commit).FixTicket
-	if n == 0 {
-		return domain.Ticket{}, false
-	}
-	fix, ok := r.Ticket(p.Key, n)
-	return fix, ok && !finished(fix.State)
-}
-
 // itemRepository is the Repository Name of t's CI item an op acts on:
 // given, which must name one of the Project's Repositories, or with none
 // given, that of t's only CI item, the Home Repository when it has none.
@@ -91,10 +78,10 @@ func itemRepository(e *evaluation, t domain.Ticket, given string) (string, error
 // only. done says the response is already recorded, so choosing it again
 // changes nothing; whyNot says why op isn't offered, given the Ticket's
 // answers in the Repository, nil while it has none. Each reads the
-// Project's CI state as it was before the response, and the item and its
+// Project's CI as it was before the response, and the item and its
 // options come from the Project's evaluation then.
-func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseInput, done func(*ciState, *repoCI) bool,
-	whyNot func(*ciState, domain.Ticket, *repoCI) string, apply func(p *domain.Project, rc *repoCI)) (api.Written[api.TicketView], error) {
+func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseInput, done func(*ci.Derivation, *ci.RepositoryAnswers) bool,
+	whyNot func(domain.Project, domain.Ticket, *ci.RepositoryAnswers) string, apply func(p *domain.Project, rc *ci.RepositoryAnswers)) (api.Written[api.TicketView], error) {
 	var v api.Written[api.TicketView]
 	var listed []int
 	err := c.store.Update(func(w store.Writer) error {
@@ -118,13 +105,13 @@ func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseIn
 		if err != nil {
 			return err
 		}
-		rc := e.ci.ticket(t).in(name)
-		if t.State == domain.Accepted && rc != nil && done(e.ci, rc) {
+		rc := e.projectCI().Ticket(t).In(name)
+		if t.State == domain.Accepted && rc != nil && done(e.projectCI(), rc) {
 			v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
 			return err
 		}
 		if !slices.Contains(e.failureOptions(t, name), op) {
-			return &api.Error{Code: api.ActionNotAllowed, Message: whyNot(e.ci, t, rc)}
+			return &api.Error{Code: api.ActionNotAllowed, Message: whyNot(p, t, rc)}
 		}
 		it, _ := e.itemIn(t, name)
 		for _, o := range it.tickets {
@@ -168,37 +155,37 @@ func (c *Core) LandAnyway(ctx context.Context, key string, in api.CIResponseInpu
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
 	return c.respondCI(key, api.OptionLandAnyway, in,
-		func(ci *ciState, rc *repoCI) bool { return ci.landAnyway(rc) },
+		func(d *ci.Derivation, rc *ci.RepositoryAnswers) bool { return d.LandAnyway(rc) },
 		whyNotLandAnyway,
-		func(p *domain.Project, rc *repoCI) {
-			acceptFailedCI(p, rc.record, rc.latest.Commit, c.now())
+		func(p *domain.Project, rc *ci.RepositoryAnswers) {
+			acceptFailedCI(p, rc.Record, rc.Latest.Commit, c.now())
 		})
 }
 
 // whyNotLandAnyway says why t isn't offered Land anyway in the
 // Repository rc answers for, nil while t has no CI result there.
-func whyNotLandAnyway(ci *ciState, t domain.Ticket, rc *repoCI) string {
-	id := domain.DisplayID(ci.p.Key, t.Number)
+func whyNotLandAnyway(p domain.Project, t domain.Ticket, rc *ci.RepositoryAnswers) string {
+	id := domain.DisplayID(p.Key, t.Number)
 	if t.State != domain.Accepted {
 		return fmt.Sprintf("%s is %s: only an Accepted Ticket whose CI failed lands anyway", id, t.State)
 	}
-	if rc == nil || rc.failure == nil && !rc.cancelled {
+	if rc == nil || rc.Failure == nil && !rc.Cancelled {
 		where := ""
 		if rc != nil {
-			where = inRepository(ci.p, rc.name)
+			where = inRepository(p, rc.Name)
 		}
 		return fmt.Sprintf("%s has no failed or cancelled CI result%s to land anyway", id, where)
 	}
-	switch lp := landingPolicyIn(ci.p, rc.name); {
+	switch lp := landingPolicyIn(p, rc.Name); {
 	case lp.OffersLandAnyway():
 	case lp.LandsByPullRequest():
-		return fmt.Sprintf("%s lands by Pull Request%s, so your merge on the Code Host decides whether it lands, whatever its CI result", id, inRepository(ci.p, rc.name))
+		return fmt.Sprintf("%s lands by Pull Request%s, so your merge on the Code Host decides whether it lands, whatever its CI result", id, inRepository(p, rc.Name))
 	case lp.LandsOnHumanMerge():
-		return fmt.Sprintf("%s lands by Branch%s, so your merge decides whether it lands, whatever its CI result", id, inRepository(ci.p, rc.name))
-	case localOnlyIn(ci.p, rc.name):
-		return fmt.Sprintf("%s lands in %s once merged, whatever its CI result: %s is local-only, with no Clone URL, so nothing is pushed there", id, rc.name, rc.name)
+		return fmt.Sprintf("%s lands by Branch%s, so your merge decides whether it lands, whatever its CI result", id, inRepository(p, rc.Name))
+	case localOnlyIn(p, rc.Name):
+		return fmt.Sprintf("%s lands in %s once merged, whatever its CI result: %s is local-only, with no Clone URL, so nothing is pushed there", id, rc.Name, rc.Name)
 	default:
-		return fmt.Sprintf("%s lands%s once merged, whatever its CI result: it lands by Merge without Push there", id, inRepository(ci.p, rc.name))
+		return fmt.Sprintf("%s lands%s once merged, whatever its CI result: it lands by Merge without Push there", id, inRepository(p, rc.Name))
 	}
 	// Unreached: under a Repository's Merge + Push an Accepted Ticket
 	// whose CI failed or was cancelled there is on a CI item, which offers
@@ -221,10 +208,10 @@ func (c *Core) RerunCI(ctx context.Context, key string, in api.CIResponseInput) 
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
 	return c.respondCI(key, api.OptionRerunCI, in,
-		func(_ *ciState, rc *repoCI) bool { return len(rc.reruns) > 0 },
-		func(_ *ciState, t domain.Ticket, _ *repoCI) string { return whyNotRerun(key, t) },
-		func(p *domain.Project, rc *repoCI) {
-			requestRerun(p, rc.record, rc.latest.Commit, rc.runs, c.now())
+		func(_ *ci.Derivation, rc *ci.RepositoryAnswers) bool { return len(rc.Reruns) > 0 },
+		func(_ domain.Project, t domain.Ticket, _ *ci.RepositoryAnswers) string { return whyNotRerun(key, t) },
+		func(p *domain.Project, rc *ci.RepositoryAnswers) {
+			requestRerun(p, rc.Record, rc.Latest.Commit, rc.Runs, c.now())
 		})
 }
 
@@ -361,10 +348,12 @@ func (c *Core) openFixTicket(ctx context.Context, key string, failed domain.Tick
 func (c *Core) recordFixTicket(ctx context.Context, key string, failed domain.Ticket, name string, fix int) error {
 	ref := api.Ref(domain.DisplayID(key, failed.Number))
 	_, err := c.respondCI(key, api.OptionNewFixTicket, api.CIResponseInput{Ticket: ref, Repository: name, Full: true},
-		func(*ciState, *repoCI) bool { return false },
-		func(_ *ciState, t domain.Ticket, _ *repoCI) string { return whyNotNewFixTicket(key, t) },
-		func(p *domain.Project, rc *repoCI) {
-			respond(p, rc.record, rc.latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
+		func(*ci.Derivation, *ci.RepositoryAnswers) bool { return false },
+		func(_ domain.Project, t domain.Ticket, _ *ci.RepositoryAnswers) string {
+			return whyNotNewFixTicket(key, t)
+		},
+		func(p *domain.Project, rc *ci.RepositoryAnswers) {
+			respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
 		})
 	if err != nil {
 		return err

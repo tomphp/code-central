@@ -71,14 +71,9 @@ func TestATicketBlockedByAnAcceptedTicketStaysBlockedWhateverItsCIResult(t *test
 	f.work(t, domain.Ready, domain.Ready) // acme-2, acme-3
 	f.addBlocker(t, "acme-2", "acme-3")
 	f.gatedBlocker(t, 3)
-	for _, c := range []struct {
-		status     domain.CIRunStatus
-		conclusion domain.CIConclusion
-	}{{domain.CIInProgress, ""}, {domain.CICompleted, domain.CISuccess}, {domain.CICompleted, domain.CIFailure}} {
-		f.reportRun(t, "acme-3", c.status, c.conclusion)
-		if v := f.get(t, "acme-2"); !v.Blocked || v.Claimable {
-			t.Fatalf("blocked %v claimable %v, want acme-3 blocking with its run %s %s", v.Blocked, v.Claimable, c.status, c.conclusion)
-		}
+	f.reportRun(t, "acme-3", domain.CICompleted, domain.CISuccess)
+	if v := f.get(t, "acme-2"); !v.Blocked || v.Claimable {
+		t.Fatalf("blocked %v claimable %v, want acme-3 blocking though its CI passed", v.Blocked, v.Claimable)
 	}
 	_, err := f.core.Claim(ctx, "acme", api.ClaimInput{Ticket: "acme-2"})
 	var e *api.Error

@@ -22,6 +22,34 @@ func sharingAaa(policy domain.LandingPolicy) ci.Facts {
 	return f
 }
 
+func TestTheResultCommitsAreThoseTheCIResultReadsNewestFirst(t *testing.T) {
+	pushes := []domain.PushedCommit{push("", "aaa", 1), push("", "bbb", 3), push("", "ccc", 4)}
+	cases := []struct {
+		name   string
+		policy domain.LandingPolicy
+		backTo int
+		want   []string
+	}{
+		{name: "under the gate, every commit", policy: gate, want: []string{"ccc", "bbb", "aaa"}},
+		{name: "under the gate, those since the last send-back", policy: gate, backTo: 2, want: []string{"ccc", "bbb"}},
+		{name: "under the gate, the latest with none since", policy: gate, backTo: 5, want: []string{"ccc"}},
+		{name: "outside the gate, the latest alone", policy: branch, want: []string{"ccc"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			tk := accepted(2, pushes...)
+			tk.Head.BackToReady = at(c.backTo)
+			var got []string
+			for _, pc := range ci.Derive(facts(6, watched("acme", c.policy))).ResultCommits(tk, "acme", pushes) {
+				got = append(got, pc.Commit)
+			}
+			if !slices.Equal(got, c.want) {
+				t.Fatalf("result commits %v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestTheTicketsReadingACommit(t *testing.T) {
 	cases := []struct {
 		name   string

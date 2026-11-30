@@ -120,7 +120,7 @@ func (e *evaluation) row(t domain.Ticket, tr ticketReason) api.NeedsMeRow {
 		Project: key, ID: domain.DisplayID(key, t.Number), Title: t.Title, State: t.State, Reason: tr.reason, Since: tr.since, Link: linkView(t.Link),
 		Requirement: req, Spec: needsMeSpec(e.r, key, t, req), Prototype: slices.Contains(t.Labels, domain.PrototypeLabel),
 		Retro:    slices.Contains(t.Labels, domain.RetroLabel),
-		CIResult: e.ci.ticket(t).result, PullRequest: pullRequestView(homePullRequest(key, t)),
+		CIResult: e.projectCI().Ticket(t).Result, PullRequest: pullRequestView(homePullRequest(key, t)),
 	}
 	switch tr.reason {
 	case api.ReasonNeedsAnswer:
@@ -142,7 +142,7 @@ func (e *evaluation) row(t domain.Ticket, tr ticketReason) api.NeedsMeRow {
 	case api.ReasonToMerge:
 		row.Branch = branchOf(t)
 	case api.ReasonAcceptedNotLanded:
-		row.NotLanded = e.c.notLandedView(e.p, e.withComments(t), e.ci)
+		row.NotLanded = e.c.notLandedView(e.p, e.withComments(t), e.projectCI())
 	case api.ReasonPullRequestClosed:
 		row.ClosedPullRequests = closedPullRequests(e.p, t)
 		if row.PullRequest == nil && len(row.ClosedPullRequests) > 0 {

@@ -23,7 +23,7 @@ import (
 func (e *evaluation) runSummary(it ciItem) string {
 	record := ci.RecordName(e.p.Key, it.repository)
 	var runs []domain.CIRun
-	for _, run := range e.ci.keptRuns() {
+	for _, run := range e.projectCI().KeptRuns() {
 		if run.Ticket != 0 && run.Repository == record {
 			runs = append(runs, run)
 		}

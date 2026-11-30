@@ -168,7 +168,7 @@ func (e *evaluation) planAutoFix(it ciItem) (autoFixPlan, autoFixStatus) {
 		return autoFixPlan{}, autoFixLeaves
 	}
 	record := ci.RecordName(p.Key, it.repository)
-	if res := responseOf(p, record, it.commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
+	if res := ci.ResponseOf(p, record, it.commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
 		return autoFixPlan{}, autoFixLeaves
 	}
 	plan := autoFixPlan{failed: it.tickets[0], name: it.repository, where: inRepository(p, it.repository)}
@@ -180,7 +180,9 @@ func (e *evaluation) planAutoFix(it ciItem) (autoFixPlan, autoFixStatus) {
 		return plan, autoFixReady
 	}
 	k := itemKey{it.repository, it.commit}
-	if slices.ContainsFunc(tickets, func(t domain.Ticket) bool { return t.State == domain.Cancelled && e.ci.carriesFailureOf(t, k) }) {
+	if slices.ContainsFunc(tickets, func(t domain.Ticket) bool {
+		return t.State == domain.Cancelled && e.projectCI().CarriesFailureOf(t, k.name, k.commit)
+	}) {
 		return autoFixPlan{}, autoFixLeaves
 	}
 	mark := domain.AutoFixMark{Attempt: 1, Repository: record, Commit: it.commit}

@@ -223,9 +223,9 @@ func dropsRepositories(home string, t domain.Ticket, was []string) bool {
 
 // changedRepositoryViews is t's Changed Repositories as t's view in p
 // shows them: each with its landed commit, latest pushed commit, pull
-// request, and from ci, p's CI state, its CI result there.
-func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api.ChangedRepositoryView {
-	ci := s.ticket(t)
+// request, and from d, p's CI, its CI result there.
+func changedRepositoryViews(p domain.Project, t domain.Ticket, d *ci.Derivation) []api.ChangedRepositoryView {
+	a := d.Ticket(t)
 	rs := slices.Clone(changedRepositories(p.Key, t))
 	inLandingOrder(p, rs, repositoryName)
 	out := []api.ChangedRepositoryView{}
@@ -234,8 +234,8 @@ func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api
 		if r.Landed != nil {
 			rv.Landed = &api.LandedView{Commit: r.Landed.Commit, Time: r.Landed.Time}
 		}
-		if rc := ci.in(r.Name); rc != nil {
-			rv.CIResult, rv.CICommit, rv.LandAnyway = rc.result, rc.commit, s.landAnyway(rc)
+		if rc := a.In(r.Name); rc != nil {
+			rv.CIResult, rv.CICommit, rv.LandAnyway = rc.Result, rc.Commit, d.LandAnyway(rc)
 		} else if landingPolicies(p).RunsCIWatcher() && !watchesCI(p, r.Name) {
 			rv.CINotWatched = true
 		}

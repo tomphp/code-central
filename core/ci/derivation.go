@@ -43,7 +43,7 @@ func Derive(f Facts) *Derivation {
 // KeptRuns are the Project's CI Runs kept at Now.
 func (d *Derivation) KeptRuns() []domain.CIRun {
 	if !d.kept {
-		d.runs, d.kept = Kept(d.f.Runs, d.f.Now), true
+		d.runs, d.kept = Kept(slices.Clone(d.f.Runs), d.f.Now), true
 	}
 	return d.runs
 }
@@ -69,7 +69,7 @@ func (d *Derivation) Ticket(t domain.Ticket) *TicketAnswers {
 	d.tickets[t.Number] = a
 	pushed := PushedRepositories(d.key(), t)
 	for _, r := range d.f.Repositories {
-		if r.hasCIResults() && slices.Contains(pushed, r.Name) {
+		if r.HasCIResults() && slices.Contains(pushed, r.Name) {
 			a.Repositories = append(a.Repositories, d.repository(t, r))
 		}
 	}

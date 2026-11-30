@@ -125,27 +125,6 @@ func pushedCommit(key, name, commit string) store.TicketFilter {
 	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: ci.RecordName(key, name), Commit: commit}}
 }
 
-// runsIn are the Ticket-tracked runs, in the Repository record names, of
-// pushed, whichever Ticket they were tracked against: Tickets sharing a
-// pushed commit share its runs. Runs tracked against a CI Rule are left
-// out.
-func runsIn(runs []domain.CIRun, record string, pushed []domain.PushedCommit) []domain.CIRun {
-	var mine []domain.CIRun
-	for _, run := range runs {
-		if run.Ticket != 0 && run.Repository == record && slices.ContainsFunc(pushed, func(p domain.PushedCommit) bool { return p.Commit == run.Commit }) {
-			mine = append(mine, run)
-		}
-	}
-	return mine
-}
-
-// landedIn reports whether t's work has landed in the Repository name
-// while other Repositories still wait: a Partly landed Ticket's landed
-// Repositories.
-func landedIn(t domain.Ticket, name string) bool {
-	return slices.ContainsFunc(t.Repositories, func(r domain.ChangedRepository) bool { return r.Name == name && r.Landed != nil })
-}
-
 // ciEntry is in as the CI entry of the Repository name, checked: a
 // watched one needs a CI Provider and what it watches. field prefixes
 // the field a refusal names.

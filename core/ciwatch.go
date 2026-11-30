@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -19,23 +20,22 @@ import (
 // by Ticket, then run, once per run: Tickets sharing a pushed commit
 // share its request, so the CI Watcher asks for each run once
 // (code-central-432). A Cancelled Ticket's are left out.
-func ciReruns(ci *ciState, name string) []api.CIRerun {
+func ciReruns(d *ci.Derivation, key string, tickets []domain.Ticket, name string) []api.CIRerun {
 	out := []api.CIRerun{}
-	key := ci.p.Key
-	for _, t := range ci.r.FindTickets(key, store.TicketFilter{HasPushes: true}) {
+	for _, t := range tickets {
 		if t.State == domain.Cancelled {
 			continue
 		}
-		rc := ci.ticket(t).in(name)
+		rc := d.Ticket(t).In(name)
 		if rc == nil {
 			continue
 		}
-		commit := rc.latest.Commit
-		for _, a := range rc.reruns {
+		commit := rc.Latest.Commit
+		for _, a := range rc.Reruns {
 			if slices.ContainsFunc(out, func(x api.CIRerun) bool { return x.Commit == commit && x.ID == a.ID && x.Attempt == a.Attempt }) {
 				continue
 			}
-			out = append(out, api.CIRerun{Ticket: domain.DisplayID(key, t.Number), Commit: commit, ID: a.ID, Attempt: a.Attempt, Requested: ci.response(rc.record, commit).Rerun})
+			out = append(out, api.CIRerun{Ticket: domain.DisplayID(key, t.Number), Commit: commit, ID: a.ID, Attempt: a.Attempt, Requested: d.Response(rc.Record, commit).Rerun})
 		}
 	}
 	return out
@@ -64,10 +64,12 @@ func (c *Core) GetCIWatch(_ context.Context, key string) (api.CIWatch, error) {
 			out.Rules = append(out.Rules, w)
 		}
 		runs := landingPolicies(p).RunsCIWatcher()
-		var ci *ciState
+		var derived *ci.Derivation
+		var tickets []domain.Ticket
 		if runs {
-			ci = c.ciStateOf(r, p)
-			out.Waiting, out.Reruns = ciWaiting(ci, key), ciReruns(ci, key)
+			tickets = allTickets(r, p)
+			derived = c.ciOf(r, p, tickets)
+			out.Waiting, out.Reruns = ciWaiting(derived, key, tickets, key), ciReruns(derived, key, tickets, key)
 			out.Pushed, out.Landed = ciTicketCommits(r, key)
 		}
 		for _, t := range ciTargets(p) {
@@ -77,7 +79,7 @@ func (c *Core) GetCIWatch(_ context.Context, key string) (api.CIWatch, error) {
 			w := api.CIWatchRepository{Name: t.name, Provider: t.provider, Repository: t.repository, ProjectURL: t.projectURL,
 				Waiting: []api.CIWaitingCommit{}, Reruns: []api.CIRerun{}}
 			if runs {
-				w.Waiting, w.Reruns = ciWaiting(ci, t.name), ciReruns(ci, t.name)
+				w.Waiting, w.Reruns = ciWaiting(derived, key, tickets, t.name), ciReruns(derived, key, tickets, t.name)
 			}
 			out.Repositories = append(out.Repositories, w)
 		}

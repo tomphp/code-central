@@ -141,7 +141,7 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 		kept := ci.Kept(slices.Clone(stored), c.now())
 		runs := slices.Clone(kept)
 		pruned := len(kept) < len(stored)
-		state := c.ciStateOf(w, p)
+		derived := c.ciOf(w, p, allTickets(w, p))
 		for i, v := range in.Runs {
 			run, err := c.ciRunOf(w, p, v, fmt.Sprintf("runs[%d]", i))
 			if err != nil {
@@ -163,7 +163,7 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 				runs[at] = run
 			}
 			wrote = true
-			markCIRunChanged(state, changed, run)
+			markCIRunChanged(derived, changed, run)
 			reported.Runs = append(reported.Runs, ciRunView(key, run))
 		}
 		if !wrote && !pruned {
@@ -198,12 +198,12 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 // markCIRunChanged adds to changed every Ticket that reads run: those
 // whose CI result reads its commit. A run tracked against a Ticket that
 // has since pushed another still marks that Ticket.
-func markCIRunChanged(state *ciState, changed map[int]bool, run domain.CIRun) {
+func markCIRunChanged(d *ci.Derivation, changed map[int]bool, run domain.CIRun) {
 	if run.Ticket == 0 {
 		return
 	}
 	changed[run.Ticket] = true
-	for _, t := range state.ticketsReading(run.Repository, run.Commit) {
+	for _, t := range d.TicketsReading(run.Repository, run.Commit) {
 		changed[t.Number] = true
 	}
 }
@@ -287,19 +287,18 @@ func joinNames[T ~string](vs []T) string {
 // that was pushed, or asked to be re-run, in the last ci.NewlyPushed. A
 // Cancelled Ticket's are left out, as is one pushed, or last asked to be
 // re-run, more than ci.WaitLimit ago.
-func ciWaiting(state *ciState, name string) []api.CIWaitingCommit {
+func ciWaiting(d *ci.Derivation, key string, tickets []domain.Ticket, name string) []api.CIWaitingCommit {
 	out := []api.CIWaitingCommit{}
-	key := state.p.Key
-	for _, t := range state.r.FindTickets(key, store.TicketFilter{HasPushes: true}) {
+	for _, t := range tickets {
 		if t.State == domain.Cancelled {
 			continue
 		}
-		rc := state.ticket(t).in(name)
+		rc := d.Ticket(t).In(name)
 		if rc == nil {
 			continue
 		}
-		for _, pc := range state.resultCommits(t, name, rc.pushed) {
-			if !state.watched(rc, pc) {
+		for _, pc := range d.ResultCommits(t, name, rc.Pushed) {
+			if !d.Watched(rc, pc) {
 				continue
 			}
 			w := api.CIWaitingCommit{Ticket: domain.DisplayID(key, t.Number), Commit: pc.Commit, Pushed: pc.Pushed}

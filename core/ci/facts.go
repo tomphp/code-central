@@ -38,10 +38,10 @@ type Repository struct {
 	Message string
 }
 
-// hasCIResults reports whether a Ticket pushing to r has a CI result
+// HasCIResults reports whether a Ticket pushing to r has a CI result
 // there: under Pull Request without CI Tracking a push is recorded for
 // its pull request alone.
-func (r Repository) hasCIResults() bool { return r.Tracked && r.Policy.TracksCIResults() }
+func (r Repository) HasCIResults() bool { return r.Tracked && r.Policy.TracksCIResults() }
 
 // ResponseOf is p's response to commit in the Repository record names,
 // zero when it has none.
