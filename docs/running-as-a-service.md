@@ -140,7 +140,7 @@ The port is 7733, and every repository's `.mcp.json` says `${CODE_CENTRAL_URL:-h
    port: 7744
    ```
 
-2. Point agents and the CLI at it, for example in your shell profile: `export CODE_CENTRAL_URL=http://localhost:7744`. Claude Code expands `${CODE_CENTRAL_URL}` in `.mcp.json`.
+2. Point agents and the CLI at it, for example in your shell profile: `export CODE_CENTRAL_URL=http://localhost:7744`. Claude Code expands `${CODE_CENTRAL_URL}` in `.mcp.json`; Copilot CLI doesn't, so the Factory gives it the URL another way ([Working with Copilot CLI](working-with-copilot-cli.md#copilot-mcp)).
 3. `code-central service restart`.
 
 Unknown keys or a bad value in `settings.yaml` stop the service and name the file.
