@@ -1,6 +1,9 @@
 package client
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // MCPConfig is the MCP config holding the code-central server for project,
 // at the service getenv names: what Copilot CLI takes with
@@ -10,7 +13,7 @@ func MCPConfig(project string, getenv func(string) string) string {
 		"mcpServers": map[string]any{
 			ServerName: map[string]any{
 				"type": "http",
-				"url":  ServiceURL(getenv) + "/p/" + project + "/mcp",
+				"url":  strings.TrimRight(ServiceURL(getenv), "/") + "/p/" + project + "/mcp",
 			},
 		},
 	})
