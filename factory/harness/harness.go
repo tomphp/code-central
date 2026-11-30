@@ -26,6 +26,9 @@ type Harness interface {
 	// Run: a Turn with an effort outside the levels it found isn't
 	// started.
 	Discover(dir string, warnf func(format string, args ...any)) Accepts
+	// CheckArgs refuses the Harness Args the Factory sets itself, before
+	// anything is started.
+	CheckArgs(args []string) error
 	// VerifyArgs checks, with the Harness run in dir, that it accepts
 	// the args it was given, warning through warnf when it can't tell.
 	VerifyArgs(dir string, warnf func(format string, args ...any)) error

@@ -85,7 +85,7 @@ func TestAChatMessageStartsANewSessionInTheChatWorktreeDetachedAtTheBase(t *test
 		}
 	}
 	if !c.Has("--verbose") || !c.Has("--chrome") {
-		t.Errorf("args %q, want --verbose and the Claude Args", c.Args)
+		t.Errorf("args %q, want --verbose and the Harness Args", c.Args)
 	}
 	if c.Prompt != "What does this Project do?" || c.Args[len(c.Args)-2] != "--" {
 		t.Errorf("args %q, want the Chat Message after --", c.Args)

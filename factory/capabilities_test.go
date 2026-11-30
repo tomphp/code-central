@@ -21,6 +21,8 @@ func (reportingHarness) Discover(string, func(string, ...any)) harness.Accepts {
 	return harness.Accepts{}
 }
 
+func (reportingHarness) CheckArgs([]string) error { return nil }
+
 func (reportingHarness) VerifyArgs(string, func(string, ...any)) error { return nil }
 
 func (reportingHarness) SkillPrompt(skill, args string) string { return skill + " " + args }

@@ -24,7 +24,7 @@ type Options struct {
 	Clock clock.Clock
 	// Bypass runs Turns with permissions bypassed rather than in auto mode.
 	Bypass bool
-	// Args are the Claude Args, passed after the Factory's own flags.
+	// Args are the Harness Args, passed after the Factory's own flags.
 	Args []string
 }
 
@@ -95,7 +95,7 @@ func (h *Harness) args(t harness.Turn) []string {
 
 // flags are the output format, the permission mode, the Turn's model and
 // effort when set, and its allowed tools, system prompt and added folders
-// when there are any, then the Claude Args and a -- that ends the flags,
+// when there are any, then the Harness Args and a -- that ends the flags,
 // so that a flag taking several values, as --add-dir does, can't swallow
 // the prompt that follows.
 func (h *Harness) flags(t harness.Turn) []string {
