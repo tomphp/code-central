@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { newWorld, type World } from "../api/core/core";
 import { WORK, type Scenario } from "../api/scenario";
-import { MAP_LABEL, type State } from "../api/types";
+import type { State } from "../api/types";
 import { renderApp, scenario, settle } from "../worldTesting";
 
 async function newProject() {
@@ -38,7 +38,7 @@ describe("New Map", () => {
     await settle(w);
     expect(screen.queryByRole("dialog")).toBeNull();
     const map = (await w.api.getSpec("acme", "acme-1"));
-    expect(map.labels).toContain(MAP_LABEL);
+    expect(map.kind).toBe("map");
     expect(map.requirement).toBeUndefined();
     expect(params().get("requirement")).toBe("acme-1");
     const pane = within(detail()).getByRole("region", { name: "Map" });
@@ -245,6 +245,7 @@ describe("the Map view", () => {
     await settle(w);
     expect(within(pane).getByRole("checkbox", { name: "Guided" })).toBeChecked();
     expect((await w.api.getSpec("acme", map)).tags).toEqual({ guided: "on" });
+    expect((await w.api.getSpec("acme", map)).map?.guided).toBe(true);
 
     await userEvent.click(within(pane).getByRole("checkbox", { name: "Guided" }));
     await settle(w);

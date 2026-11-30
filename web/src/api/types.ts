@@ -281,13 +281,6 @@ export interface HeartbeatReport {
 export const GUIDED_TAG = "guided";
 export const GUIDED_ON = "on";
 
-// MAP_LABEL marks a Spec as a Map.
-export const MAP_LABEL = "wayfinder:map";
-
-// LONG_LIVED_LABEL marks a Spec as a Long-lived Spec, whose Tickets land one
-// by one under Land per Spec.
-export const LONG_LIVED_LABEL = "long-lived";
-
 export interface FindSpecsFilter {
   // requirements keeps only Requirements.
   requirements?: boolean;

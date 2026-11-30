@@ -438,7 +438,7 @@ describe("the Ticket pane's body", () => {
     const t = await w.api.getTicket("acme", id);
     const { rerender } = await renderLive(w, <TicketDetail project="acme" ticket={t} now={w.now()} />);
     expect(screen.queryByRole("group", { name: "Auto-accept" })).toBeNull();
-    rerender(<TicketDetail project="acme" ticket={t} now={w.now()} specLabels={[]} />);
+    rerender(<TicketDetail project="acme" ticket={t} now={w.now()} specLabels={[]} specKind="spec" />);
     expect(screen.getByRole("group", { name: "Auto-accept" })).toBeInTheDocument();
   });
 

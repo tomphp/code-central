@@ -13,7 +13,7 @@ export function SpecAutoAccept({ spec, archived }: { spec: SpecDetail; archived?
       project={projectOf(spec.id)}
       target={spec.id}
       on={spec.labels.includes(AUTO_ACCEPT_LABEL)}
-      accepts={(spec.tickets ?? []).filter((t) => t.state === "In Review" && canAutoAccept(t, spec.labels)).length}
+      accepts={(spec.tickets ?? []).filter((t) => t.state === "In Review" && canAutoAccept(t, spec.kind)).length}
       archived={archived}
     />
   );
