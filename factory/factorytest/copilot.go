@@ -84,6 +84,14 @@ func CopilotToolCall(id, tool, arguments string) Step {
 	}})
 }
 
+// CopilotMCPToolCall prints an assistant.message event calling an MCP
+// server's tool, which copilot names <server>-<tool>, as call id.
+func CopilotMCPToolCall(id, server, tool, arguments string) Step {
+	return copilotEvent("assistant.message", map[string]any{"messageId": "m-" + id, "content": "", "toolRequests": []map[string]any{
+		{"toolCallId": id, "name": server + "-" + tool, "arguments": json.RawMessage(arguments), "type": "function", "mcpServerName": server, "mcpToolName": tool},
+	}})
+}
+
 // CopilotToolResult prints the tool.execution_complete event of call id:
 // content as its result when it succeeded, else as its error.
 func CopilotToolResult(id, content string, success bool) Step {
@@ -94,6 +102,14 @@ func CopilotToolResult(id, content string, success bool) Step {
 		data["error"] = map[string]string{"message": content, "code": "failure"}
 	}
 	return copilotEvent("tool.execution_complete", data)
+}
+
+// CopilotDenied prints the tool.execution_complete event of call id that
+// copilot -p prints when no --allow-tool allows the call.
+func CopilotDenied(id string) Step {
+	return copilotEvent("tool.execution_complete", map[string]any{"toolCallId": id, "success": false, "error": map[string]string{
+		"message": "Permission denied because no interactive user response was available.", "code": "denied",
+	}})
 }
 
 // CopilotResult prints the result line copilot ends a run with.

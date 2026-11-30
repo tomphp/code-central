@@ -3,7 +3,10 @@
 
 package harness
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"strings"
+)
 
 // Kind is how a Turn ended, classified.
 type Kind string
@@ -52,4 +55,13 @@ type Outcome struct {
 type Denial struct {
 	Tool  string
 	Input json.RawMessage
+	// MCPServer is the MCP server the tool is of, for a Harness whose tool
+	// names don't tell it apart from the tool's own name; empty otherwise.
+	MCPServer string
+}
+
+// IsReviewSkill reports whether a skill is the code-review skill, under
+// any plugin prefix (mattpocock-skills:code-review).
+func IsReviewSkill(name string) bool {
+	return name[strings.LastIndex(name, ":")+1:] == "code-review"
 }
