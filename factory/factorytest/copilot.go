@@ -73,7 +73,7 @@ func instructions() string {
 
 // CopilotSay prints an assistant.message event with this text.
 func CopilotSay(text string) Step {
-	return copilotEvent("assistant.message", map[string]any{"messageId": "m-" + fmt.Sprint(len(text)), "content": text, "toolRequests": []any{}})
+	return copilotEvent("assistant.message", map[string]any{"messageId": "m-say", "content": text, "toolRequests": []any{}})
 }
 
 // CopilotToolCall prints an assistant.message event with no text,

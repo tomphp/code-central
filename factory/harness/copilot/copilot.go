@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tomoram/code-central/client"
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/factory/harness"
 )
@@ -118,7 +119,7 @@ func (h *Harness) args(t harness.Turn) []string {
 	for _, d := range t.AddDirs {
 		args = append(args, "--add-dir", d)
 	}
-	for _, rule := range t.AllowedTools {
+	for _, rule := range append([]string{client.ServerName}, t.AllowedTools...) {
 		args = append(args, "--allow-tool", rule)
 	}
 	if h.o.Bypass {

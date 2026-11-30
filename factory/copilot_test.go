@@ -39,6 +39,9 @@ func TestACopilotTurnIsPromptedInJSONReachingCodeCentralWithTheSystemPromptAsIns
 	if got, _ := c.Flag("--additional-mcp-config"); got != want {
 		t.Errorf("--additional-mcp-config %s, want %s", got, want)
 	}
+	if got, _ := c.Flag("--allow-tool"); got != "code-central" {
+		t.Errorf("--allow-tool %q, want Code Central's tools allowed", got)
+	}
 	if last := c.Args[len(c.Args)-1]; last != "--no-color" {
 		t.Errorf("args %q: want the Harness Args last", c.Args)
 	}
@@ -130,6 +133,13 @@ func TestACopilotTurnWithBypassAllowsAllTools(t *testing.T) {
 	if c := h.WantCalls(1)[0]; !c.Has("--allow-all") {
 		t.Errorf("args %q; want --allow-all", c.Args)
 	}
+}
+
+func TestTheFactoryOnCopilotStillRefusesToStartWhenMCPJSONIsNotCommitted(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	h.Untrack(".mcp.json")
+	refuses(t, h, h.Repo, ".mcp.json isn't committed", "--harness", "copilot")
 }
 
 func TestTheFactoryRefusesACopilotHarnessArgItSetsItself(t *testing.T) {

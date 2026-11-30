@@ -163,7 +163,7 @@ func TestATurnPassesThePromptSessionChoiceFoldersToolsAndMCPConfigThenTheHarness
 				want = append(want, strings.ReplaceAll(a, "S", turn.Session))
 			}
 			want = append(want, "--model", "gpt-5", "--reasoning-effort", "high", "--add-dir", "../spec",
-				"--allow-tool", "shell(git:*)", "--allow-tool", "write")
+				"--allow-tool", "code-central", "--allow-tool", "shell(git:*)", "--allow-tool", "write")
 			want = append(want, tc.allow...)
 			want = append(want, "--additional-mcp-config", mcpConfig, "--no-color")
 			if got := tt.call(t).Args; !slices.Equal(got, want) {
@@ -179,10 +179,14 @@ func TestATurnWithNoChoiceToolsOrFoldersPassesNoneOfTheirFlags(t *testing.T) {
 
 	wantKind(t, tt.run("turn-1", factorytest.CopilotResult(0)), harness.Done)
 
-	for _, flag := range []string{"--model", "--reasoning-effort", "--add-dir", "--allow-tool", "--allow-all"} {
-		if c := tt.call(t); c.Has(flag) {
+	c := tt.call(t)
+	for _, flag := range []string{"--model", "--reasoning-effort", "--add-dir", "--allow-all"} {
+		if c.Has(flag) {
 			t.Errorf("copilot got %s in %q", flag, c.Args)
 		}
+	}
+	if got, _ := c.Flag("--allow-tool"); got != "code-central" || strings.Count(strings.Join(c.Args, "\n"), "--allow-tool") != 1 {
+		t.Errorf("args %q; want only Code Central's tools allowed", c.Args)
 	}
 }
 
