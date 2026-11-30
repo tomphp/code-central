@@ -22,17 +22,33 @@ import (
 func (c *Core) Move(ctx context.Context, key string, in api.MoveInput) (api.Written[api.TicketView], error) {
 	return c.updateTicket(key, "move", in.Ticket, in.Full, func(t *domain.Ticket) (bool, error) {
 		to := in.ToState
-		row := Workflow[slices.IndexFunc(Workflow, func(a Action) bool { return a.Name == "move" })]
 		switch {
 		case !to.Valid():
 			return false, api.InvalidField("to_state", "unknown State %q", to)
-		case slices.Contains(row.Except, to):
+		case slices.Contains(moveRow().Except, to):
 			return false, api.InvalidField("to_state", "%s is entered only by posting a Round or a Failure Report", to)
 		case to == t.State:
 			return false, api.InvalidField("to_state", "%s is already %s", domain.DisplayID(key, t.Number), to)
 		}
 		return true, transitionTo(ctx, t, key, "move", "", to, c.now())
 	})
+}
+
+func moveRow() Action {
+	return Workflow[slices.IndexFunc(Workflow, func(a Action) bool { return a.Name == "move" })]
+}
+
+// moveTargets is every State a Ticket in from may be moved to, in State
+// order: the move row's States but its Except and from.
+func moveTargets(from domain.State) []domain.State {
+	row := moveRow()
+	var targets []domain.State
+	for _, s := range domain.States {
+		if s != from && !slices.Contains(row.Except, s) {
+			targets = append(targets, s)
+		}
+	}
+	return targets
 }
 
 // RenameProject is the human's rename_project: it changes the display

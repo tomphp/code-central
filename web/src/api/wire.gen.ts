@@ -455,6 +455,7 @@ export const TICKET_FIELDS = [
   "model_choice",
   "retros",
   "auto_accept_kind",
+  "move_targets",
 ] as const;
 
 // SPEC_FIELDS are SpecView's JSON names in field order, the order
@@ -690,6 +691,9 @@ export interface TicketView {
   // tickets, implementation or merge); left out when it has none. Only
   // the UI's read carries it.
   auto_accept_kind?: AutoAcceptKind;
+  // MoveTargets are the States move accepts for the Ticket, in State
+  // order. Only the UI's read carries it.
+  move_targets?: State[];
 }
 
 // TicketRow is one find_tickets result.
