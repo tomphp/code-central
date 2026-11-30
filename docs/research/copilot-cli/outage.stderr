@@ -1,0 +1,11 @@
+Warning: Skipped repository hooks (repository settings) and workspace MCP servers (.mcp.json) because the folder "/tmp/scratch/repo" is not trusted. To load them without approving all tools, add the folder to "trustedFolders" in /Users/me/.copilot/config.json. COPILOT_ALLOW_ALL=true also trusts it, but approves all tools.
+Error: Failed to load models
+
+Error: error sending request for url (https://api.individual.githubcopilot.com/meta): client error (Connect): tunnel error: failed to create underlying connection: tcp connect error: Connection refused (os error 61) [ECONNREFUSED]
+
+Copilot could not connect to the Copilot API to retrieve the list of available models.
+
+To resolve this, try the following:
+  • Check your network connection
+  • If you use a proxy, verify that HTTPS_PROXY, HTTP_PROXY and NO_PROXY are set correctly and the proxy is reachable
+  • If the problem persists, retry later or contact support
