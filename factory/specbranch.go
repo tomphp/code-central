@@ -164,7 +164,7 @@ func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, pol
 				}
 			case rebase:
 				var why string
-				if m.replay, files, why, err = l.planReplay(r, tk.ID, branchIn(tk, r), head, tip); err != nil {
+				if m.replay, files, why, err = planReplay(r, tk.ID, branchIn(tk, r), head, tip); err != nil {
 					l.printf("warning: %s: can't replay%s: %v", tk.ID, r.where(), err)
 					return false
 				}
