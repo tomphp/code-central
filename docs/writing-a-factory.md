@@ -141,7 +141,7 @@ The Factory that took the turn posts the reply as it arrives, as often as it lik
 | --- | --- |
 | `conversation` | Required. The turn's `conversation`. |
 | `factory`, `host` | Required. As in the Heartbeat; they must name the Factory holding the Conversation. |
-| `session_id`, `resume_command` | On the first post: the session, and the command that resumes it in the Factory's worktree. |
+| `session_id`, `resume_command` | On the first post of a new session: the session, and the command that resumes it in the Factory's worktree. A turn that can't resume the Conversation's session, such as one started by another Harness, starts a new one and posts it in their place. |
 | `items` | The reply's new items, in the shape of Session Events (`time`, `kind`, `text`, and for tools `tool`, `tool_use_id`, `is_error`). The pop-up streams them. |
 | `outcome` | On the last post only: `done`, `stopped` or `failed`. Leave it out while the reply runs. |
 | `error` | With `failed`: the text the pop-up shows. |

@@ -1339,6 +1339,14 @@ func (r *Running) Signal(sig os.Signal) {
 // Interrupt is the human's Ctrl-C.
 func (r *Running) Interrupt() { r.Signal(os.Interrupt) }
 
+// StopKeepingClaims stops the Factory as a second Ctrl-C does, which
+// keeps its Claims in the state file, and waits for it to exit.
+func (r *Running) StopKeepingClaims() {
+	r.Interrupt()
+	r.Interrupt()
+	r.Exited()
+}
+
 // Stop stops the Factory and returns its exit code. It keeps moving the
 // clock past each kill grace until the Factory has exited, so a turn that
 // lingers after a stop step is taken to the next.

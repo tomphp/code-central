@@ -590,19 +590,9 @@ func (f *factory) startClaimed(ctx context.Context, in api.ClaimInput, res api.C
 		guide = f.stageGuide(ctx, res.StageGuide, stage)
 	}
 	wt := ws.home().path
-	c := claim{Ticket: id, ClaimID: res.ClaimID, SessionID: session, AllowedTools: []string{}, AddDirs: ws.addDirs(), Conflict: conflicted}
+	c := claim{Ticket: id, ClaimID: res.ClaimID, SessionID: session, Harness: f.harness.Name(), AllowedTools: []string{}, AddDirs: ws.addDirs(), Conflict: conflicted}
 	var prompt string
-	if ws.several() {
-		c.SystemPrompt, prompt = severalSystemPrompt(f.runner.harness, c, stage, ws, guide, conflicted), severalFirstPrompt(f.runner.harness, c, stage, ws, conflicts, rebase)
-	} else {
-		var files []string
-		var check string
-		if len(conflicts) > 0 {
-			files = conflicts[0].files
-			check = conflicts[0].w.r.checkInstruction()
-		}
-		c.SystemPrompt, prompt = systemPrompt(f.runner.harness, c, stage, wt, guide, files), firstPrompt(f.runner.harness, c, stage, f.repos.baseBranch(), files, rebase, check)
-	}
+	c.SystemPrompt, prompt = f.briefing(c, stage, ws, guide, conflicts, rebase)
 	// The Harness's Resume Command adds the folders its turns do.
 	resume := f.harness.ResumeCommand(session, c.AddDirs)
 	f.noteTicket(c, *res.Ticket)
@@ -693,6 +683,10 @@ func (f *factory) resumeAnswered(ctx context.Context, c claim) {
 	if !ok {
 		return
 	}
+	c, briefing, ok := f.ownSession(ctx, c)
+	if !ok {
+		return
+	}
 	res, err := f.client.PickUpAnswers(ctx, f.project, api.PickUpAnswersInput{Ticket: api.Ref(c.Ticket), ClaimID: c.ClaimID})
 	if err != nil {
 		if ctx.Err() == nil {
@@ -710,7 +704,7 @@ func (f *factory) resumeAnswered(ctx context.Context, c claim) {
 	if decided != "" {
 		prompt += "\n" + decided + "\n"
 	}
-	f.startTurn(ctx, c, turnInput{Turn: harness.Turn{Dir: f.repos.worktree(c.Ticket), Resume: true, Prompt: prompt}, Choice: mc})
+	f.resumeTurn(ctx, c, mc, briefing, prompt)
 }
 
 // sessionHolder looks through the process list for a process other than

@@ -181,6 +181,23 @@ func (f *factory) conflictFiles(r *repository, stage string, tk api.TicketView) 
 // mapResearch is the guide of a Map's research Ticket.
 const mapResearch = "map-research"
 
+// briefing is the system prompt and first prompt of c's session, for a
+// Claim at stage in the worktrees ws with the Stage Guide g, conflicting
+// with the base in conflicts.
+func (f *factory) briefing(c claim, stage string, ws worktreeSet, g api.StageGuideView, conflicts []conflict, rebase bool) (system, first string) {
+	h := f.harness
+	if ws.several() {
+		return severalSystemPrompt(h, c, stage, ws, g, len(conflicts) > 0), severalFirstPrompt(h, c, stage, ws, conflicts, rebase)
+	}
+	var files []string
+	var check string
+	if len(conflicts) > 0 {
+		files = conflicts[0].files
+		check = conflicts[0].w.r.checkInstruction()
+	}
+	return systemPrompt(h, c, stage, ws.home().path, g, files), firstPrompt(h, c, stage, f.repos.baseBranch(), files, rebase, check)
+}
+
 // firstPrompt is the prompt that starts a Claim's first turn: the
 // guide's skill as the Harness runs one, with the Ticket's ID alone as its
 // arguments. A guide that starts no skill is pointed at the system prompt
