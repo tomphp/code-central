@@ -141,7 +141,7 @@ func (f *factory) pollNote() string {
 	if reason, until, ok := f.pausedFor(); ok {
 		return fmt.Sprintf("paused: %s; next resume at %s", reason, until.Format("15:04"))
 	}
-	return fmt.Sprintf("%d of %d turns running", f.running(), f.o.parallel)
+	return fmt.Sprintf("%d of %d turns running", f.running(), f.parallelTurns)
 }
 
 // drainNote is the note of a draining Heartbeat.

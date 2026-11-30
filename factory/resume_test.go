@@ -80,7 +80,8 @@ func TestWhenASlotFreesAnAnsweredResumeGoesBeforeANewClaim(t *testing.T) {
 	h.Script(asks, factorytest.PostRound("Which colour?"), factorytest.Result("success"))
 	h.Script(busy, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
 
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	h.WantState(asks, domain.NeedsAnswer)
 	r.WantOutput(asks + " turn ended")
 	// The turn's end freed the slot, and woke the poll that claimed busy.

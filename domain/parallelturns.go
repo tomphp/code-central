@@ -8,11 +8,17 @@ const (
 	DefaultParallelTurns = 3
 )
 
+// ParallelTurnsInRange reports whether n is a Parallel Turns a Project may
+// have.
+func ParallelTurnsInRange(n int) bool {
+	return n >= MinParallelTurns && n <= MaxParallelTurns
+}
+
 // ParallelTurnsOrDefault is the Project's Parallel Turns: the saved value,
 // else DefaultParallelTurns, which also stands for a stored value outside
 // the range.
 func (p Project) ParallelTurnsOrDefault() int {
-	if p.ParallelTurns < MinParallelTurns || p.ParallelTurns > MaxParallelTurns {
+	if !ParallelTurnsInRange(p.ParallelTurns) {
 		return DefaultParallelTurns
 	}
 	return p.ParallelTurns

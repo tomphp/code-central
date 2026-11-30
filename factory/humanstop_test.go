@@ -51,7 +51,8 @@ func TestAStopStopsTheTurnOnAWakeKeepsTheClaimAndFreesItsSlot(t *testing.T) {
 	other := h.ReadyTicket("Carries on")
 	h.Script(stopped, factorytest.WriteFile("wip.txt", "wip\n"), factorytest.Wait())
 	h.Script(other, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
-	r := h.Start("--parallel", "2")
+	h.SetParallelTurns(2)
+	r := h.Start()
 	h.WantCalls(2)
 	head := h.WorktreeHead(stopped)
 

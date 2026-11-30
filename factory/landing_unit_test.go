@@ -325,7 +325,7 @@ func TestATicketMergedWhileInAnotherStateGetsOnlyAWarningLine(t *testing.T) {
 // hookedToSession gives w's lander the hooks of a session part with no
 // turn running, and returns it, for a test to pause or drain.
 func (w *landWorld) hookedToSession() *factory {
-	f := newFactory(Env{Stdout: io.Discard}, options{parallel: 1})
+	f := newFactory(Env{Stdout: io.Discard}, options{})
 	w.l.hooks = f.hooks()
 	return f
 }

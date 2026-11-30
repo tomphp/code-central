@@ -17,7 +17,7 @@ func (c *Core) SetParallelTurns(ctx context.Context, key string, in api.SetParal
 	if err := foundation.HumanOnly(ctx, "set_parallel_turns"); err != nil {
 		return api.Written[api.ProjectView]{}, err
 	}
-	if in.ParallelTurns < domain.MinParallelTurns || in.ParallelTurns > domain.MaxParallelTurns {
+	if !domain.ParallelTurnsInRange(in.ParallelTurns) {
 		return api.Written[api.ProjectView]{}, &api.Error{Code: api.Invalid, Field: "parallel_turns",
 			Message: fmt.Sprintf("Parallel Turns is %d, outside the range", in.ParallelTurns),
 			Fix:     fmt.Sprintf("give a whole number from %d to %d", domain.MinParallelTurns, domain.MaxParallelTurns)}
