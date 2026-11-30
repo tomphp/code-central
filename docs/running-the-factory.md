@@ -48,7 +48,7 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
    | `--harness <name>` | The **Harness**, the coding-agent CLI that runs the turns. The default is `claude`, Claude Code, and it is the only one: any other value stops the Factory at the start, naming `claude`. The Factory prints `harness: claude` as it starts. A Project can run several Factories, each on one Harness. |
    | `--bypass-permissions` | Runs every session in `bypassPermissions` mode, with no permission checks. It prints a warning line at the start. |
    | `--no-chat` | Turns off Chat support. The Factory reports `chat: true` in every Heartbeat by default, saying it can run Conversations for the Project's Chat; with `--no-chat` it reports `chat: false`. |
-   | `-- <Claude Args>` | Everything after `--` is `claude` flags the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Claude Args](#claude-args). |
+   | `-- <Harness Args>` | Everything after `--` is `claude` flags the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Harness Args](#harness-args). |
 
    Without `--bypass-permissions`, every session runs in auto mode with no permission prompts. Anything auto mode won't allow is denied and the turn carries on without it. If a turn ends on denied calls, the Factory posts a Round asking you about each one, and answering it lets the session try again. Allow rules for the repository go in its committed `.claude/settings.json`.
 
@@ -406,9 +406,9 @@ acme-shop-5: Failed: claude rejected the model `opus-9`, set by the Project's Mo
 
 Its *What to fix* reads: In Project Options, set the model in the Models row for implementation to one that claude accepts, or to Default, then send the Ticket back. Its *Why* quotes what `claude` said.
 
-## Claude Args
+## Harness Args
 
-Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Claude Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
+Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Harness Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
 
 ```console
 $ code-central-factory --parallel 1 -- --chrome --add-dir ../shared
@@ -428,14 +428,14 @@ code-central-factory: --model=opus can't be a Claude Arg: use the Factory's --mo
 
 Those are `--model` and `--effort` (use the Factory's), `--permission-mode`, `--permission-prompts` and `--dangerously-skip-permissions` (use `--bypass-permissions`), and the ones the Factory sets itself: `-p`/`--print`, `--session-id`, `-r`/`--resume`, `-c`/`--continue`, `--output-format`, `--input-format`, `--allowedTools`/`--allowed-tools`, `--append-system-prompt`, `--system-prompt`, `--system-prompt-file`, `--no-session-persistence` and `--bare`. A bare `--` among them is refused too.
 
-With Claude Args, the Factory also checks at startup that `claude` accepts them, by running `claude -p` with them once, with no prompt and empty input. That makes no model call and leaves no session behind. A typo stops the Factory:
+With Harness Args, the Factory also checks at startup that `claude` accepts them, by running `claude -p` with them once, with no prompt and empty input. That makes no model call and leaves no session behind. A typo stops the Factory:
 
 ```console
 $ code-central-factory -- --chrom
-code-central-factory: refusing to start: claude doesn't accept the Claude Args: error: unknown option '--chrom'
+code-central-factory: refusing to start: claude doesn't accept the Harness Args: error: unknown option '--chrom'
 ```
 
-If `claude` answers in a way the Factory doesn't recognise, it prints a warning with the output and carries on. The check doesn't prove Chrome is connected; `--chrome` only makes the browser tools available. When a turn exits with no result message, its Failure Report's *What to fix* also lists the Claude Args the turn started with, so you suspect them if `claude` rejected one.
+If `claude` answers in a way the Factory doesn't recognise, it prints a warning with the output and carries on. The check doesn't prove Chrome is connected; `--chrome` only makes the browser tools available. When a turn exits with no result message, its Failure Report's *What to fix* also lists the Harness Args the turn started with, so you suspect them if `claude` rejected one.
 
 ## Map Tickets and Prototypes
 

@@ -113,14 +113,14 @@ func (h *Rig) ClaudeHelp(help string) {
 }
 
 // ClaudeRejects makes the fake claude name arg an unknown option when the
-// Factory checks its Claude Args, as real claude does for a typo.
+// Factory checks its Harness Args, as real claude does for a typo.
 func (h *Rig) ClaudeRejects(arg string) {
 	h.t.Helper()
 	must(h.t, os.WriteFile(filepath.Join(h.data, "rejects.txt"), []byte(arg+"\n"), 0o644))
 }
 
 // ClaudeSays makes the fake claude print output, and exit 0, when the
-// Factory checks its Claude Args.
+// Factory checks its Harness Args.
 func (h *Rig) ClaudeSays(output string) {
 	h.t.Helper()
 	must(h.t, os.WriteFile(filepath.Join(h.data, "says.txt"), []byte(output), 0o644))

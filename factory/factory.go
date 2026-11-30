@@ -77,7 +77,6 @@ import (
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/factory/git"
 	"github.com/tomoram/code-central/factory/harness"
-	"github.com/tomoram/code-central/factory/harness/claude"
 	"github.com/tomoram/code-central/home"
 )
 
@@ -186,10 +185,6 @@ const (
 	exitStopped = 2
 )
 
-// claudeHarness is the name of the one Harness a Factory runs, and the
-// default of --harness.
-const claudeHarness = "claude"
-
 // options are the Factory's flags. There is no config file.
 type options struct {
 	parallel int
@@ -201,9 +196,9 @@ type options struct {
 	project  string
 	verbose  bool
 	harness  string
-	// claudeArgs are what follows -- on the command line: claude flags
+	// harnessArgs are what follows -- on the command line: claude flags
 	// every start and resume passes as given.
-	claudeArgs []string
+	harnessArgs []string
 }
 
 func parseFlags(args []string, stderr io.Writer) (options, error) {
@@ -219,10 +214,10 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.String("base", "", "removed: the base is the Project's Base branch setting")
 	fs.BoolVar(&o.verbose, "verbose", false, "print a line for each tool call the agents make")
 	fs.StringVar(&o.project, "project", "", "Project Key (default $CODE_CENTRAL_PROJECT, else the nearest .mcp.json)")
-	fs.StringVar(&o.harness, "harness", claudeHarness, "the coding-agent CLI that runs the turns; only claude")
+	fs.StringVar(&o.harness, "harness", defaultHarness, "the coding-agent CLI that runs the turns: "+harnessNames())
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Usage: code-central-factory [flags] [-- <Claude Args>]")
-		fmt.Fprintln(stderr, "\n<Claude Args> are claude flags, such as --chrome, passed as given to every start and resume.")
+		fmt.Fprintln(stderr, "Usage: code-central-factory [flags] [-- <Harness Args>]")
+		fmt.Fprintln(stderr, "\n<Harness Args> are flags of the --harness CLI, such as --chrome for claude, passed as given to every start and resume.")
 		fmt.Fprintln(stderr, "\nFlags:")
 		fs.PrintDefaults()
 	}
@@ -234,17 +229,17 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	if refused {
 		return o, errors.New("--base is gone: the base is the Project's setting now; set it in Project Options' Base branch field")
 	}
-	if o.harness != claudeHarness {
-		return o, fmt.Errorf("--harness %q isn't one this Factory runs: use %s", o.harness, claudeHarness)
+	if _, known := harnessBuilders[o.harness]; !known {
+		return o, fmt.Errorf("--harness %q isn't one this Factory runs: use %s", o.harness, harnessNames())
 	}
 	if rest := fs.Args(); len(rest) > 0 {
 		if i := len(args) - len(rest) - 1; i < 0 || args[i] != "--" {
 			return o, fmt.Errorf("unexpected argument %q", rest[0])
 		}
-		if err := claude.CheckArgs(rest); err != nil {
+		if err := checkHarnessArgs(o.harness, rest); err != nil {
 			return o, err
 		}
-		o.claudeArgs = rest
+		o.harnessArgs = rest
 	}
 	if o.parallel < 1 {
 		return o, errors.New("--parallel must be at least 1")
@@ -280,8 +275,8 @@ func Run(ctx context.Context, args []string, e Env) int {
 	defer f.lock.Close()
 	f.printf("harness: %s", f.harness.Name())
 	f.printf("base: %s", f.repos.baseBranch())
-	if len(o.claudeArgs) > 0 {
-		f.printf("passing to every %s turn: %s", f.harness.Name(), harness.JoinArgs(o.claudeArgs))
+	if len(o.harnessArgs) > 0 {
+		f.printf("passing to every %s turn: %s", f.harness.Name(), harness.JoinArgs(o.harnessArgs))
 	}
 	if o.bypass {
 		f.printf("warning: --bypass-permissions: every session runs in bypassPermissions mode, with no permission checks")
@@ -515,14 +510,9 @@ func start(e Env, o options) (*factory, error) {
 	// The Home Repository is named by the Project Key.
 	home.name = project
 	f.repos.replace(map[string]*repository{project: home}, []*repository{home})
-	claudePath, err := claude.Locate(e.lookPath)
-	if err != nil {
+	if f.harness, err = newHarness(e, o); err != nil {
 		return nil, err
 	}
-	f.harness = claude.New(claude.Options{
-		Path: claudePath, Environ: e.Environ, Stderr: e.Stderr, Clock: e.Clock,
-		Bypass: o.bypass, Args: o.claudeArgs,
-	})
 	if err := writable(home.worktrees); err != nil {
 		return nil, fmt.Errorf("can't use the worktree folder %s: %v", home.worktrees, err)
 	}
