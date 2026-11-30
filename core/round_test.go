@@ -31,7 +31,7 @@ var (
 func TestPostRoundStoresANumberedRoundAndMovesToNeedsAnswer(t *testing.T) {
 	f := newFixture(t)
 	res := f.asking(t, qDB, qName)
-	if want := "End your turn now, after running `code-central wait acme-2` in the background if you can run background commands."; res.Round != 1 || res.NextStep != want {
+	if want := "End your turn now, after running `code-central wait acme-2` in the background with the longest timeout (7200000 ms) if you can."; res.Round != 1 || res.NextStep != want {
 		t.Fatalf("got round %d, next step %q; want round 1, %q", res.Round, res.NextStep, want)
 	}
 	v := f.get(t, "2")

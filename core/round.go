@@ -12,7 +12,7 @@ import (
 
 // postRoundNextStep is post_round's next step (its row in Workflow);
 // <id> becomes the Ticket ID.
-const postRoundNextStep = "End your turn now, after running `code-central wait <id>` in the background if you can run background commands."
+const postRoundNextStep = "End your turn now, after running `code-central wait <id>` in the background with the longest timeout (7200000 ms) if you can."
 
 // PostRound is post_round(ticket, claim_id, session_id?, questions): the
 // holder posts a numbered Round in one write, moving In Progress to Needs
