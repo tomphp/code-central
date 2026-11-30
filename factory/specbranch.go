@@ -314,34 +314,36 @@ func (l *lander) landSpecs(ctx context.Context, p api.ProjectView) {
 
 // planSpecPush works out how spec's Spec Branch is pushed in r,
 // under Pull Request, for tickets, those of its waiting Tickets that
-// changed r: push is false when one of their pull requests there has
-// merged, as landing sees to it, or the Spec Branch is missing or in the
-// base already. ok is false when the Spec can't land this poll: r's base
-// is broken or not level with the remote's, or the merge can't be tried.
+// changed r: its verdict is specLeftOut when one of their pull requests
+// there has merged, as landing sees to it, or the Spec Branch is missing
+// or in the base already, and specHeldBack when the Spec can't land this
+// poll: r's base is broken or not level with the remote's, or the merge
+// can't be tried.
 // How the Spec Branch reaches the base is planSpecIntoBase's: under
 // Rebase, one about to be pushed is rebuilt onto the fetched base first,
 // and a conflict there is the plan's.
-func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.TicketView, policies api.LandingPolicies) (pl specPlan, push, ok bool) {
+func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.TicketView, policies api.LandingPolicies) specPlan {
 	if slices.ContainsFunc(tickets, func(tk api.TicketView) bool { return pullRequestMergedIn(tk, r) }) {
-		return pl, false, true
+		return specPlan{verdict: specLeftOut}
 	}
 	if l.held(r, policies) != "" || !l.stateOf(r).current {
-		return pl, false, false
+		return specPlan{verdict: specHeldBack}
 	}
-	pl = specPlan{r: r, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
+	pl := specPlan{r: r, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
 	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: pl.rebase, pullRequest: true})
 	switch {
 	case err != nil:
 		l.warnPlanFailed(spec.ID, r, err)
-		return pl, false, false
+		pl.verdict = specHeldBack
 	case o.kind == reachThere, o.cause == causeSpecBranchMissing:
-		return pl, false, true
+		pl.verdict = specLeftOut
 	case o.kind == reachCantYet:
 		l.warnSpecCantLand(spec, r, o)
-		return pl, false, false
+		pl.verdict = specHeldBack
+	default:
+		pl.reach = o
 	}
-	pl.reach = o
-	return pl, true, true
+	return pl
 }
 
 // pushSpecBranch pushes spec's Spec Branch as pl says, to its
@@ -499,7 +501,26 @@ type specPlan struct {
 	old          *mergeOn
 	reach        reach
 	push, rebase bool
+	verdict      specVerdict
 }
+
+// specVerdict is what planning a Spec in one Repository means for
+// mergeSpec, beside the plan to carry out.
+type specVerdict int
+
+const (
+	// specPlanned is a plan to carry out.
+	specPlanned specVerdict = iota
+	// specLeftOut is a Repository with nothing to do: mergeSpec goes on to
+	// the next.
+	specLeftOut
+	// specHeldBack is a Spec that can't land this poll: mergeSpec stops,
+	// and the Tickets are handled.
+	specHeldBack
+	// specNotBranch is a Spec Branch that isn't a branch: mergeSpec stops,
+	// and the Tickets land through the plain path.
+	specNotBranch
+)
 
 func (pl specPlan) inBase() bool { return pl.reach.kind == reachThere }
 
@@ -540,21 +561,21 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 			continue
 		}
 		var pl specPlan
-		var readable, ok bool
 		switch {
 		case push:
-			if pl, push, ok = l.planSpecPush(ref, r, in, policies); !ok {
-				return true
-			}
-			if !push {
-				continue
-			}
+			pl = l.planSpecPush(ref, r, in, policies)
 		case l.repos.several() && l.held(r, policies) != "":
 			return true // its Tickets say why they wait
 		default:
-			if pl, readable, ok = l.planSpec(ref, r, in, own.RebaseInForce()); !ok {
-				return readable
-			}
+			pl = l.planSpec(ref, r, in, own.RebaseInForce())
+		}
+		switch pl.verdict {
+		case specLeftOut:
+			continue
+		case specHeldBack:
+			return true
+		case specNotBranch:
+			return false
 		}
 		if pl.conflicts() {
 			conflicts = append(conflicts, pl)
@@ -587,29 +608,30 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 
 // planSpec works out how spec lands tickets in r: at the merge it made
 // into a base the Project no longer names, or as planSpecIntoBase plans,
-// with rebase, Rebase being in force there. ok is false when it can't,
-// and then handled is mergeSpec's answer: false when the Spec Branch
-// isn't a branch, true with a line saying why otherwise.
-func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketView, rebase bool) (pl specPlan, handled, ok bool) {
-	pl = specPlan{r: r, tickets: tickets, rebase: rebase}
+// with rebase, Rebase being in force there. Its verdict is specHeldBack,
+// with a line saying why, when it can, and specNotBranch when the Spec
+// Branch isn't a branch.
+func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketView, rebase bool) specPlan {
+	pl := specPlan{r: r, tickets: tickets, rebase: rebase}
 	if old, ok := l.mergedOnOldBase(r, tickets[0].ID); ok {
 		// Merged before the base changed, so finishing on its push or CI.
 		pl.old = &old
-		return pl, true, true
+		return pl
 	}
 	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: rebase})
 	switch {
 	case err != nil:
 		l.warnPlanFailed(spec.ID, r, err)
-		return pl, true, false
+		pl.verdict = specHeldBack
 	case o.cause == causeSpecBranchMissing:
-		return pl, false, false
+		pl.verdict = specNotBranch
 	case o.kind == reachCantYet:
 		l.warnSpecCantLand(spec, r, o)
-		return pl, true, false
+		pl.verdict = specHeldBack
+	default:
+		pl.reach = o
 	}
-	pl.reach = o
-	return pl, true, true
+	return pl
 }
 
 // warnSpecCantLand prints the warning line for spec's Spec Branch, which

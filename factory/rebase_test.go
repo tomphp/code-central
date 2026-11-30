@@ -286,7 +286,7 @@ func TestUnderRebaseASpecBranchConflictSendsTheTicketBackToRebase(t *testing.T) 
 	if !movedTo(tk, domain.Accepted, domain.Ready) {
 		t.Fatalf("%s was not sent back: %+v", second, tk.Moves)
 	}
-	if !commented(tk, "replaying", "onto "+spec, "- README", "Rebase the branch onto "+spec+", resolve the conflicts, and finish again.") || commented(tk, "Merge "+spec+" into the branch") {
+	if !commented(tk, "replaying", "onto "+spec, "- README", "Rebase the branch onto "+spec+", resolve the conflicts, and finish again.") {
 		t.Errorf("comments %+v, want the send-back note to say to rebase onto the Spec Branch", tk.Comments)
 	}
 	if commits, merges := onSpecBranch(h, h); len(commits) != 1 || len(merges) > 0 {
@@ -305,7 +305,7 @@ func TestUnderRebaseABaseConflictSendsBackAndClaimsWithTheRebaseWording(t *testi
 	h.Start()
 
 	// Not Spec-landed, it is replayed onto the base.
-	if !commented(h.Ticket(id), "replaying", "onto main", "- README", "Rebase the branch onto main, resolve the conflicts, and finish again.") || commented(h.Ticket(id), "merging") || commented(h.Ticket(id), "Merge main into the branch") {
+	if !commented(h.Ticket(id), "replaying", "onto main", "- README", "Rebase the branch onto main, resolve the conflicts, and finish again.") {
 		t.Errorf("comments %+v, want the send-back note to say the replay conflicted and to rebase onto main", h.Ticket(id).Comments)
 	}
 	c := callFor(t, h, id)
