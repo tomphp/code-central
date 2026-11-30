@@ -33,7 +33,10 @@ func (l *lander) moveBase(ctx context.Context, repo *repository, remote, local, 
 	if err != nil {
 		cant = err.Error()
 	} else {
-		r, _, cant = l.rebuildOnto(repo, theirs, local, heads)
+		r, _, cant, err = rebuildOnto(repo, theirs, local, heads)
+		if err != nil {
+			cant = err.Error()
+		}
 	}
 	if cant != "" {
 		if !s.diverged {
@@ -76,20 +79,21 @@ type rebuilt struct {
 // parent, keeping its message, and any other non-merge commit is replayed
 // as a cherry-pick. Nothing is moved: the commits are only made. It
 // returns why it can't, or "": a conflict, with the files it conflicts
-// in, or a merge that isn't the Factory's. The base move and a Spec
-// Branch's rebase onto the base under Rebase (rebaseSpecBranch) both
-// rebuild this way.
-func (l *lander) rebuildOnto(repo *repository, onto, from string, heads map[string]bool) (r rebuilt, conflicts []string, why string) {
+// in, a merge that isn't the Factory's, or one with more than two
+// parents; or a git failure. The base move and a Spec Branch's rebuild
+// onto the base under Rebase (planSpecBranchRebuild) both rebuild this
+// way.
+func rebuildOnto(repo *repository, onto, from string, heads map[string]bool) (r rebuilt, conflicts []string, why string, err error) {
 	g := repo.git
 	chain, err := g.FirstParents(from, onto)
 	if err != nil {
-		return rebuilt{}, nil, err.Error()
+		return rebuilt{}, nil, "", err
 	}
 	r = rebuilt{tip: onto, rewritten: map[string]string{}}
 	for _, c := range chain {
 		parents, err := g.ParentsOf(c)
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, nil, "", err
 		}
 		var tree string
 		switch len(parents) {
@@ -97,27 +101,27 @@ func (l *lander) rebuildOnto(repo *repository, onto, from string, heads map[stri
 			tree, conflicts, err = g.ReplayTree(r.tip, c)
 		case 2:
 			if !heads[parents[1]] {
-				return rebuilt{}, nil, fmt.Sprintf("%s is a merge the Factory didn't make, so it can't be rebuilt safely", short(c))
+				return rebuilt{}, nil, fmt.Sprintf("%s is a merge the Factory didn't make, so it can't be rebuilt safely", short(c)), nil
 			}
 			tree, conflicts, err = g.MergeTree(r.tip, parents[1])
 		default:
-			return rebuilt{}, nil, fmt.Sprintf("%s has %d parents, so it can't be rebuilt safely", short(c), len(parents))
+			return rebuilt{}, nil, fmt.Sprintf("%s has %d parents, so it can't be rebuilt safely", short(c), len(parents)), nil
 		}
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, nil, "", err
 		}
 		if len(conflicts) > 0 {
-			return rebuilt{}, conflicts, fmt.Sprintf("%s conflicts in %s", short(c), strings.Join(conflicts, ", "))
+			return rebuilt{}, conflicts, fmt.Sprintf("%s conflicts in %s", short(c), strings.Join(conflicts, ", ")), nil
 		}
 		made, err := g.CommitTreeLike(tree, c, append([]string{r.tip}, parents[1:]...)...)
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, nil, "", err
 		}
 		r.rewritten[c] = made
 		r.tip = made
 		r.count++
 	}
-	return r, nil, ""
+	return r, nil, "", nil
 }
 
 // mergeHeads is the commits a merge the Factory made into repo's base can
