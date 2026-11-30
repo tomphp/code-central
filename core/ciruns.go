@@ -3,7 +3,6 @@ package core
 import (
 	"context"
 	"fmt"
-	"github.com/tomoram/code-central/core/ci"
 	"maps"
 	"path"
 	"reflect"
@@ -11,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
@@ -45,6 +45,12 @@ func ciRunView(key string, r domain.CIRun) api.CIRunView {
 	return v
 }
 
+// ReportPushedCommit is the Factory's report_pushed_commit: the commit it
+// pushed in a Repository for an Accepted Ticket (or an In Review one,
+// merged by hand), recorded with when. It is recorded only while CI
+// Tracking and Push are on, so turning CI Tracking on tracks only pushes
+// from then on; with either off, nothing changes; under Pull Request,
+// which implies Push, it is recorded whether or not CI Tracking is on. It
 // is never recorded in a local-only Repository, whose Landing Policy has
 // Push off. A newer pushed commit in the Repository replaces the old one
 // as the one the Repository's CI result comes from.

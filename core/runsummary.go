@@ -3,11 +3,11 @@ package core
 import (
 	"cmp"
 	"fmt"
-	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 )
 

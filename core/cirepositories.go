@@ -2,12 +2,12 @@ package core
 
 import (
 	"context"
-	"github.com/tomoram/code-central/core/ci"
 	"slices"
 	"strings"
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/azdourl"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
@@ -119,7 +119,8 @@ func ciProviders(p domain.Project) []domain.CIProvider {
 	return out
 }
 
-// name: those with commit among pushedIn's.
+// pushedCommit picks the Tickets that pushed commit in the Repository
+// name: those with commit among ci.PushedIn's.
 func pushedCommit(key, name, commit string) store.TicketFilter {
 	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: ci.RecordName(key, name), Commit: commit}}
 }
