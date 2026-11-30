@@ -65,6 +65,18 @@ func TestAFactoryReportingToOneServiceShowsOnAnotherAfterItsTick(t *testing.T) {
 	}
 }
 
+func TestAFactorysHarnessNameShowsOnEveryService(t *testing.T) {
+	laptop, desktop := twoServices(t, store.NewMemory())
+	tick := desktop.WatchFactories(t)
+	sendBeat(laptop, t, api.ReportHeartbeatInput{Factory: "cc", Host: "box", State: api.HeartbeatOnline, IntervalSeconds: 20, HarnessName: " Copilot CLI "})
+	tick()
+	for name, f := range map[string]fixture{"laptop": laptop, "desktop": desktop} {
+		if got := f.OnlyFactory(t).HarnessName; got != "Copilot CLI" {
+			t.Errorf("on the %s the Harness Name is %q, want Copilot CLI", name, got)
+		}
+	}
+}
+
 func TestAStoppingFactoryIsOfflineOnEveryService(t *testing.T) {
 	laptop, desktop := twoServices(t, store.NewMemory())
 	tick := desktop.WatchFactories(t)

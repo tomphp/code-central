@@ -71,7 +71,7 @@ func runVersionGit(data string, args []string) int {
 	return 0
 }
 
-// startupCheck answers the Factory's check of its Claude Args, a -p run
+// startupCheck answers the Factory's check of its Harness Args, a -p run
 // with no session flag and no prompt, as real claude does with empty
 // stdin: an unknown option for one a test named with ClaudeRejects, else
 // what ClaudeSays set, else that the input must be provided. It isn't a

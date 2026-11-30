@@ -114,7 +114,7 @@ A Harness's display name, such as "Claude Code" or "Copilot CLI", which the Fact
 _Avoid_: harness label, tool name
 
 **Harness Args**:
-Extra arguments the human gives the Factory to pass to its Harness on every Turn. Each Harness refuses the flags it sets itself.
+What follows `--` on the Factory's command line: flags of its Harness, passed as given to every start and resume. The Harness refuses the ones the Factory sets itself.
 _Avoid_: Claude Args, passthrough args
 
 **Turn**:

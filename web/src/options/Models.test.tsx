@@ -30,6 +30,7 @@ const fresh = async (opts: { archived?: boolean } = {}) => {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   if (opts.archived) await s.archive("acme");
   return { w, s };
 };
