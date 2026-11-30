@@ -31,9 +31,7 @@ func TestARestartReconcilesEachSavedClaimAgainstCodeCentral(t *testing.T) {
 	h.WantState(answered, domain.NeedsAnswer)
 	h.WantState(waiting, domain.NeedsAnswer)
 	h.WantCalls(5)
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
+	r.StopKeepingClaims()
 	first := map[string]factorytest.Call{}
 	for _, c := range h.Calls() {
 		first[c.Ticket] = c
@@ -117,9 +115,7 @@ func TestALostStateFileLosesItsClaimsButNotTheFactory(t *testing.T) {
 	h.Script(held, factorytest.Wait())
 	r := h.Start()
 	h.WantCalls(1)
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
+	r.StopKeepingClaims()
 	if err := os.Remove(h.StateFile()); err != nil {
 		t.Fatal(err)
 	}

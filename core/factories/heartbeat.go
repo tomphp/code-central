@@ -23,6 +23,7 @@ import (
 
 const (
 	maxHeartbeatNote       = 200
+	maxHarnessName         = 50
 	maxHeartbeatInterval   = 86400
 	heartbeatDeadlineFloor = 90 * time.Second
 	heartbeatMissed        = 3
@@ -35,6 +36,7 @@ type heartbeat struct {
 	note       string
 	interval   int
 	chat       bool
+	harness    string
 	at         time.Time
 	// limits are the Factory's Plan Limits as kept, observed_at capped
 	// at receipt, and reported are them as the Factory sent them; both
@@ -90,7 +92,7 @@ func (h heartbeat) status(now time.Time) api.FactoryStatusName {
 // one), changes what the human sees at now: so the Project's notice goes
 // out. A steady Factory's Heartbeat changes nothing.
 func noticed(prev heartbeat, seen bool, h heartbeat, now time.Time) bool {
-	return !seen || prev.status(now) != h.status(now) || prev.note != h.note || prev.chat != h.chat ||
+	return !seen || prev.status(now) != h.status(now) || prev.note != h.note || prev.chat != h.chat || prev.harness != h.harness ||
 		prev.service != h.service || !sameLimits(prev.limits, h.limits)
 }
 
@@ -110,7 +112,7 @@ func (hs *heartbeats) view(project, self string, now time.Time) api.FactoryStatu
 			reportsTo = h.serviceHost
 		}
 		v.Factories = append(v.Factories, api.FactoryView{Name: h.name, Host: h.host, Status: s, Note: h.note, LastHeartbeat: h.at,
-			IntervalSeconds: h.interval, Chat: h.chat, ReportsTo: reportsTo})
+			IntervalSeconds: h.interval, Chat: h.chat, HarnessName: h.harness, ReportsTo: reportsTo})
 		switch {
 		case s == api.FactoryOnline, s == api.FactoryDraining && v.Status == api.FactoryOffline:
 			v.Status = s
@@ -155,10 +157,7 @@ func (c *Factories) ReportHeartbeat(_ context.Context, key string, in api.Report
 	if err != nil {
 		return before, after, now, err
 	}
-	note := strings.TrimSpace(in.Note)
-	if r := []rune(note); len(r) > maxHeartbeatNote {
-		note = strings.TrimSpace(string(r[:maxHeartbeatNote]))
-	}
+	note := trimmedTo(in.Note, maxHeartbeatNote)
 	var project domain.Project
 	if err := c.f.Store.View(func(r store.Reader) error {
 		if err := foundation.Writable(r, key); err != nil {
@@ -172,7 +171,7 @@ func (c *Factories) ReportHeartbeat(_ context.Context, key string, in api.Report
 	}
 	now = c.f.Now()
 	k := heartbeatKey{key, name, host}
-	h := heartbeat{name: name, host: host, state: in.State, note: note, interval: in.IntervalSeconds, chat: in.Chat, at: now, reported: reported,
+	h := heartbeat{name: name, host: host, state: in.State, note: note, interval: in.IntervalSeconds, chat: in.Chat, harness: trimmedTo(in.HarnessName, maxHarnessName), at: now, reported: reported,
 		service: c.f.Service().ID, serviceHost: c.f.Service().Host}
 	hs := c.heartbeats
 	hs.mu.Lock()
@@ -268,4 +267,12 @@ func (c *Factories) factoryStatusChanges() []string {
 		}
 	}
 	return out
+}
+
+func trimmedTo(s string, max int) string {
+	s = strings.TrimSpace(s)
+	if r := []rune(s); len(r) > max {
+		return strings.TrimSpace(string(r[:max]))
+	}
+	return s
 }

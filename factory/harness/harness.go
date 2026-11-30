@@ -21,11 +21,17 @@ type Harness interface {
 	Prompts
 	// Name is what the Factory's messages call the Harness.
 	Name() string
+	// DisplayName is the Harness Name: what the UI calls the Harness
+	// ("Claude Code").
+	DisplayName() string
 	// Discover asks the Harness, run in dir, what it accepts, and warns
 	// through warnf of what it can't find out. It is called before any
 	// Run: a Turn with an effort outside the levels it found isn't
 	// started.
 	Discover(dir string, warnf func(format string, args ...any)) Accepts
+	// CheckArgs refuses the Harness Args the Factory sets itself, before
+	// anything is started.
+	CheckArgs(args []string) error
 	// VerifyArgs checks, with the Harness run in dir, that it accepts
 	// the args it was given, warning through warnf when it can't tell.
 	VerifyArgs(dir string, warnf func(format string, args ...any)) error
@@ -41,6 +47,9 @@ type Harness interface {
 	// ResumeCommand is the command that brings session back by hand,
 	// adding the folders in addDirs as its Turns reach them.
 	ResumeCommand(session string, addDirs []string) string
+	// LoginCommand is how a human logs the Harness in, as the clause
+	// after "log in with": "`claude /login`".
+	LoginCommand() string
 	// Denials is how the Harness turns the calls a Turn had denied into
 	// the rules that allow them on resume; nil for a Harness with no
 	// denial list, whose Turns end in no denial Round.

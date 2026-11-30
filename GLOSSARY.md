@@ -93,6 +93,10 @@ _Avoid_: Model config, AI settings
 The model and effort a Factory session's turn runs with, worked out at every start and resume from, highest first: the Ticket's `model` or `effort` Tag, the Project's Models row for its kind of work, the Project default row, the Factory's `--model` or `--effort` flag, and the Harness's own default. Model and effort are each worked out on their own. A model or effort the Harness rejects fails the Claim with a Failure Report naming where it was set.
 _Avoid_: Model selection, model config
 
+**Model Alias**:
+A short, tool-neutral model name, `opus`, `sonnet` or `haiku`, that a Models row, a `model` Tag or Chat can hold. Each Harness turns it into its own tool's model ID; any other value passes through unchanged.
+_Avoid_: model shortcut, model nickname
+
 **Reported Models**:
 The effort levels, model aliases and model IDs reported as accepted by the Project's Factory's Harness, along with the Factory's own flags. Code Central keeps them across restarts and offers them in the model and effort pickers.
 _Avoid_: Available models, model catalogue
@@ -102,8 +106,16 @@ A program outside Code Central that claims Tickets and runs agents on them to de
 _Avoid_: Controller, runner, orchestrator
 
 **Harness**:
-The coding-agent CLI a Factory runs its Turns with, such as Claude Code, Codex CLI, Copilot CLI, Gemini CLI or OpenCode. Each Factory runs one Harness, chosen when it starts.
+The coding-agent CLI a Factory runs its Turns with: Claude Code (the default) or Copilot CLI. Each Factory runs one Harness, chosen when it starts. Other CLIs, such as Codex CLI, Gemini CLI or OpenCode, could become Harnesses.
 _Avoid_: agent (the model at work inside a session), tool (an MCP or agent tool), provider, backend, runner
+
+**Harness Name**:
+A Harness's display name, such as "Claude Code" or "Copilot CLI", which the Factory reports on its Heartbeat and the UI shows. It sits next to the Harness's short name (`claude`, `copilot`), which the `--harness` flag and the state file use.
+_Avoid_: harness label, tool name
+
+**Harness Args**:
+What follows `--` on the Factory's command line: flags of its Harness, passed as given to every start and resume. The Harness refuses the ones the Factory sets itself.
+_Avoid_: Claude Args, passthrough args
 
 **Turn**:
 One run of the Factory's Harness, for a Claim or to answer a Chat Message. It ends done, failed, in an Outage, on a login failure, on a rejected model or effort, or stopped (by the Factory shutting down, or by a human's Stop on its Ticket).
@@ -381,7 +393,7 @@ The popup fixed at the bottom centre of the UI that shows the selected Project's
 _Avoid_: usage popup, meter popup, session popup
 
 **Chat**:
-Talking to Claude about a Project from the UI, outside any Ticket, through a floating icon and a pop-up.
+Talking to the Factory's Harness about a Project from the UI, outside any Ticket, through a floating icon and a pop-up.
 _Avoid_: chatbot, assistant, console
 
 **Conflict Claim**:
@@ -393,7 +405,7 @@ One Chat session, from its first Chat Message until the human starts a new one. 
 _Avoid_: thread, chat session
 
 **Chat Message**:
-One message in a Conversation, from the human or from Claude.
+One message in a Conversation, from the human or from the agent.
 _Avoid_: prompt, reply (as nouns for the record), Session Event
 
 **Chat support**:

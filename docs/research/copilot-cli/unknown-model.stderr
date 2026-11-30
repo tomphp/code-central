@@ -1,0 +1,1 @@
+Warning: Skipped repository hooks (repository settings) and workspace MCP servers (.mcp.json) because the folder "/tmp/scratch/repo" is not trusted. To load them without approving all tools, add the folder to "trustedFolders" in /Users/me/.copilot/config.json. COPILOT_ALLOW_ALL=true also trusts it, but approves all tools.

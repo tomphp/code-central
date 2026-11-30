@@ -75,7 +75,7 @@ describe("end-to-end: the documented Chat exchange", () => {
     expect(chat).toMatchObject({ availability: "available", running: false, session_id: "s-1" });
     expect(chat.messages).toMatchObject([
       { from: "human", text: "What does Acme do?" },
-      { from: "claude", outcome: "done", items: [{ text: "Acme sells anvils." }, { text: "Next day delivery." }] },
+      { from: "agent", outcome: "done", items: [{ text: "Acme sells anvils." }, { text: "Next day delivery." }] },
     ]);
   });
 });

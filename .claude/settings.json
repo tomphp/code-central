@@ -20,7 +20,7 @@
             "type": "command"
           }
         ],
-        "matcher": "mcp__code-central__claim|mcp__code-central__set_session"
+        "matcher": "mcp__code-central__claim|mcp__code-central__set_session|code-central-claim|code-central-set_session"
       },
       {
         "hooks": [

@@ -12,7 +12,7 @@ import (
 	"github.com/tomoram/code-central/factory/harness"
 )
 
-// Turn is a Turn of id, whose Script the fake claude runs, in the rig's
+// Turn is a Turn of id, whose Script the fake Harness runs, in the rig's
 // repo, its lines recorded in lines.
 func (h *Rig) Turn(id string, lines *Lines) harness.Turn {
 	return harness.Turn{

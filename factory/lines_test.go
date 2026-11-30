@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/tomoram/code-central/domain"
-	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -108,9 +107,7 @@ func TestTheResumedLineForACutOffClaimSaysSoAfterARestart(t *testing.T) {
 	h.Script(id, factorytest.Wait())
 	r := h.Start()
 	h.WantCalls(1)
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
+	r.StopKeepingClaims()
 
 	h.Script(id, factorytest.Finish("Done."), factorytest.Result("success"))
 	r = h.Start()

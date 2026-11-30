@@ -1,0 +1,11 @@
+{
+  "hook_event_name": "PreToolUse",
+  "session_id": "aaf9a21e-3401-46c8-be0d-fe3be2f9b0af",
+  "timestamp": "2026-11-30T20:57:12.444Z",
+  "cwd": "/tmp/scratch/repo",
+  "tool_use_id": "toolu_01TCTvQysKd1zad89dHRME2d",
+  "tool_name": "code-central-claim",
+  "tool_input": {
+    "ticket": "scratch-2"
+  }
+}

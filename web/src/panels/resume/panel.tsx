@@ -21,7 +21,7 @@ function ResumeRelease({ project, ticket: t, now }: PanelProps) {
             ? `Active, but no move for ${duration(now, movedAt(t))}.`
             : `Quiet for ${duration(now, quietSince(t))}.`}
       </p>
-      <ResumeCommand {...sessionOf(t)} />
+      <ResumeCommand project={project} {...sessionOf(t)} />
       {answered && round && <Answers round={round} />}
       <Release project={project} ticket={t} />
     </section>

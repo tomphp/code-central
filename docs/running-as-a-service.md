@@ -91,7 +91,7 @@ The old binary refuses the upgraded store (`unknown format`), so you can't run i
 
 ### When to run `init` again
 
-Files written by an older `init` keep working: the `.mcp.json` URL, the port, the MCP server name and the hook commands (`code-central hook session-id`, `code-central ping`) never change within v1 (the hook's matcher does: running `init` again drops `post_round` from it, and until then the hook does nothing for `post_round`), and the generated `docs/agents/` files name operations only, which v1 changes additively. Nothing detects stale files, so run `code-central init` again in a repository when:
+Files written by an older `init` keep working: the `.mcp.json` URL, the port, the MCP server name and the hook commands (`code-central hook session-id`, `code-central ping`) never change within v1 (the hook's matcher does: running `init` again drops `post_round` from it, and until then the hook does nothing for `post_round`; it also adds Copilot CLI's names for `claim` and `set_session`, and until then the hook doesn't run under Copilot), and the generated `docs/agents/` files name operations only, which v1 changes additively. Nothing detects stale files, so run `code-central init` again in a repository when:
 
 - the release notes mention new or changed teaching files, hooks or `docs/agents/` content, or
 - you want the generated files' header comment to record the current version.
@@ -140,7 +140,7 @@ The port is 7733, and every repository's `.mcp.json` says `${CODE_CENTRAL_URL:-h
    port: 7744
    ```
 
-2. Point agents and the CLI at it, for example in your shell profile: `export CODE_CENTRAL_URL=http://localhost:7744`. Claude Code expands `${CODE_CENTRAL_URL}` in `.mcp.json`.
+2. Point agents and the CLI at it, for example in your shell profile: `export CODE_CENTRAL_URL=http://localhost:7744`. Claude Code expands `${CODE_CENTRAL_URL}` in `.mcp.json`; Copilot CLI doesn't, so the Factory gives it the URL another way ([Working with Copilot CLI](working-with-copilot-cli.md#copilot-mcp)).
 3. `code-central service restart`.
 
 Unknown keys or a bad value in `settings.yaml` stop the service and name the file.

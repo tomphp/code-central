@@ -346,6 +346,12 @@ export class Scenario extends HttpDriver {
     await this.agent(`${this.projectPath(key)}/report_repositories`, { repositories });
   }
 
+  // harness has a Factory come online for the Project, reporting the
+  // Harness Name it runs.
+  async harness(key: string, harness_name = "Claude Code") {
+    await this.reportHeartbeat(key, { factory: "code-central-factory", host: "laptop", state: "online", interval_seconds: 30, harness_name });
+  }
+
   // repository has the human add the Repository name to the Project, which
   // then has several: reads name each Ticket's Changed Repositories.
   async repository(key: string, name: string, cloneUrl = `git@github.com:acme/${name}.git`) {
