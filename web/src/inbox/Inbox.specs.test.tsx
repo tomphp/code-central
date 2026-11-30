@@ -227,6 +227,19 @@ describe("the Spec row", () => {
     for (const name of ["Export a Spec as Markdown", "Wayfinding", "Beta plan"]) expect(within(specRow(name)).queryByLabelText("Needs you")).toBeNull();
   });
 
+  it("dots a Requirement with its Stage strip's reason, though a Build Ticket older in claim order also needs the human", async () => {
+    const { w, s } = await startWorld("acme");
+    const spec = await s.spec("acme", { title: "Search" });
+    const build = await s.ticket("acme", { title: "Search box", spec });
+    await s.fail("acme", build);
+    const stage = await s.ticket("acme", { title: "Write the Spec", spec, labels: ["stage:spec"] });
+    await s.askRound("acme", stage);
+    await renderApp(w, "/?view=inbox&list=requirements");
+    const row = specRow("Search");
+    expect(within(row).getByLabelText("Needs you")).toHaveClass("reason-needs_answer");
+    expect(within(row).getByRole("list", { name: "Stages" }).querySelector(".progress-needs")).toHaveClass("reason-needs_answer");
+  });
+
   it("expands a Requirement in the Requirements view to all its Tickets, Stages first, with State chips, without navigating", async () => {
     await renderApp(await bySpecWorld(), "/?view=inbox&list=requirements");
     await userEvent.click(within(list()).getByRole("button", { name: "Export a Spec as Markdown" }));

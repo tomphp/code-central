@@ -28,9 +28,17 @@ func specKind(s domain.Spec, req *api.RequirementView) api.SpecKind {
 	return api.SpecKindSpec
 }
 
-// specNeed is the reason of the first of tickets, in claim order, that
-// waits on the human, read from e as Needs Me reads it; "" when none does.
-func specNeed(e *evaluation, tickets []domain.Ticket) api.NeedsMeReason {
+// specNeed is the reason of the first of tickets that waits on the human,
+// read from e as Needs Me reads it; "" when none does. A Requirement's is
+// its first need's, so its Stage Tickets come first, as req orders them;
+// any other Spec's Tickets are read in claim order.
+func specNeed(e *evaluation, req *api.RequirementView, tickets []domain.Ticket) api.NeedsMeReason {
+	if req != nil {
+		if len(req.Needs) == 0 {
+			return ""
+		}
+		return req.Needs[0].Reason
+	}
 	for _, t := range tickets {
 		if r, _ := e.reason(t); r != "" {
 			return r
@@ -76,7 +84,7 @@ func (c *Core) GetSpec(_ context.Context, key string, in api.GetSpecInput) (api.
 		}
 		e := c.evaluate(r, p)
 		v.Requirement = requirementView(e, s, tickets)
-		v.Kind, v.Need, v.Claimed = specKind(s, v.Requirement), specNeed(e, tickets), specClaimed(tickets)
+		v.Kind, v.Need, v.Claimed = specKind(s, v.Requirement), specNeed(e, v.Requirement, tickets), specClaimed(tickets)
 		v.Editable, v.Retroable = specEditable(p, s, v.Finished), specRetroable(p, s, v.Finished)
 		v.Ticketable = whyNotNewTicket(p, s, tickets) == ""
 		v.LandPerSpec = landPerSpecView(r, key, s, tickets)
@@ -185,7 +193,7 @@ func (c *Core) FindSpecs(_ context.Context, key string, in api.FindSpecsInput) (
 			rows = append(rows, api.SpecRow{
 				ID: domain.DisplayID(key, s.Number), Title: s.Title, Labels: orEmpty(s.Labels), Tags: orEmptyMap(s.Tags),
 				StateSummary: summary, Finished: done, Updated: s.Updated, Link: linkView(s.Link),
-				Kind: specKind(s, req), Need: specNeed(e, tickets), Claimed: specClaimed(tickets),
+				Kind: specKind(s, req), Need: specNeed(e, req, tickets), Claimed: specClaimed(tickets),
 				Requirement: req, Map: mapView(e, s, tickets),
 			})
 		}

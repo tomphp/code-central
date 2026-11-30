@@ -49,11 +49,15 @@ const spec = (title: string, set: Partial<ProjectSpec> = {}): ProjectSpec => ({
 
 // header renders a story from the world's Tickets, as wide as a Board, with
 // Needs Me's reasons for them.
-const header = (draw: (d: StoryTickets, all: ProjectTicket[]) => ReactNode, reasons: (d: StoryTickets) => Record<string, "needs_answer"> = () => ({})): Story => ({
+const header = (
+  draw: (d: StoryTickets, all: ProjectTicket[]) => ReactNode,
+  reasons: (d: StoryTickets) => Record<string, "needs_answer"> = () => ({}),
+  specs: ProjectSpec[] = [],
+): Story => ({
   render: (_, { loaded }) => {
     const d = loaded.world as StoryTickets;
     return (
-      <Needing tickets={d.all} reasons={reasons(d)}>
+      <Needing tickets={d.all} reasons={reasons(d)} specs={specs}>
         <div style={{ width: 900 }}>{draw(d, d.all)}</div>
       </Needing>
     );
@@ -67,9 +71,11 @@ export const Folded = header((_, all) => (
   <LaneHeader id="acme-1" spec={spec("Sign-in")} all={all} shown={3} link={storyLink("acme-1")} collapsed onToggle={() => {}} />
 ));
 // One of its Tickets needs the human: the dot, a left border, and the need as the headline.
+const needing = spec("Sign-in", { need: "needs_answer" });
 export const NeedsYou = header(
-  (_, all) => <LaneHeader id="acme-1" spec={spec("Sign-in", { need: "needs_answer" })} all={all} shown={3} link={storyLink("acme-1")} collapsed={false} onToggle={() => {}} />,
+  (_, all) => <LaneHeader id="acme-1" spec={needing} all={all} shown={3} link={storyLink("acme-1")} collapsed={false} onToggle={() => {}} />,
   ({ stage }) => ({ [stage.id]: "needs_answer" }),
+  [needing],
 );
 // A long title gives way to the headline and the count.
 export const LongTitle = header((_, all) => (
