@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/factory/factorytest"
 )
@@ -177,6 +178,38 @@ func TestAHumansStopEndsACopilotTurnAndKeepsTheClaim(t *testing.T) {
 	}
 	wantHeld(t, h, id)
 	r.WantOutput(id + ": stopped by the human: stopping its turn (Claim kept)")
+}
+
+func TestASecondCopilotChatMessageResumesTheSessionAndWritesTheChatInstructionsAgain(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	h.Start("--harness", "copilot")
+	h.SendChat("First")
+	first := h.WaitForReply()
+	if want := "cd " + chatWorktree(h) + ` && copilot --resume=` + first.SessionID + ` --additional-mcp-config "$(code-central copilot-mcp)"`; first.ResumeCommand != want {
+		t.Errorf("Resume Command %q, want %q", first.ResumeCommand, want)
+	}
+
+	h.SendChat("Second")
+	cv := h.WaitForReply()
+
+	calls := chatCalls(h)
+	if len(calls) != 2 {
+		t.Fatalf("Chat calls %+v, want two", calls)
+	}
+	c := calls[1]
+	if !c.Has("--resume="+first.SessionID) || c.Has("--session-id") {
+		t.Errorf("args %q; want session %s resumed", c.Args, first.SessionID)
+	}
+	if c.Dir != chatWorktree(h) || c.Prompt != "Second" {
+		t.Errorf("ran %q in %s, want Second in the Chat worktree", c.Prompt, c.Dir)
+	}
+	if !strings.Contains(c.SystemPrompt, "a Chat from the Code Central UI") {
+		t.Errorf("resume's instructions %q, want the Chat instructions", c.SystemPrompt)
+	}
+	if cv.SessionID != first.SessionID || reply(cv).Outcome != api.ChatDone {
+		t.Errorf("Conversation %+v, want the same session and a done reply", cv)
+	}
 }
 
 func TestSIGTERMStopsACopilotTurnAndKeepsTheClaim(t *testing.T) {
