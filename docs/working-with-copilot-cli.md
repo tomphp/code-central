@@ -68,6 +68,11 @@ Every fact in the [research](research/copilot-cli.md) is **Confirmed** or **Refu
 | No list of models | The catalogue is only in `--log-level all` (13) | Fixed [Model Aliases](#model-aliases) |
 | A disabled model looks unknown | Policy-disabled and mistyped models give the same `session.error` (6) | Reports the rejection; it can't say which |
 | HTTP 5xx unconfirmed | Only an unreachable API was produced (6) | Treats an outage by its exit code and standard error |
+| Session ID only in the stream | **Confirmed**: `result.sessionId` is the `--session-id` UUID (1) | Reads the session from `result` |
+| A denial is a completed call | **Confirmed**: `tool.execution_complete` with `error.code: "denied"`, and Copilot exits 0 (2) | Matches it to its start for the tool and the `--allow-tool` rule |
+| Review is a `task` or `skill` call | **Confirmed**: `task` with `agent_type: "code-review"`, or `skill` (4) | Counts either as the review |
+| SIGINT honoured | **Confirmed**: `abort`, `result.exitCode` 130, exit 130 (7) | The Factory's first stop step is SIGINT |
+| Resume keeps the session | **Confirmed**: `--resume=<id>` under `-p`; a reused `--session-id` also resumes (14) | Resumes with `--resume=<id>` |
 | Slash commands not expanded | The model gets the raw text (3) | The prompt is `/skill <ticket>` and the model calls `skill` |
 
 ## Model Aliases
@@ -115,7 +120,7 @@ It is harmless. The Factory's Turns run the repository's hooks with the switch a
 
 ## Claude Code only
 
-- **Retros' session logs.** A Retro reads the logs Claude Code keeps of its sessions. Copilot's sessions have none it reads, so a Retro covers Claude Code's sessions only.
+- **Retros' session logs.** A Retro reads the logs Claude Code keeps of its sessions, from where Claude Code keeps them. It doesn't read Copilot's, so it covers Claude Code's sessions only.
 - **The [Context Report](context-report.md).** It reads Claude Code's session logs on your machine, whichever Harness the Factory runs.
 
 For the same Requirement taken through every Stage by hand, see [Working with Claude Code](working-with-claude-code.md); [Running the Factory](running-the-factory.md) covers the Factory's flags.

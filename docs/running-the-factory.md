@@ -44,11 +44,11 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
    | --- | --- |
    | `--parallel <n>` | The most `claude` turns running at once. The default is 3. |
    | `--model <model>` | The model for every session it starts or resumes, such as `--model opus`, unless the Ticket sets one. The default is the Harness's own (Claude Code's, or Copilot's under `--harness copilot`: see its [Model Aliases](working-with-copilot-cli.md#model-aliases)). See [Model and effort](#model-and-effort). |
-   | `--effort <level>` | The effort for every session it starts or resumes, such as `--effort high`, unless the Ticket sets one. The default is Claude Code's own. It must be a level `claude --help` lists; see [What `claude` accepts](#what-claude-accepts). |
+   | `--effort <level>` | The effort for every session it starts or resumes, such as `--effort high`, unless the Ticket sets one. The default is the Harness's own. Under `claude` it must be a level `claude --help` lists ([Copilot CLI](working-with-copilot-cli.md#model-aliases) takes `low` to `max`); see [What `claude` accepts](#what-claude-accepts). |
    | `--harness <name>` | The **Harness**, the coding-agent CLI that runs the turns. The default is `claude`, Claude Code; `--harness copilot` runs GitHub Copilot CLI ([Working with Copilot CLI](working-with-copilot-cli.md)). Any other value stops the Factory at the start, naming `claude, copilot`. The Factory prints `harness: claude` as it starts. A Project can run several Factories, each on one Harness. |
    | `--bypass-permissions` | Runs every session in `bypassPermissions` mode, with no permission checks. It prints a warning line at the start. |
    | `--no-chat` | Turns off Chat support. The Factory reports `chat: true` in every Heartbeat by default, saying it can run Conversations for the Project's Chat; with `--no-chat` it reports `chat: false`. |
-   | `-- <Harness Args>` | Everything after `--` is `claude` flags the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Harness Args](#harness-args). |
+   | `-- <Harness Args>` | Everything after `--` is The Harness's flags (`claude`'s, or `copilot`'s under `--harness copilot`) the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Harness Args](#harness-args). |
 
    Without `--bypass-permissions`, every session runs in auto mode with no permission prompts. Anything auto mode won't allow is denied and the turn carries on without it. If a turn ends on denied calls, the Factory posts a Round asking you about each one, and answering it lets the session try again. Allow rules for the repository go in its committed `.claude/settings.json`.
 
