@@ -141,20 +141,29 @@ func TestTheTicketIntoSpecBranchRoutePlansHowWorkReachesTheSpecBranch(t *testing
 	}
 }
 
-func TestAGitFailureReplacingTheSpecBranchIsAnErrorNamingItsStep(t *testing.T) {
+func TestAGitFailurePlanningIntoTheSpecBranchIsAnErrorNamingItsStep(t *testing.T) {
 	t.Parallel()
-	r := newTestRepo(t, git.NewFake(t), filepath.Join(scratchDir(t), "repo"))
-	forkedSpecBranch(r)
-	head := r.commitOn("acme-1", "Rebased onto the base")
-	tip := r.commitOn(specBranchName, "Merged meanwhile")
-	broken := failingGit{Repo: r, err: errors.New("git broke")}
-	w := workOn(head)
-	w.rebase, w.specMerge = true, true
+	for route, step := range map[specRoute]string{
+		byMerge:     "merge",
+		byRebase:    "replay",
+		bySpecMerge: "replay spec/acme-9 onto its rebased result",
+	} {
+		t.Run(route.String(), func(t *testing.T) {
+			t.Parallel()
+			r := newTestRepo(t, git.NewFake(t), filepath.Join(scratchDir(t), "repo"))
+			forkedSpecBranch(r)
+			head := r.commitOn("acme-1", "Work")
+			tip := r.commitOn(specBranchName, "Merged meanwhile")
+			broken := failingGit{Repo: r, err: errors.New("git broke")}
+			w := workOn(head)
+			w.rebase, w.specMerge = route != byMerge, route == bySpecMerge
 
-	got, err := planTicketIntoSpecBranch(&repository{git: broken}, specBranchName, tip, w)
-	var pe *planError
-	if !errors.As(err, &pe) || pe.step != "replay spec/acme-9 onto its rebased result" || !errors.Is(err, broken.err) {
-		t.Fatalf("planned %+v with error %v, want a failure to replay the Spec Branch onto its rebased result", got, err)
+			got, err := planTicketIntoSpecBranch(&repository{git: broken}, specBranchName, tip, w)
+			var pe *planError
+			if !errors.As(err, &pe) || pe.step != step || !errors.Is(err, broken.err) {
+				t.Fatalf("planned %+v with error %v, want a failure to %s", got, err, step)
+			}
+		})
 	}
 }
 

@@ -114,11 +114,11 @@ func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, pol
 	var conflicts []landConflict
 	reported := tk.SpecMerge != nil && tk.SpecMerge.Counts
 	for _, w := range ws {
-		m, landed, planned := l.planSpecBranchMerge(ctx, tk, w, policies, reported)
+		m, planned := l.planSpecBranchMerge(ctx, tk, w, policies, reported)
 		if !planned {
 			return false
 		}
-		if landed {
+		if m.reach.landed {
 			continue
 		}
 		switch o := m.reach; o.kind {
@@ -159,31 +159,31 @@ func (l *lander) mergeIntoSpecBranch(ctx context.Context, tk api.TicketView, pol
 // Branch is there first (specBranchTip), unless it has landed there.
 // planned is false when it can't be worked out this poll, with a comment
 // or a line saying why.
-func (l *lander) planSpecBranchMerge(ctx context.Context, tk api.TicketView, w changedWork, policies api.LandingPolicies, reported bool) (m specBranchMerge, landed, planned bool) {
+func (l *lander) planSpecBranchMerge(ctx context.Context, tk api.TicketView, w changedWork, policies api.LandingPolicies, reported bool) (m specBranchMerge, planned bool) {
 	r := w.r
 	head, replayed, what, err := l.replayedWorkIn(r, tk)
 	if err != nil {
 		l.cantLandIn(ctx, tk, r, what+" isn't in this repository.")
-		return m, false, false
+		return m, false
 	}
 	work := specBranchWork{
 		ticketWork: ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: r.policy(policies).RebaseInForce()},
 		ticket:     tk.ID, replayed: replayed, reported: reported, specMerge: tk.IsSpecMergeTicket(),
 	}
 	if work.hasLanded(r) {
-		return m, true, true
+		return specBranchMerge{r: r, reach: reachedAlready(head, true)}, true
 	}
 	tip, err := l.repos.specBranchTip(r, tk.Spec.Branch)
 	if err != nil {
 		l.cantLandIn(ctx, tk, r, err.Error()+".")
-		return m, false, false
+		return m, false
 	}
 	m = specBranchMerge{r: r, tip: tip, replayed: replayed}
 	if m.reach, err = planTicketIntoSpecBranch(r, tk.Spec.Branch, tip, work); err != nil {
 		l.warnPlanFailed(tk, r, err)
-		return m, false, false
+		return m, false
 	}
-	return m, false, true
+	return m, true
 }
 
 // moveSpecBranch makes m's merge, replay or replacement and moves the

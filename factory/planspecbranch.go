@@ -34,7 +34,7 @@ func planTicketIntoSpecBranch(r *repository, branch, tip string, w specBranchWor
 	}
 	switch {
 	case w.rebase && w.specMerge:
-		return planReplacement(r, branch, tip, w)
+		return planSpecBranchReplacedBy(r, branch, tip, w)
 	case w.rebase:
 		return planSpecBranchReplay(r, tip, w)
 	}
@@ -48,6 +48,8 @@ func planTicketIntoSpecBranch(r *repository, branch, tip string, w specBranchWor
 	return readyByMerge(tip, w.head, tree, nil), nil
 }
 
+// planSpecBranchReplay is w replayed onto the Spec Branch's tip, which
+// fast-forwards to it.
 func planSpecBranchReplay(r *repository, tip string, w specBranchWork) (reach, error) {
 	rp, files, why, err := planReplay(r, w.ticket, w.branch, w.head, tip)
 	switch {
@@ -61,7 +63,9 @@ func planSpecBranchReplay(r *repository, tip string, w specBranchWork) (reach, e
 	return readyByFastForward(tip, rp.tip, rp), nil
 }
 
-func planReplacement(r *repository, branch, tip string, w specBranchWork) (reach, error) {
+// planSpecBranchReplacedBy is the Spec Branch branch, at tip, replaced by
+// a Spec merge Ticket's work, w.
+func planSpecBranchReplacedBy(r *repository, branch, tip string, w specBranchWork) (reach, error) {
 	rp, files, why, err := planSpecBranchReplacement(r, w.ticket, branch, w.head, tip)
 	switch {
 	case err != nil:
