@@ -47,6 +47,9 @@ type Harness interface {
 	// ResumeCommand is the command that brings session back by hand,
 	// adding the folders in addDirs as its Turns reach them.
 	ResumeCommand(session string, addDirs []string) string
+	// LoginCommand is how a human logs the Harness in, as the clause
+	// after "log in with": "`claude /login`".
+	LoginCommand() string
 	// Denials is how the Harness turns the calls a Turn had denied into
 	// the rules that allow them on resume; nil for a Harness with no
 	// denial list, whose Turns end in no denial Round.

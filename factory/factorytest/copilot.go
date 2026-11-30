@@ -105,3 +105,43 @@ func copilotEvent(kind string, data any) Step {
 	b, _ := json.Marshal(map[string]any{"type": kind, "data": data, "id": "e-" + kind, "timestamp": "2026-01-01T00:00:00.000Z"})
 	return Step{Stdout: string(b)}
 }
+
+// CopilotSessionError prints a session.error event, as copilot does for
+// a failure it can't recover from, such as an unknown model.
+func CopilotSessionError(errorType, message string) Step {
+	return copilotEvent("session.error", map[string]string{"errorType": errorType, "message": message})
+}
+
+// CopilotStderr prints a line copilot writes to standard error, such as
+// its "Error: …" lines.
+func CopilotStderr(line string) Step { return Step{Stderr: line} }
+
+// CopilotTokens are one agent's tokens on one model as
+// --usage-output-file counts them: Input is the uncached input, which the
+// file's inputTokens adds the cache tokens to.
+type CopilotTokens struct {
+	Input, CacheRead, CacheWrite, Output int
+}
+
+// CopilotUsageFile writes the file --usage-output-file names, holding
+// these tokens by agent ("main", "code-review", ...) and model.
+func CopilotUsageFile(agents map[string]map[string]CopilotTokens) Step {
+	metrics := map[string]any{}
+	for agent, models := range agents {
+		perModel := map[string]any{}
+		for model, t := range models {
+			perModel[model] = map[string]any{"usage": map[string]int{
+				"inputTokens": t.Input + t.CacheRead + t.CacheWrite, "outputTokens": t.Output,
+				"cacheReadTokens": t.CacheRead, "cacheWriteTokens": t.CacheWrite, "reasoningTokens": 0,
+			}}
+		}
+		metrics[agent] = map[string]any{"modelMetrics": perModel}
+	}
+	return CopilotUsageJSON(map[string]any{"agentMetrics": metrics})
+}
+
+// CopilotUsageJSON writes v as the file --usage-output-file names.
+func CopilotUsageJSON(v any) Step {
+	b, _ := json.Marshal(v)
+	return Step{UsageFile: string(b)}
+}

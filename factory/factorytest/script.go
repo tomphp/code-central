@@ -32,6 +32,11 @@ type Step struct {
 	Need string `json:"need,omitempty"`
 	// Stdout prints one line, such as a stream-json message.
 	Stdout string `json:"stdout,omitempty"`
+	// Stderr prints one line to standard error.
+	Stderr string `json:"stderr,omitempty"`
+	// UsageFile writes this content to the file the call's
+	// --usage-output-file names.
+	UsageFile string `json:"usage_file,omitempty"`
 	// Exit exits with this code, skipping the rest.
 	Exit *int `json:"exit,omitempty"`
 	// Wait blocks until the test calls Continue for the run's Ticket. It

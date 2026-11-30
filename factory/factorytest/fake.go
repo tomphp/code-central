@@ -233,6 +233,16 @@ func runScript(data string, c Call, p fakeProgram) int {
 			}
 		case s.Stdout != "":
 			fmt.Println(fill(s.Stdout))
+		case s.Stderr != "":
+			fmt.Fprintln(os.Stderr, fill(s.Stderr))
+		case s.UsageFile != "":
+			path, ok := c.Flag("--usage-output-file")
+			if !ok {
+				return fail("usage file: no --usage-output-file in", strings.Join(c.Args, " "))
+			}
+			if err := os.WriteFile(path, []byte(s.UsageFile), 0o644); err != nil {
+				return fail(err)
+			}
 		case s.Write != nil:
 			if err := os.WriteFile(filepath.Join(dir, s.Write.Name), []byte(fill(s.Write.Content)), 0o644); err != nil {
 				return fail(err)

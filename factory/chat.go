@@ -196,14 +196,15 @@ func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, session string
 	if rules, denials := denialsOf(f.runner.harness, out); len(denials) > 0 {
 		p.add(denialsItem(rules, denials, f.e.Clock.Now()))
 	}
-	return chatOutcome(f.harness.Name(), t, out)
+	return chatOutcome(f.harness, t, out)
 }
 
 // chatOutcome is how a Chat turn ended: done, stopped, or failed with the
 // Factory's error text, naming the cause when it was a rejected model or
 // effort, an Outage or an expired login. Chat never retries, pauses or
 // stops the Factory for any of them.
-func chatOutcome(name string, t api.ChatTurn, out harness.Outcome) (api.ChatOutcome, string) {
+func chatOutcome(h harness.Harness, t api.ChatTurn, out harness.Outcome) (api.ChatOutcome, string) {
+	name := h.Name()
 	const pick = "Pick another in New conversation, or set the Chat row's in Project Options → Models."
 	switch out.Kind {
 	case harness.Stopped:
@@ -221,7 +222,7 @@ func chatOutcome(name string, t api.ChatTurn, out harness.Outcome) (api.ChatOutc
 	case harness.Outage:
 		return api.ChatFailed, fmt.Sprintf("%s hit an Outage (`%s`): a usage or rate limit, overload, or a server or network error cut off the reply. Send the message again later.", name, out.ErrorClass)
 	case harness.LoginFailed:
-		return api.ChatFailed, name + "'s login has expired or is missing (authentication_failed): log in with `claude /login` on the Factory's host, then send the message again."
+		return api.ChatFailed, fmt.Sprintf("%s's login has expired or is missing (authentication_failed): log in with %s on the Factory's host, then send the message again.", name, h.LoginCommand())
 	}
 	if out.StartErr != nil {
 		return api.ChatFailed, fmt.Sprintf("The Factory couldn't start %s: %v", name, out.StartErr)
