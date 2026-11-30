@@ -801,8 +801,9 @@ export interface SpecRow {
   // Need is the reason of the first of its Tickets that waits on the
   // human, as Needs Me reads it; left out when none does. A
   // Requirement's is its first need's, Stage Tickets first; any other
-  // Spec's Tickets are read in claim order. Claimed says any of its Tickets holds a live Claim. A plain
-  // Spec's headline says them. Computed at read time.
+  // Spec's Tickets are read in claim order. Claimed says any of its
+  // Tickets holds a live Claim. A plain Spec's headline says them.
+  // Computed at read time.
   need?: NeedsMeReason;
   claimed: boolean;
   // Requirement is set only when the Spec is a Requirement.

@@ -71,10 +71,11 @@ export const Folded = header((_, all) => (
   <LaneHeader id="acme-1" spec={spec("Sign-in")} all={all} shown={3} link={storyLink("acme-1")} collapsed onToggle={() => {}} />
 ));
 // One of its Tickets needs the human: the dot, a left border, and the need as the headline.
+const needing = spec("Sign-in", { need: "needs_answer" });
 export const NeedsYou = header(
-  (_, all) => <LaneHeader id="acme-1" spec={spec("Sign-in", { need: "needs_answer" })} all={all} shown={3} link={storyLink("acme-1")} collapsed={false} onToggle={() => {}} />,
+  (_, all) => <LaneHeader id="acme-1" spec={needing} all={all} shown={3} link={storyLink("acme-1")} collapsed={false} onToggle={() => {}} />,
   ({ stage }) => ({ [stage.id]: "needs_answer" }),
-  [spec("Sign-in", { need: "needs_answer" })],
+  [needing],
 );
 // A long title gives way to the headline and the count.
 export const LongTitle = header((_, all) => (
