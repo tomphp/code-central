@@ -204,6 +204,9 @@ export interface Api {
   // kind (human-only), all off to begin with; a kind left out keeps its
   // value.
   setAutoAccept(project: string, kinds: Partial<AutoAccept>): Promise<ProjectView>;
+  // setParallelTurns sets the most Claim Turns each of the Project's Factories
+  // runs at once (human-only), 1 to 20; it refuses a value outside that.
+  setParallelTurns(project: string, n: number): Promise<ProjectView>;
   // setFocusKinds replaces the Project's list of Needs Me reasons that are
   // off whole, keeping them in group order with duplicates collapsed. It
   // refuses anything that isn't a Needs Me reason.
