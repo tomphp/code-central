@@ -135,8 +135,10 @@ func startWorldSetUp(t *testing.T, requirement string, withRemote bool, setUp fu
 		}
 	}
 
-	// The Factory runs as its own process in the repository.
-	factory := exec.Command(factoryBin, append([]string{"--poll", "5s", "--parallel", "1"}, factoryArgs...)...)
+	// The Factory runs as its own process in the repository, one Turn at
+	// a time.
+	svc.human(t, "/api/p/acme/set_parallel_turns", `{"parallel_turns":1}`)
+	factory := exec.Command(factoryBin, append([]string{"--poll", "5s"}, factoryArgs...)...)
 	factory.Dir, factory.Env = repo, env
 	startInOwnGroup(factory)
 	factoryOut := &codecentraltest.SyncBuffer{}

@@ -27,7 +27,8 @@ func TestARestartReconcilesEachSavedClaimAgainstCodeCentral(t *testing.T) {
 	for _, id := range []string{answered, waiting} {
 		h.Script(id, factorytest.PostRound("Which colour?"), factorytest.Result("success"))
 	}
-	r := h.Start("--parallel", "5")
+	h.SetParallelTurns(5)
+	r := h.Start()
 	h.WantState(answered, domain.NeedsAnswer)
 	h.WantState(waiting, domain.NeedsAnswer)
 	h.WantCalls(5)
@@ -58,8 +59,9 @@ func TestARestartReconcilesEachSavedClaimAgainstCodeCentral(t *testing.T) {
 	h.Script(cutOff, factorytest.Finish("Done."), factorytest.Result("success"))
 	hold := h.HoldSession(first[cutOff].Session)
 
-	// --parallel 1: the Answered resume takes the one slot first.
-	r = h.Start("--parallel", "1")
+	// Parallel Turns 1: the Answered resume takes the one slot first.
+	h.SetParallelTurns(1)
+	r = h.Start()
 	h.WantState(answered, domain.InReview)
 	if got := stateTickets(t, h); !slices.Contains(got, cutOff) || !slices.Contains(got, waiting) || slices.Contains(got, finished) || slices.Contains(got, cancelled) {
 		t.Errorf("state file holds %q; want %s and %s kept, %s and %s dropped", got, cutOff, waiting, finished, cancelled)

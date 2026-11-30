@@ -445,7 +445,8 @@ func TestAChatTurnRunsWhileEveryClaimSlotIsFull(t *testing.T) {
 	h := factorytest.New(t, factorytest.FakeGit())
 	id := h.ReadyTicket("Long job")
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
-	run := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	run := h.Start()
 	h.WantCalls(1)
 
 	h.SendChat("Hi")

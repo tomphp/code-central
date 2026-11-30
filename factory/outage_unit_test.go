@@ -9,11 +9,12 @@ import (
 	"github.com/tomoram/code-central/clock"
 )
 
-// pausedWorld is a factory with --parallel 2 on a fake clock, and the
+// pausedWorld is a factory with Parallel Turns 2 on a fake clock, and the
 // clock.
 func pausedWorld() (*factory, *clock.Fake) {
 	clk := clock.NewFake(time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
-	f := newFactory(Env{Stdout: io.Discard, Clock: clk, Backoff: time.Minute}, options{parallel: 2})
+	f := newFactory(Env{Stdout: io.Discard, Clock: clk, Backoff: time.Minute}, options{})
+	f.parallelTurns = 2
 	return f, clk
 }
 

@@ -1066,6 +1066,13 @@ func (h *Rig) SetLandingMethod(in api.SetLandingMethodInput) {
 	must(h.t, err)
 }
 
+// SetParallelTurns sets the Project's Parallel Turns as the human.
+func (h *Rig) SetParallelTurns(n int) {
+	h.t.Helper()
+	_, err := h.Human().SetParallelTurns(context.Background(), h.Project, api.SetParallelTurnsInput{ParallelTurns: n})
+	must(h.t, err)
+}
+
 // Remote is a bare repository added as a named remote of the rig's
 // repo.
 type Remote struct {
