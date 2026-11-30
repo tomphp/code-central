@@ -19,7 +19,7 @@ type harnessBuilder struct {
 }
 
 // harnessBuilders are the Harnesses --harness accepts, by name.
-var harnessBuilders =map[string]harnessBuilder{
+var harnessBuilders = map[string]harnessBuilder{
 	"claude": {
 		locate: claude.Locate,
 		build: func(program string, e Env, o options) harness.Harness {
