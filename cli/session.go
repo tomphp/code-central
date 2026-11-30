@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,7 +75,8 @@ func runSetSession(ctx context.Context, e Env, args []string) error {
 // pingLimit is how long ping may take before it gives up.
 const pingLimit = 300 * time.Millisecond
 
-// hookInput is the part of a Claude Code hook's stdin JSON we read.
+// hookInput is the part of a hook's stdin JSON we read, which Copilot CLI
+// sends under Claude Code's field names.
 type hookInput struct {
 	SessionID string         `json:"session_id"`
 	Cwd       string         `json:"cwd"`
@@ -124,7 +126,8 @@ func ping(ctx context.Context, e Env, args []string) {
 	client.New(serviceURL(e)).Ping(ctx, id)
 }
 
-// runHook is `code-central hook <name>`, run by Claude Code hooks. A hook
+// runHook is `code-central hook <name>`, run by Claude Code's and Copilot
+// CLI's hooks, both answered in Claude Code's shape. A hook
 // never blocks the tool call: every failure exits 0 with no output.
 func runHook(_ context.Context, e Env, args []string) error {
 	if len(args) != 1 || args[0] != "session-id" {
@@ -171,10 +174,25 @@ func runHook(_ context.Context, e Env, args []string) error {
 	return nil
 }
 
-// completesInput reports whether the hook completes the MCP tool's input:
-// claim and set_session.
+// completedToolNames are the MCP tools whose input the hook completes, claim
+// and set_session, as Claude Code (mcp__<server>__<tool>) and Copilot CLI
+// (<server>-<tool>) name them.
+func completedToolNames() []string {
+	var names []string
+	for _, prefix := range []string{"mcp__" + serverName + "__", serverName + "-"} {
+		for _, tool := range []string{"claim", "set_session"} {
+			names = append(names, prefix+tool)
+		}
+	}
+	return names
+}
+
 func completesInput(tool string) bool {
-	return strings.HasSuffix(tool, "__claim") || strings.HasSuffix(tool, "__set_session")
+	return slices.Contains(completedToolNames(), tool)
+}
+
+func sessionHookMatcher() string {
+	return strings.Join(completedToolNames(), "|")
 }
 
 // The hooks init writes into .claude/settings.json. The commands are
@@ -187,7 +205,7 @@ const (
 )
 
 var ourHooks = []struct{ event, matcher, command string }{
-	{"PreToolUse", "mcp__" + serverName + "__claim|mcp__" + serverName + "__set_session", sessionHookCmd},
+	{"PreToolUse", sessionHookMatcher(), sessionHookCmd},
 	{"PostToolUse", "*", pingHookCmd},
 }
 
