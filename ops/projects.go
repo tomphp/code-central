@@ -94,6 +94,13 @@ var SetCheckCommand = &Definition[api.SetCheckCommandInput, api.Written[api.Proj
 	Doc:  "Set the Project's Check Command, the command an agent runs in a Repository to check its code.",
 }
 
+// SetParallelTurns is set_parallel_turns (Spec code-central-1319).
+var SetParallelTurns = &Definition[api.SetParallelTurnsInput, api.Written[api.ProjectView]]{
+	Name: "set_parallel_turns", Audience: HumanOnly, Write: true,
+	HTTP: "POST /api/p/{key}/set_parallel_turns",
+	Doc:  "Set how many Claim Turns each of the Project's Factories runs at once.",
+}
+
 // SetModelAssignment is set_model_assignment.
 var SetModelAssignment = &Definition[api.SetModelAssignmentInput, api.Written[api.ProjectView]]{
 	Name: "set_model_assignment", Audience: HumanOnly, Write: true,

@@ -418,6 +418,10 @@ func TestChangingAProjectSettingTheFactoryReadsWakesIt(t *testing.T) {
 			_, err := f.core.SetAutoAccept(human, "acme", api.SetAutoAcceptInput{Kinds: map[domain.AutoAcceptKind]bool{domain.AutoAcceptImplementation: true}})
 			return err
 		},
+		"Parallel Turns": func(f fixture) error {
+			_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
+			return err
+		},
 		"Archived": func(f fixture) error {
 			_, err := f.core.ArchiveProject(human, "acme")
 			return err

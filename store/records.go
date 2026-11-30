@@ -64,6 +64,8 @@ type projectFile struct {
 	AutoAccept []string `yaml:"auto_accept,omitempty"`
 	// CheckCommand is left out while the Project has none.
 	CheckCommand string `yaml:"check_command,omitempty"`
+	// ParallelTurns is left out until the human sets it.
+	ParallelTurns int `yaml:"parallel_turns,omitempty"`
 	// Repositories is left out while the Home Repository is the only one.
 	Repositories []repositoryFile `yaml:"repositories,omitempty"`
 }
@@ -886,7 +888,7 @@ func projectFileOf(r domain.Project) projectFile {
 	return projectFile{Key: r.Key, DisplayName: r.DisplayName, Created: formatTime(r.Created), Mode: string(r.Mode), Archived: formatOptionalTime(r.Archived), Landing: encodeLanding(r.Landing), CI: encodeCI(r.CI),
 		GitHubIssues: encodeGitHubIssues(r.GitHubIssues), AzureBoards: encodeAzureBoards(r.AzureBoards), Models: encodeModels(r.Models),
 		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
-		CheckCommand: r.CheckCommand, Repositories: encodeRepositories(r.Repositories)}
+		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Repositories: encodeRepositories(r.Repositories)}
 }
 
 func optionsFileOf(r domain.Options) optionsFile {
@@ -1538,6 +1540,7 @@ func projectOf(pf projectFile) (domain.Project, *LoadError) {
 	p.SmallChangesSpec = pf.SmallChangesSpec
 	p.RetrosSpec = pf.RetrosSpec
 	p.CheckCommand = pf.CheckCommand
+	p.ParallelTurns = pf.ParallelTurns
 	for i, k := range pf.AutoAccept {
 		kind := domain.AutoAcceptKind(k)
 		if !kind.Valid() {
