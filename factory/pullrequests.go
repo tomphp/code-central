@@ -131,7 +131,7 @@ func (l *lander) planPushRebases(ctx context.Context, tk api.TicketView, policie
 		if err != nil || r.git.IsAncestor(baseTip, head) {
 			continue
 		}
-		rp, files, why, err := l.planBaseReplay(r, v.Branch, head, baseTip)
+		rp, files, why, err := planBaseReplay(r, v.Branch, head, baseTip)
 		switch {
 		case err != nil:
 			l.printf("warning: %s: can't replay%s: %v", tk.ID, r.where(), err)

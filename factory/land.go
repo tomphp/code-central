@@ -2,6 +2,7 @@ package factory
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sort"
@@ -471,19 +472,12 @@ func (l *lander) workToLand(tk api.TicketView, policies api.LandingPolicies) ([]
 
 // mergePlan is how the Factory lands a Ticket's work in one Repository,
 // worked out before it lands any: at old, a merge it made into a base the
-// Project no longer names; at head, when the base holds it already; or by
-// merging head into the base at baseTip, making tree, unless that
-// conflicts. Under Rebase, head is the Ticket's work replayed onto
-// baseTip, made by replay, which moves its branch there before the merge,
-// or before it lands at baseTip itself when every commit was dropped as
-// already there; replaying says the conflicts are the replay's.
+// Project no longer names, or as reach, the Ticket into Base route's
+// plan, says.
 type mergePlan struct {
-	r                   *repository
-	old                 *mergeOn
-	baseTip, head, tree string
-	replay              *replay
-	inBase, replaying   bool
-	conflicts           []string
+	r     *repository
+	old   *mergeOn
+	reach reach
 }
 
 // planMerges works out how an Accepted Ticket's work is merged into the
@@ -497,111 +491,90 @@ func (l *lander) planMerges(ctx context.Context, tk api.TicketView, policies api
 	plans = map[*repository]mergePlan{}
 	for _, w := range ws {
 		rebase := w.r.policy(policies).RebaseInForce()
-		pl, landed, planned := l.planMerge(ctx, tk, w, rebase)
-		switch {
-		case !planned:
+		pl, planned := l.planMerge(ctx, tk, w, rebase)
+		if !planned {
 			return nil, nil, false
-		case landed:
-		case len(pl.conflicts) > 0:
-			conflicts = append(conflicts, landConflict{r: pl.r, head: pl.head, into: l.repos.baseOf(pl.r), tip: pl.baseTip, files: pl.conflicts, rebase: rebase, replaying: pl.replaying})
-		default:
+		}
+		if pl.old != nil {
+			plans[w.r] = pl
+			continue
+		}
+		switch o := pl.reach; o.kind {
+		case reachCantYet:
+			l.cantLandIn(ctx, tk, w.r, o.reason)
+			return nil, nil, false
+		case reachConflicts:
+			conflicts = append(conflicts, landConflict{r: w.r, head: o.head, into: l.repos.baseOf(w.r), tip: o.tip, files: o.files, rebase: rebase, replaying: o.what == attemptReplaying})
+		case reachThere:
+			if !o.landed {
+				plans[w.r] = pl
+			}
+		case reachReady:
 			plans[w.r] = pl
 		}
 	}
 	return plans, conflicts, true
 }
 
-// planMerge works out how tk lands in w's Repository, or that it has
-// landed there already: its landed commit holds its work. With rebase,
-// Rebase in force there, work that doesn't descend from the base's tip is
-// replayed onto it first (planBaseReplay), and a Ticket whose work can't
-// be replayed doesn't land rather than being merged. ok is false when it
-// can't be worked out this poll, with a comment or a line saying why.
-func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork, rebase bool) (pl mergePlan, landed, ok bool) {
+// planMerge is how tk lands in w's Repository: as planTicketIntoBase
+// plans it, unless it hasn't landed there and was merged into an old base
+// (mergedOnOldBase). ok is false when it can't be worked out this poll,
+// with a comment or a line saying why.
+func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork, rebase bool) (pl mergePlan, ok bool) {
 	r := w.r
 	pl.r = r
-	if w.landed != "" {
-		if head, _, err := l.workIn(r, tk); err == nil && r.git.IsAncestor(head, w.landed) {
-			return pl, true, true
-		}
+	head, what, missing := l.workIn(r, tk)
+	var err error
+	if missing == nil {
+		pl.reach, err = planTicketIntoBase(r, l.repos.baseOf(r), ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: rebase})
 	}
-	if old, ok := l.mergedOnOldBase(r, tk.ID); ok {
+	if old, ok := l.mergedOnOldBase(r, tk.ID); ok && !pl.reach.landed {
 		// Merged before the base changed and not landed yet, so waiting on
 		// its push or CI: it finishes on the base it was merged into.
 		pl.old = &old
-		return pl, false, true
+		return pl, true
 	}
-	base := l.repos.baseOf(r)
-	baseTip, err := r.git.Commit("refs/heads/" + base)
-	if err != nil {
-		l.cantLandIn(ctx, tk, r, fmt.Sprintf("the base, %s, isn't a branch, so the Factory can't move it.", base))
-		return pl, false, false
-	}
-	head, what, err := l.workIn(r, tk)
-	if err != nil {
+	var failed *planError
+	switch {
+	case missing != nil:
 		l.cantLandIn(ctx, tk, r, what+" isn't in this repository.")
-		return pl, false, false
+		return pl, false
+	case errors.As(err, &failed):
+		l.printf("warning: %s: can't %s%s: %v", tk.ID, failed.step, r.where(), failed.err)
+		return pl, false
 	}
-	pl.baseTip, pl.head = baseTip, head
-	if l.repos.inBaseOf(r, head) {
-		pl.inBase = true
-		return pl, false, true
-	}
-	if rebase && !r.git.IsAncestor(baseTip, head) {
-		rp, files, why, err := l.planBaseReplay(r, branchIn(tk, r), head, baseTip)
-		switch {
-		case err != nil:
-			l.printf("warning: %s: can't replay%s: %v", tk.ID, r.where(), err)
-			return pl, false, false
-		case why != "":
-			l.cantLandIn(ctx, tk, r, why)
-			return pl, false, false
-		case len(files) > 0:
-			pl.conflicts, pl.replaying = files, true
-			return pl, false, true
-		}
-		pl.replay, pl.head = rp, rp.tip
-		if pl.head == baseTip {
-			// Every commit was dropped as already in the base: its branch
-			// moves to the base's tip, and it lands there with no merge.
-			pl.inBase = true
-			return pl, false, true
-		}
-	}
-	if pl.tree, pl.conflicts, err = r.git.MergeTree(baseTip, pl.head); err != nil {
-		l.printf("warning: %s: can't merge%s: %v", tk.ID, r.where(), err)
-		return pl, false, false
-	}
-	return pl, false, true
+	return pl, true
 }
 
 // mergeAndLand lands tk in pl's Repository as pl says, making the merge
 // and advancing the base first when it needs one. Work replayed onto the
 // base's tip under Rebase moves its branch there first, and is what is
-// merged. It reports whether landing can go on to the next Repository: it
-// can't when a step failed and is to be tried again next poll.
+// merged, or, when every commit was dropped as already in the base, lands
+// at its tip with no merge. It reports whether landing can go on to the
+// next Repository: it can't when a step failed and is to be tried again
+// next poll.
 func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.ProjectView, pl mergePlan) bool {
-	r, base := pl.r, l.repos.baseOf(pl.r)
+	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
 	if pl.old != nil {
 		return l.landPushed(ctx, tk, p, r, pl.old.base, pl.old.commit)
 	}
-	if pl.replay != nil {
-		if err := pl.replay.apply(r, tk.ID, pl.baseTip); err != nil {
+	if o.replay != nil {
+		if err := o.replay.apply(r, tk.ID, o.tip); err != nil {
 			l.cantLandIn(ctx, tk, r, err.Error()+".")
 			return false
 		}
-		l.printf("%s: replayed onto %s at %s%s", tk.ID, base, short(pl.head), r.where())
+		l.printf("%s: replayed onto %s at %s%s", tk.ID, base, short(o.head), r.where())
 	}
-	if pl.inBase {
-		return l.landPushed(ctx, tk, p, r, base, pl.head)
+	if o.kind == reachThere || o.join == joinFastForward {
+		return l.landPushed(ctx, tk, p, r, base, o.head)
 	}
 	msg := fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title)
-	merge, err := r.git.CommitTree(pl.tree, msg, pl.baseTip, pl.head)
+	merge, err := r.git.CommitTree(o.tree, msg, o.tip, o.head)
 	if err != nil {
 		l.printf("warning: %s: can't make the merge commit%s: %v", tk.ID, r.where(), err)
 		return false
 	}
-	if why := l.advanceBase(r, pl.baseTip, merge); why != "" {
+	if why := l.advanceBase(r, o.tip, merge); why != "" {
 		l.cantLandIn(ctx, tk, r, why)
 		return false
 	}
