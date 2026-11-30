@@ -1,7 +1,7 @@
 // The selected Ticket, shared by every view: TicketPane reads what the
 // pane needs beyond the Ticket, and TicketDetail draws it from props.
 import { useState } from "react";
-import type { EditView, ReportedModels, SpecKind, State, TicketView } from "../api/types";
+import type { EditView, ReportedModels, State, TicketView } from "../api/types";
 import { ago, CLAUDE_CODE_DEFAULT } from "../format";
 import { Markdown } from "../Markdown";
 import { EditForm } from "../edit/EditForm";
@@ -30,7 +30,7 @@ import { StateChip } from "../controls/StateChip";
 import { useApi, useSpec } from "../live";
 import { REASON_LABEL } from "../format";
 import { AutoAcceptSwitch } from "./AutoAcceptSwitch";
-import { AUTO_ACCEPT_LABEL, canAutoAccept, moveText, wouldAutoAccept } from "./autoAccept";
+import { AUTO_ACCEPT_LABEL, moveText } from "./autoAccept";
 
 export interface TicketDetailProps {
   project: string;
@@ -41,11 +41,9 @@ export interface TicketDetailProps {
   // back, when given, is the link back from the read-error banner to where
   // the Ticket was chosen from.
   back?(): void;
-  // specLabels are the Labels of the Ticket's Spec once read, which the
-  // Auto-accept switch waits for.
+  // specLabels are the Labels of the Ticket's Spec once read, for the
+  // Auto-accept switch's note that the Spec's Label covers the Ticket.
   specLabels?: string[];
-  // specKind is the Spec's kind, read with its Labels.
-  specKind?: SpecKind;
   now: Date;
   // reported is the Project's Reported Models, once read: what the Model
   // and effort pickers offer, and the Factory's flags.
@@ -65,13 +63,13 @@ export interface TicketDetailProps {
   onMoved?(): void;
 }
 
-export type TicketPaneProps = Omit<TicketDetailProps, "specLabels" | "specKind">;
+export type TicketPaneProps = Omit<TicketDetailProps, "specLabels">;
 
 // TicketPane is the Ticket pane's view: it reads the Ticket's Spec on the
 // live version, for its Labels, and draws TicketDetail.
 export function TicketPane(props: TicketPaneProps) {
   const spec = useSpec(props.project, props.ticket?.spec.id || undefined).data;
-  return <TicketDetail {...props} specLabels={spec?.labels} specKind={spec?.kind} />;
+  return <TicketDetail {...props} specLabels={spec?.labels} />;
 }
 
 // TicketDetail is the Ticket pane, drawn from its props: its header, the
@@ -165,7 +163,7 @@ type TicketBodyProps = Omit<TicketDetailProps, "ticket" | "error" | "back"> & {
 // (in the action panel instead while CI failed), Claim activity with
 // each Claim's Live section, move, and a collapsed history of moves,
 // comments and edits merged by time.
-function TicketBody({ project, ticket: t, specLabels, specKind, now, reported, openSpec, openTicket, archived, editing, onMoved }: TicketBodyProps) {
+function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, openTicket, archived, editing, onMoved }: TicketBodyProps) {
   const claims = [...(t.claims ?? [])].sort((a, b) => b.number - a.number);
   return (
     <article aria-label="Ticket details" className="ticket-body">
@@ -208,7 +206,7 @@ function TicketBody({ project, ticket: t, specLabels, specKind, now, reported, o
       {openTicket && <RetroList retros={t.retros} select={openTicket} />}
       {/* The controls share a grid, so each lines up after its label. */}
       <section aria-label="Ticket controls" className="ticket-controls">
-        <TicketAutoAccept project={project} ticket={t} specLabels={specLabels} specKind={specKind} openSpec={openSpec} archived={archived} />
+        <TicketAutoAccept project={project} ticket={t} specLabels={specLabels} openSpec={openSpec} archived={archived} />
         <ModelChoice project={project} ticket={t} reported={reported} />
         <MoveControl key={`${t.id} ${t.state}`} project={project} ticket={t} onMoved={onMoved} />
       </section>
@@ -261,21 +259,20 @@ function TicketBody({ project, ticket: t, specLabels, specKind, now, reported, o
   );
 }
 
-// TicketAutoAccept is the Ticket's Auto-accept switch, offered unless the
-// Ticket can't be auto-accepted or is Accepted, Done or Cancelled. It
-// reflects only the Ticket's own Label; when its Spec carries the Label, a
-// note says so. It waits for the Spec's Labels.
-function TicketAutoAccept({ project, ticket: t, specLabels, specKind, openSpec, archived }: Pick<TicketBodyProps, "project" | "ticket" | "specLabels" | "specKind" | "openSpec" | "archived">) {
-  if (!specLabels || !specKind || !canAutoAccept(t, specKind) || t.state === "Accepted" || t.state === "Done" || t.state === "Cancelled") return null;
+// TicketAutoAccept is the Ticket's Auto-accept switch, where Go's view
+// offers it. It reflects only the Ticket's own Label; when its Spec carries
+// the Label, a note says so.
+function TicketAutoAccept({ project, ticket: t, specLabels, openSpec, archived }: Pick<TicketBodyProps, "project" | "ticket" | "specLabels" | "openSpec" | "archived">) {
+  if (!t.auto_accept_offered) return null;
   return (
     <AutoAcceptSwitch
       project={project}
       target={t.id}
       on={t.labels.includes(AUTO_ACCEPT_LABEL)}
-      accepts={t.state === "In Review" && wouldAutoAccept(t, specKind) ? 1 : 0}
+      accepts={t.auto_accept_sweep ?? 0}
       archived={archived}
       viaSpec={
-        specLabels.includes(AUTO_ACCEPT_LABEL) && (
+        specLabels?.includes(AUTO_ACCEPT_LABEL) && (
           <>
             Auto-accepted via its Spec's Label: <SpecRef ticket={t} openSpec={openSpec} />
           </>

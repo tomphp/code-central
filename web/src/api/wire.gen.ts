@@ -455,6 +455,8 @@ export const TICKET_FIELDS = [
   "model_choice",
   "retros",
   "auto_accept_kind",
+  "auto_accept_offered",
+  "auto_accept_sweep",
   "move_targets",
   "stage",
 ] as const;
@@ -692,6 +694,16 @@ export interface TicketView {
   // tickets, implementation or merge); left out when it has none. Only
   // the UI's read carries it.
   auto_accept_kind?: AutoAcceptKind;
+  // AutoAcceptOffered says the UI offers the Ticket's Auto-accept switch:
+  // it has an Auto-accept kind and is not Accepted, Done or Cancelled.
+  // Only the UI's read carries it.
+  auto_accept_offered?: boolean;
+  // AutoAcceptSweep is how many Tickets, 0 or 1, turning on the
+  // Ticket's own auto-accept Label would accept now: 1 when it is In
+  // Review, has an Auto-accept kind and is not a spec Stage still
+  // waiting for its Spec recommendation, the rule the sweep accepts by.
+  // Only the UI's read carries it.
+  auto_accept_sweep?: number;
   // MoveTargets are the States move accepts for the Ticket, in State
   // order. Only the UI's read carries it.
   move_targets?: State[];
@@ -779,6 +791,12 @@ export interface SpecDetail {
   // whyNotNewTicket decides it, the rule new_ticket refuses by. Every
   // read sets it.
   ticketable: boolean;
+  // AutoAcceptSweep is how many of the Spec's Tickets turning on its
+  // auto-accept Label would accept now: each In Review, with an
+  // Auto-accept kind and not a spec Stage still waiting for its Spec
+  // recommendation, the rule the sweep accepts by. Every read sets it;
+  // left out when none would be.
+  auto_accept_sweep?: number;
   // Repositories are the Spec's Changed Repositories, the union of its
   // Tickets', by Name in landing order; left out while the Project has
   // the Home Repository alone.

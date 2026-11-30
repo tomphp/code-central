@@ -326,6 +326,16 @@ type TicketView struct {
 	// tickets, implementation or merge); left out when it has none. Only
 	// the UI's read carries it.
 	AutoAcceptKind domain.AutoAcceptKind `json:"auto_accept_kind,omitempty"`
+	// AutoAcceptOffered says the UI offers the Ticket's Auto-accept switch:
+	// it has an Auto-accept kind and is not Accepted, Done or Cancelled.
+	// Only the UI's read carries it.
+	AutoAcceptOffered bool `json:"auto_accept_offered,omitempty"`
+	// AutoAcceptSweep is how many Tickets, 0 or 1, turning on the
+	// Ticket's own auto-accept Label would accept now: 1 when it is In
+	// Review, has an Auto-accept kind and is not a spec Stage still
+	// waiting for its Spec recommendation, the rule the sweep accepts by.
+	// Only the UI's read carries it.
+	AutoAcceptSweep int `json:"auto_accept_sweep,omitempty"`
 	// MoveTargets are the States move accepts for the Ticket, in State
 	// order. Only the UI's read carries it.
 	MoveTargets []domain.State `json:"move_targets,omitempty"`
