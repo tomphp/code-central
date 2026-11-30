@@ -57,7 +57,7 @@ func (f *factory) startTurn(ctx context.Context, c claim, in turnInput) {
 			// The slot is held while the report is filed, so no poll acts
 			// on the Claim meanwhile.
 			if out.Kind == harness.EffortRejected {
-				f.reportRejectedEffort(ctx, c, in.Dir, in.Choice, out.Efforts)
+				f.reportRejectedEffort(ctx, c, in.Dir, in.Choice, out)
 			}
 			f.freeSlot(c)
 			f.forgetEnded(c)

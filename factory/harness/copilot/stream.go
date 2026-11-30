@@ -25,6 +25,8 @@ type event struct {
 			Name      string          `json:"name"`
 			Arguments json.RawMessage `json:"arguments"`
 		} `json:"toolRequests"`
+		// Message is a session.error's.
+		Message string `json:"message"`
 		// ToolCallID, Success, Result and Error are a
 		// tool.execution_complete's.
 		ToolCallID string `json:"toolCallId"`
@@ -58,7 +60,10 @@ func readStream(stdout io.Reader, t harness.Turn, now func() time.Time) end {
 			}
 			t.OnEvent(se)
 		}
-		if ev.Type == "result" {
+		switch ev.Type {
+		case "session.error":
+			e.sessionError = ev.Data.Message
+		case "result":
 			e.result = &result{exitCode: ev.ExitCode}
 		}
 	}

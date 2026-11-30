@@ -4,7 +4,10 @@ package copilot
 
 import (
 	"context"
+	"errors"
 	"io"
+	"io/fs"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -83,11 +86,19 @@ func (h *Harness) Run(ctx context.Context, t harness.Turn) harness.Outcome {
 		t.Linef("can't write copilot's instructions: %v", err)
 		return harness.Outcome{Kind: harness.Failed, StartErr: err}
 	}
+	usagePath := filepath.Join(dir, usageFileName)
+	if err := os.Remove(usagePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		t.Linef("can't clear copilot's usage file: %v", err)
+	}
 	t.BeforeStart()
-	cmd := exec.Command(h.o.Path, h.args(t)...)
+	cmd := exec.Command(h.o.Path, h.args(t, usagePath)...)
 	cmd.Dir = t.Dir
 	cmd.Env = h.environ(dir)
-	cmd.Stderr = h.o.Stderr
+	stderr := &headWriter{limit: maxStderr}
+	cmd.Stderr = stderr
+	if h.o.Stderr != nil {
+		cmd.Stderr = io.MultiWriter(h.o.Stderr, stderr)
+	}
 	var ended end
 	exit, err := t.Exec(ctx, cmd, func(stdout io.Reader) {
 		ended = readStream(stdout, t, h.o.Clock.Now)
@@ -97,13 +108,16 @@ func (h *Harness) Run(ctx context.Context, t harness.Turn) harness.Outcome {
 		return harness.Outcome{Kind: harness.Failed, StartErr: err}
 	}
 	ended.exit = exit
+	ended.stderr = stderr.String()
+	postUsage(usagePath, t, h.o.Clock.Now())
 	return ended.outcome(ctx.Err() != nil)
 }
 
 // args are copilot's args for t: the prompt in JSON, the session to
 // start or resume, the Turn's model, effort, folders and allowed tools,
-// the Code Central MCP server, then the Harness Args.
-func (h *Harness) args(t harness.Turn) []string {
+// the Code Central MCP server, the file for its token usage, then the
+// Harness Args.
+func (h *Harness) args(t harness.Turn, usagePath string) []string {
 	args := []string{"-p", t.Prompt, "--output-format", "json"}
 	if t.Resume {
 		args = append(args, "--resume="+t.Session)
@@ -125,7 +139,7 @@ func (h *Harness) args(t harness.Turn) []string {
 	if h.o.Bypass {
 		args = append(args, "--allow-all")
 	}
-	args = append(args, "--additional-mcp-config", h.o.MCPConfig)
+	args = append(args, "--additional-mcp-config", h.o.MCPConfig, "--usage-output-file", usagePath)
 	return append(args, h.o.Args...)
 }
 

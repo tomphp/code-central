@@ -17,6 +17,12 @@ func (*Harness) SkillPrompt(skill, args string) string {
 // (docs/research/copilot-cli.md, fact 8).
 func (*Harness) ToolLoadingNote() string { return "" }
 
+// LoginCommand is copilot's /login command, which its own login error
+// names.
+func (*Harness) LoginCommand() string {
+	return "`/login` in `copilot`, or set `COPILOT_GITHUB_TOKEN` to a fine-grained token"
+}
+
 // ResumeCommand is copilot --resume=session, with the --add-dir flags
 // that give a Turn its other Repositories' worktrees.
 func (*Harness) ResumeCommand(session string, addDirs []string) string {

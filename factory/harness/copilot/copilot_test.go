@@ -30,6 +30,7 @@ type turnTest struct {
 
 	mu     sync.Mutex
 	events []api.SessionEvent
+	usage  []api.UsageResponse
 }
 
 // options are the Factory's flags a test's Harness is built with.
@@ -56,6 +57,12 @@ func (tt *turnTest) turn(id string) harness.Turn {
 		tt.mu.Lock()
 		defer tt.mu.Unlock()
 		tt.events = append(tt.events, e)
+	}
+	t.UsageKind = "implementation"
+	t.OnUsage = func(r api.UsageResponse) {
+		tt.mu.Lock()
+		defer tt.mu.Unlock()
+		tt.usage = append(tt.usage, r)
 	}
 	return t
 }
@@ -165,7 +172,7 @@ func TestATurnPassesThePromptSessionChoiceFoldersToolsAndMCPConfigThenTheHarness
 			want = append(want, "--model", "gpt-5", "--reasoning-effort", "high", "--add-dir", "../spec",
 				"--allow-tool", "code-central", "--allow-tool", "shell(git:*)", "--allow-tool", "write")
 			want = append(want, tc.allow...)
-			want = append(want, "--additional-mcp-config", mcpConfig, "--no-color")
+			want = append(want, "--additional-mcp-config", mcpConfig, "--usage-output-file", filepath.Join(tt.root, turn.Session, "usage.json"), "--no-color")
 			if got := tt.call(t).Args; !slices.Equal(got, want) {
 				t.Errorf("copilot got the args\n%q\nwant\n%q", got, want)
 			}
@@ -306,6 +313,7 @@ func TestCheckArgsRefusesTheFlagsTheFactorySetsItself(t *testing.T) {
 		"--reasoning-effort":      "--reasoning-effort can't be a Harness Arg: use the Factory's --effort",
 		"--resume=abc":            "--resume=abc can't be a Harness Arg: the Factory sets --resume itself",
 		"--additional-mcp-config": "--additional-mcp-config can't be a Harness Arg: the Factory sets --additional-mcp-config itself",
+		"--usage-output-file":     "--usage-output-file can't be a Harness Arg: the Factory sets --usage-output-file itself",
 		"-p":                      "-p can't be a Harness Arg: the Factory sets -p itself",
 		"--":                      "a -- among the Harness Args: copilot would take what follows as its prompt",
 	} {

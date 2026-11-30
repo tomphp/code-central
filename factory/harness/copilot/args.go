@@ -21,6 +21,7 @@ var reservedFlags = harness.ReservedFlags{
 	"--continue":              "",
 	"--additional-mcp-config": "",
 	"--add-dir":               "",
+	"--usage-output-file":     "",
 }
 
 // CheckArgs refuses a Harness Arg the Factory sets itself, and a bare --.

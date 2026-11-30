@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/factory/harness"
 )
 
 // turnChoice is the Model Choice a turn is started with, after the
@@ -72,17 +73,29 @@ func (s choiceFrom) describe(name, accepted string) (where, fix string) {
 		fmt.Sprintf("Set the Ticket's `%s` Tag, or a Models row in Project Options, to one that %s, then send the Ticket back.", name, accepted)
 }
 
-// reportRejectedEffort files a Failure Report for c, whose turn the Turn
-// runner didn't start because tm's effort isn't one of the levels the
-// Harness accepts, naming it and where it was set: claude ignores an
-// effort it doesn't accept and runs at its default.
-func (f *factory) reportRejectedEffort(ctx context.Context, c claim, dir string, tm turnChoice, levels []string) {
-	list := strings.Join(levels, ", ")
+// reportRejectedEffort files a Failure Report for c, whose turn ended
+// effort rejected, naming tm's effort and where it was set. Either the
+// Turn runner didn't start the turn because the effort isn't one of the
+// levels the Harness accepts (claude ignores one it doesn't accept and
+// runs at its default), or the Harness ran it and quoted its refusal in
+// out.LastText.
+func (f *factory) reportRejectedEffort(ctx context.Context, c claim, dir string, tm turnChoice, out harness.Outcome) {
+	list := strings.Join(out.Efforts, ", ")
 	name := f.harness.Name()
-	where, fix := tm.effortFrom.describe("effort", name+" accepts ("+list+")")
+	accepts := name + " accepts for its model"
+	if list != "" {
+		accepts = name + " accepts (" + list + ")"
+	}
+	where, fix := tm.effortFrom.describe("effort", accepts)
+	broke := fmt.Sprintf("The effort `%s`, set by %s, isn't one this Factory's %s accepts (%s), so no turn was started.", tm.effort, where, name, list)
+	why := fmt.Sprintf("%[1]s ignores an `--effort` it doesn't accept and runs at its default effort, so the Factory checks a turn's effort against the levels `%[1]s --help` lists before starting it. A value set while other levels were valid stays set when a later report drops its level.", name)
+	if out.LastText != "" {
+		broke = fmt.Sprintf("%s rejected the effort `%s`, set by %s.", name, tm.effort, where)
+		why = name + " says:\n\n" + out.LastText
+	}
 	f.reportFailure(ctx, c, &failure{api.ReportFailureInput{
-		WhatBroke:       fmt.Sprintf("The effort `%s`, set by %s, isn't one this Factory's %s accepts (%s), so no turn was started.", tm.effort, where, name, list),
-		Why:             fmt.Sprintf("%[1]s ignores an `--effort` it doesn't accept and runs at its default effort, so the Factory checks a turn's effort against the levels `%[1]s --help` lists before starting it. A value set while other levels were valid stays set when a later report drops its level.", name),
+		WhatBroke:       broke,
+		Why:             why,
 		WhatToFix:       fix,
 		WhereWorkStands: f.whereWorkStands(dir),
 	}})
@@ -101,7 +114,7 @@ func (f *factory) reportRejectedModel(ctx context.Context, t *turn, lastText str
 	where, fix := tm.modelFrom.describe("model", name+" accepts")
 	return f.reportFailure(ctx, t.claim, &failure{api.ReportFailureInput{
 		WhatBroke:       fmt.Sprintf("%s rejected the model %s, set by %s (model_not_found).", name, model, where),
-		Why:             "The API answered the turn with model_not_found (404): the model doesn't exist, or this account can't use it. " + name + " says:\n\n" + lastText,
+		Why:             "The turn ended with model_not_found: the model doesn't exist, or this account can't use it. " + name + " says:\n\n" + lastText,
 		WhatToFix:       fix,
 		WhereWorkStands: f.whereWorkStands(t.dir),
 	}})

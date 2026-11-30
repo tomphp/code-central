@@ -33,6 +33,8 @@ func (reportingHarness) ToolLoadingNote() string { return "" }
 
 func (reportingHarness) MCPConfig() string { return "" }
 
+func (reportingHarness) LoginCommand() string { return "" }
+
 func (reportingHarness) ResumeCommand(string, []string) string { return "" }
 
 func (reportingHarness) Denials() harness.DenialRules { return nil }

@@ -20,7 +20,7 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 	}
 	c := t.claim
 	if out.Kind == harness.LoginFailed {
-		f.stopFor(fmt.Sprintf("%s's login has expired or is missing (authentication_failed, on %s): log in with `claude /login`, then start the Factory again", f.harness.Name(), c.Ticket))
+		f.stopFor(fmt.Sprintf("%s's login has expired or is missing (authentication_failed, on %s): log in with %s, then start the Factory again", f.harness.Name(), c.Ticket, f.harness.LoginCommand()))
 		return ""
 	}
 	if out.Kind != harness.Outage {
