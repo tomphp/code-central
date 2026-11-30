@@ -156,20 +156,20 @@ func TestPlanningASpecThatCantReachTheBaseHoldsItWithAWarningOrHandsItToThePlain
 	for _, c := range []struct {
 		name    string
 		setup   func(w *landWorld) (line string)
-		handled bool
+		verdict specVerdict
 	}{
-		{name: "Spec Branch missing", setup: func(w *landWorld) string { return "" }},
-		{name: "base not a branch", handled: true, setup: func(w *landWorld) string {
+		{name: "Spec Branch missing", verdict: specNotBranch, setup: func(w *landWorld) string { return "" }},
+		{name: "base not a branch", verdict: specHeldBack, setup: func(w *landWorld) string {
 			w.repo.commitOn(specBranchName, "Spec work")
 			w.l.repos.setBase("trunk")
 			return "warning: acme-9: the base, trunk, isn't a branch, so the Spec can't land"
 		}},
-		{name: "rebuild refused", handled: true, setup: func(w *landWorld) string {
+		{name: "rebuild refused", verdict: specHeldBack, setup: func(w *landWorld) string {
 			octopus := octopusOnSpecBranch(w.repo)
 			w.repo.commitOn("main", "Elsewhere")
 			return "warning: acme-9: can't rebase spec/acme-9 onto main: " + short(octopus) + " has 3 parents, so it can't be rebuilt safely"
 		}},
-		{name: "git failure", handled: true, setup: func(w *landWorld) string {
+		{name: "git failure", verdict: specHeldBack, setup: func(w *landWorld) string {
 			w.repo.commitOn(specBranchName, "Spec work")
 			w.l.repos.home.git = failingGit{Repo: w.repo, err: errors.New("git broke")}
 			return "warning: acme-9: can't merge spec/acme-9: git broke"
@@ -181,9 +181,9 @@ func TestPlanningASpecThatCantReachTheBaseHoldsItWithAWarningOrHandsItToThePlain
 			line := c.setup(w)
 			spec := api.SpecRef{ID: "acme-9", Branch: specBranchName}
 
-			_, handled, ok := w.l.planSpec(spec, w.l.repos.home, []api.TicketView{{ID: "acme-10"}}, true)
-			if ok || handled != c.handled || strings.TrimSpace(w.out.String()) != line {
-				t.Errorf("planned with handled %v, ok %v, printing %q; want handled %v, not ok, printing %q", handled, ok, w.out.String(), c.handled, line)
+			got := w.l.planSpec(spec, w.l.repos.home, []api.TicketView{{ID: "acme-10"}}, true).verdict
+			if got != c.verdict || strings.TrimSpace(w.out.String()) != line {
+				t.Errorf("planned with verdict %v, printing %q; want %v, printing %q", got, w.out.String(), c.verdict, line)
 			}
 		})
 	}

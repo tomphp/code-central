@@ -40,20 +40,14 @@ func planTicketIntoBase(r *repository, base string, w ticketWork) (reach, error)
 	head := w.head
 	var rp *replay
 	if w.rebase && !r.git.IsAncestor(tip, w.head) {
-		var files []string
-		var why string
-		rp, files, why, err = planBaseReplay(r, w.branch, w.head, tip)
+		replayed, err := planBaseReplay(r, w.branch, w.head, tip)
 		switch {
 		case err != nil:
 			return reach{}, &planError{"replay", err}
-		case why != "":
-			return cantReachYet(causeCantReplay, why), nil
-		case len(files) > 0:
-			return conflictsIn(tip, w.head, files, attemptReplaying), nil
-		case rp.tip == tip:
-			return readyByFastForward(tip, tip, rp), nil
+		case replayed.kind != reachReady, replayed.head == tip:
+			return replayed, nil
 		}
-		head = rp.tip
+		rp, head = replayed.replay, replayed.head
 	}
 	tree, files, err := r.git.MergeTree(tip, head)
 	switch {

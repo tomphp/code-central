@@ -1,6 +1,9 @@
 package factory
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // The Spec into Base landing route: a Spec's Spec Branch into its
 // Repository's base, merged there under Land per Spec, or pushed for the
@@ -44,14 +47,15 @@ func planSpecIntoBase(r *repository, base string, w specWork) (reach, error) {
 	head := tip
 	var rb *specBranchRebuild
 	if w.rebase && !w.pushed(r, tip) && !r.git.IsAncestor(baseTip, tip) {
-		made, files, why, err := planSpecBranchRebuild(r, baseTip, tip)
+		made, err := planSpecBranchRebuild(r, baseTip, tip)
+		var cant *cantRebuild
 		switch {
+		case errors.As(err, &cant) && len(cant.files) > 0:
+			return conflictsIn(baseTip, tip, cant.files, attemptReplaying), nil
+		case cant != nil:
+			return cantReachYet(causeCantRebuild, cant.reason), nil
 		case err != nil:
 			return reach{}, &planError{"rebase " + w.branch + " onto " + base, err}
-		case len(files) > 0:
-			return conflictsIn(baseTip, tip, files, attemptReplaying), nil
-		case why != "":
-			return cantReachYet(causeCantRebuild, why), nil
 		}
 		head, rb = made.tip, &specBranchRebuild{from: tip, rewritten: made.rewritten}
 	}
@@ -79,19 +83,18 @@ func (w specWork) pushed(r *repository, tip string) bool {
 // there, a `Merge <id>` made before Rebase was on, is remade as a merge
 // of the new tip and the same second parent. It makes the commits and
 // moves nothing. It returns the rebuilt tip and each old commit's rebuilt
-// one, or the files the first commit that doesn't apply cleanly conflicts
-// in, or why it can't rebuild it.
-func planSpecBranchRebuild(r *repository, onto, tip string) (made rebuilt, conflicts []string, why string, err error) {
+// one, or a *cantRebuild.
+func planSpecBranchRebuild(r *repository, onto, tip string) (rebuilt, error) {
 	line, err := r.git.FirstParents(tip, onto)
 	if err != nil {
-		return rebuilt{}, nil, "", err
+		return rebuilt{}, err
 	}
 	// The Spec Branch's own merges are the Factory's, made into it.
 	heads := map[string]bool{}
 	for _, c := range line {
 		parents, err := r.git.ParentsOf(c)
 		if err != nil {
-			return rebuilt{}, nil, "", err
+			return rebuilt{}, err
 		}
 		if len(parents) == 2 {
 			heads[parents[1]] = true

@@ -51,29 +51,19 @@ func planTicketIntoSpecBranch(r *repository, branch, tip string, w specBranchWor
 // planSpecBranchReplay is w replayed onto the Spec Branch's tip, which
 // fast-forwards to it.
 func planSpecBranchReplay(r *repository, tip string, w specBranchWork) (reach, error) {
-	rp, files, why, err := planReplay(r, w.ticket, w.branch, w.head, tip)
-	switch {
-	case err != nil:
+	o, err := planReplay(r, w.ticket, w.branch, w.head, tip)
+	if err != nil {
 		return reach{}, &planError{"replay", err}
-	case why != "":
-		return cantReachYet(causeCantReplay, why), nil
-	case len(files) > 0:
-		return conflictsIn(tip, w.head, files, attemptReplaying), nil
 	}
-	return readyByFastForward(tip, rp.tip, rp), nil
+	return o, nil
 }
 
 // planSpecBranchReplacedBy is the Spec Branch branch, at tip, replaced by
 // a Spec merge Ticket's work, w.
 func planSpecBranchReplacedBy(r *repository, branch, tip string, w specBranchWork) (reach, error) {
-	rp, files, why, err := planSpecBranchReplacement(r, w.ticket, branch, w.head, tip)
-	switch {
-	case err != nil:
+	o, err := planSpecBranchReplacement(r, w.ticket, branch, w.head, tip)
+	if err != nil {
 		return reach{}, &planError{"replay " + branch + " onto its rebased result", err}
-	case why != "":
-		return cantReachYet(causeCantReplay, why), nil
-	case len(files) > 0:
-		return replacingConflictsIn(tip, w.head, rp.fork, files), nil
 	}
-	return readyByReplacing(rp), nil
+	return o, nil
 }
