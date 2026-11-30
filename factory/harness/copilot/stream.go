@@ -67,6 +67,9 @@ func readStream(stdout io.Reader, t harness.Turn, now func() time.Time) end {
 			e.result = &result{exitCode: ev.ExitCode}
 		}
 	}
+	// A line too long to scan ends the loop early: keep reading so copilot
+	// never blocks writing the rest.
+	io.Copy(io.Discard, stdout)
 	return e
 }
 
