@@ -197,9 +197,8 @@ func requestRerun(p *domain.Project, record, commit string, runs []domain.CIRun,
 // Ticket is neither Done nor Cancelled, and returns if it is Cancelled
 // while the commit is still failing. A comment on the named Ticket names
 // the fix Ticket. Under Merge + Push the failed work is already on the
-// remote's base, so the fix Ticket fixes it forward. It opens the fix
-// Ticket with openFixTicket. Its result is the fix Ticket's create
-// Acknowledgement.
+// remote's base, so the fix Ticket fixes it forward. Its result is the
+// fix Ticket's create Acknowledgement.
 func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicketInput) (api.Written[api.TicketView], error) {
 	if err := foundation.HumanOnly(ctx, "new_fix_ticket"); err != nil {
 		return api.Written[api.TicketView]{}, err
