@@ -952,6 +952,9 @@ export interface StorageView {
   memory: ProcessMemory;
   // Services are the live Service Registrations, in host order.
   services: StorageRegistration[];
+  // ServiceHost is the host of the service that answered, as its Service
+  // Registration names it: what a Managed Factory's Host is filled in with.
+  service_host: string;
 }
 
 // ConversationView is a Project's current Conversation as get_chat and

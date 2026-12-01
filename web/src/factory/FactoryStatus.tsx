@@ -25,6 +25,7 @@ export function FactoryList({ status, now }: { status: FactoryStatus; now: Date 
           {f.note && <span className="muted"> ({f.note})</span>}
           <span className="muted"> · {f.chat ? "Chat support" : "no Chat support"}</span>
           {f.reports_to && <span className="muted"> · reports to {f.reports_to}</span>}
+          {f.managed && <span className="muted"> · Managed</span>}
         </li>
       ))}
     </ul>

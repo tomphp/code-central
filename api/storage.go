@@ -34,6 +34,9 @@ type StorageView struct {
 	Memory   ProcessMemory    `json:"memory"`
 	// Services are the live Service Registrations, in host order.
 	Services []StorageRegistration `json:"services"`
+	// ServiceHost is the host of the service that answered, as its Service
+	// Registration names it: what a Managed Factory's Host is filled in with.
+	ServiceHost string `json:"service_host"`
 }
 
 // StorageProject is one Project's count of records.

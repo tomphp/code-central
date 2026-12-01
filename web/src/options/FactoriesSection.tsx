@@ -1,5 +1,6 @@
 import type { ProjectRow } from "../api/types";
 import { FactoryList, NO_HEARTBEATS } from "../factory/FactoryStatus";
+import { ManagedFactoryBlock } from "./ManagedFactoryBlock";
 import { ParallelTurnsForm } from "./ParallelTurnsForm";
 import { PermissionsForm } from "./PermissionsForm";
 
@@ -15,6 +16,7 @@ export function FactoriesSection({
   return (
     <fieldset className="project-options-section" disabled={project.archived}>
       <legend>Factories</legend>
+      <ManagedFactoryBlock project={project} />
       <ParallelTurnsForm project={project} />
       <PermissionsForm project={project} />
       {status.factories.length === 0 ? (

@@ -10,7 +10,8 @@ const renderApp = (w: World) => renderAt(w, "/?view=project-options&project=acme
 
 const section = () => within(screen.getByRole("main", { name: "Project Options" })).getByRole("group", { name: "Factories" });
 const field = () => within(section()).getByRole("spinbutton", { name: "Parallel Turns" });
-const save = () => within(section()).getByRole("button", { name: "Save" });
+const form = () => within(field().closest("form")!);
+const save = () => form().getByRole("button", { name: "Save" });
 const fresh = async (opts: { archived?: boolean } = {}) => {
   const w = await newWorld();
   const s = scenario(w);
@@ -48,7 +49,7 @@ describe("the Parallel Turns form", () => {
 
     expect(w.calls).toContain("setParallelTurns");
     expect((await w.api.listProjects())[0].parallel_turns).toBe(5);
-    expect(within(section()).getByRole("status")).toHaveTextContent("Saved");
+    expect(form().getByRole("status")).toHaveTextContent("Saved");
   });
 
   it("shows the Refusal for a value the Core refuses", async () => {
@@ -60,8 +61,8 @@ describe("the Parallel Turns form", () => {
     await userEvent.click(save());
     await settle(w);
 
-    expect(within(section()).getByRole("alert")).toBeInTheDocument();
-    expect(within(section()).queryByRole("status")).not.toBeInTheDocument();
+    expect(form().getByRole("alert")).toBeInTheDocument();
+    expect(form().queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("is disabled on an Archived Project", async () => {

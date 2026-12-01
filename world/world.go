@@ -160,6 +160,29 @@ func (w *World) HoldWatcherLease(key, host string) {
 	w.core.HoldWatcherLease(ctx, key)
 }
 
+// ManagedFactoryRun is what the service running a Managed Factory reports
+// of it.
+type ManagedFactoryRun = core.ManagedFactoryRun
+
+// ReportManagedFactoryRun has the service on host report key's Managed
+// Factory as running, as that service's supervisor does.
+func (w *World) ReportManagedFactoryRun(key, host string, run ManagedFactoryRun) {
+	if host != Host {
+		w.service(host)
+	}
+	if err := w.core.ReportManagedFactoryRun(key, host, host, run); err != nil {
+		panic("world: " + err.Error())
+	}
+}
+
+// FailManagedFactory has key's service give up on its Managed Factory for
+// reason, as the supervisor does for something only the human can fix.
+func (w *World) FailManagedFactory(key, reason string) {
+	if err := w.core.FailManagedFactory(key, reason); err != nil {
+		panic("world: " + err.Error())
+	}
+}
+
 // PostSessionEventsOn posts a session's Session Events to the service on
 // host, as a Factory reporting to it does: the world's own service on
 // Host, or another service on the same Store, which then holds the
