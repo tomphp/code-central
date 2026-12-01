@@ -17,6 +17,7 @@ import (
 
 	"github.com/tomoram/code-central/ciwatcher"
 	"github.com/tomoram/code-central/clock"
+	"github.com/tomoram/code-central/clonecheck"
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/ids"
@@ -249,6 +250,7 @@ func newCore(st store.Store, clk clock.System, o Options, self string) *core.Cor
 	c.SetIssuesCheck(issuewatcher.Checker(self, os.Environ()))
 	c.SetAzureBoardsCheck(workitemwatcher.Checker(self, os.Environ()))
 	c.SetPullRequestCheck(pullrequestwatcher.Checker(self, os.Environ()))
+	c.SetClonePathCheck(clonecheck.Check)
 	return c
 }
 

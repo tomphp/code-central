@@ -44,6 +44,9 @@ type Core struct {
 	// ciCheck is the CI Watcher's check mode, run when CI Tracking is
 	// turned on; nil checks nothing.
 	ciCheck api.CICheck
+	// clonePathCheck checks a Managed Factory's clone when the Managed
+	// Factory is saved on its own host; nil checks nothing.
+	clonePathCheck api.ClonePathCheck
 	// issuesCheck is the Issue Watcher's check mode, run when GitHub
 	// Issues is turned on; nil checks nothing.
 	issuesCheck api.IssuesCheck
@@ -424,7 +427,7 @@ func (c *Core) projectView(p domain.Project) api.ProjectView {
 		Landing: landingViewWith(p, c.watchers.view(watcherKey{api.WatcherPullRequests, p.Key}, now)), CI: ciView(p, c.watchers.view(watcherKey{api.WatcherCI, p.Key}, now)),
 		GitHubIssues: githubIssuesView(p.Key, p.GitHubIssues, c.watchers.view(watcherKey{api.WatcherIssues, p.Key}, now)), AzureBoards: azureBoardsView(p, c.watchers.view(watcherKey{api.WatcherWorkItems, p.Key}, now)), Models: modelsView(p.Models),
 		ReportedModels: reportedModelsView(p.ReportedModels), StageGuides: stageGuidesView(p.StageGuides), AutoAccept: autoAcceptView(p),
-		FocusKinds: focusKindsView(p.FocusKindsOff), FactoryStatus: c.factories.FactoryStatus(p.Key, c.clock.Now()), CheckCommand: p.CheckCommand, ParallelTurns: p.ParallelTurnsOrDefault(), Permissions: permissionsView(p), Repositories: repositoriesView(p)}
+		FocusKinds: focusKindsView(p.FocusKindsOff), FactoryStatus: c.factories.FactoryStatus(p.Key, c.clock.Now()), CheckCommand: p.CheckCommand, ParallelTurns: p.ParallelTurnsOrDefault(), Permissions: permissionsView(p), ManagedFactory: c.managedFactoryView(p), Repositories: repositoriesView(p)}
 	c.fillClones(p.Key, v.Repositories)
 	if !p.Archived.IsZero() {
 		at := p.Archived

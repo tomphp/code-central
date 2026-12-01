@@ -18,6 +18,7 @@ create_spec	POST	/api/p/{key}/create_spec
 create_ticket	POST	/api/p/{key}/create_ticket
 defer	POST	/api/p/{key}/tickets/{n}/defer
 dismiss_question	POST	/api/p/{key}/tickets/{n}/dismiss_question
+drain_managed_factory	POST	/api/p/{key}/drain_managed_factory
 edit_ci_rule	POST	/api/p/{key}/edit_ci_rule
 edit_repository	POST	/api/p/{key}/edit_repository
 edit_spec	POST	/api/p/{key}/specs/{n}/edit_spec
@@ -27,6 +28,7 @@ find_linked	GET	/api/p/{key}/integration/linked
 find_specs	GET	/api/p/{key}/specs
 find_tickets	GET	/api/p/{key}/tickets
 finish	POST	/api/p/{key}/tickets/{n}/finish
+force_stop_managed_factory	POST	/api/p/{key}/force_stop_managed_factory
 get_chat	GET	/api/p/{key}/chat
 get_ci_watch	GET	/api/p/{key}/ci-watch
 get_import_guide	GET	/api/p/{key}/import-guide
@@ -63,6 +65,7 @@ release	POST	/api/p/{key}/tickets/{n}/release
 remove_blocker	POST	/api/p/{key}/tickets/{n}/remove_blocker
 remove_ci_rule	POST	/api/p/{key}/remove_ci_rule
 remove_labels	POST	/api/p/{key}/remove_labels
+remove_managed_factory	POST	/api/p/{key}/remove_managed_factory
 remove_repository	POST	/api/p/{key}/remove_repository
 remove_tags	POST	/api/p/{key}/remove_tags
 rename_project	POST	/api/p/{key}/rename_project
@@ -97,6 +100,7 @@ set_focus_kinds	POST	/api/p/{key}/set_focus_kinds
 set_github_issues	POST	/api/p/{key}/set_github_issues
 set_landing_method	POST	/api/p/{key}/set_landing_method
 set_landing_order	POST	/api/p/{key}/set_landing_order
+set_managed_factory	POST	/api/p/{key}/set_managed_factory
 set_model_assignment	POST	/api/p/{key}/set_model_assignment
 set_models	POST	/api/p/{key}/set_models
 set_options	POST	/api/set_options
@@ -108,6 +112,7 @@ set_session	POST	/api/p/{key}/tickets/{n}/set_session
 set_subagent_exploration	POST	/api/p/{key}/set_subagent_exploration
 set_tags	POST	/api/p/{key}/set_tags
 start_conversation	POST	/api/p/{key}/start_conversation
+start_managed_factory	POST	/api/p/{key}/start_managed_factory
 stop	POST	/api/p/{key}/tickets/{n}/stop
 stop_chat_reply	POST	/api/p/{key}/stop_chat_reply
 submit_map	POST	/api/p/{key}/submit_map

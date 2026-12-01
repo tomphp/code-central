@@ -525,6 +525,9 @@ export interface ProjectView {
   // Permissions are the Permission Rules that apply to the Project's
   // Turns: the saved ones, else the defaults.
   permissions: PermissionsView;
+  // ManagedFactory is the Project's Managed Factory setting with its
+  // marks; left out until the human sets it up.
+  managed_factory?: ManagedFactoryView;
   // Repositories are the Project's Repositories in landing order, always
   // filled in: the Home Repository alone until the human adds another.
   repositories: RepositoryView[];
@@ -1430,6 +1433,34 @@ export interface SetPermissionsInput {
   full?: boolean;
 }
 
+// SetManagedFactoryInput is the human's set_managed_factory: the Managed
+// Factory's settings whole. Its marks are kept.
+export interface SetManagedFactoryInput {
+  host: string;
+  path: string;
+  // AutoStart left out is on when the Managed Factory is first set up,
+  // and as it was otherwise.
+  auto_start?: boolean;
+  harness?: string;
+  model?: string;
+  effort?: string;
+  bypass_permissions?: boolean;
+  no_chat?: boolean;
+  poll_seconds?: number;
+  verbose?: boolean;
+  harness_args?: string[];
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
+// ManagedFactoryInput is the human's remove_managed_factory,
+// start_managed_factory, drain_managed_factory and
+// force_stop_managed_factory, which take nothing else.
+export interface ManagedFactoryInput {
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
 // AddRepositoryInput is the human's add_repository(name, clone_url?,
 // base?, local_path?, ci?, landing?, push_remote?, check_command?,
 // full?): it needs
@@ -2012,6 +2043,34 @@ export interface PermissionsView {
   // Defaults is whether the Project has none saved, so the defaults
   // apply.
   defaults: boolean;
+}
+
+// ManagedFactoryView is a Project's Managed Factory setting with its marks,
+// as the Project view carries it once the human has set it up.
+export interface ManagedFactoryView {
+  host: string;
+  path: string;
+  auto_start: boolean;
+  harness: string;
+  model: string;
+  effort: string;
+  bypass_permissions: boolean;
+  no_chat: boolean;
+  poll_seconds: number;
+  verbose: boolean;
+  harness_args: string[];
+  // ShouldRun is whether the supervisor should run it: the Project
+  // isn't archived, there is no Stop mark and no Failure, and Auto
+  // start is on or the Start mark names a live service.
+  should_run: boolean;
+  // Stop is the human's Drain or Force stop, while it holds.
+  stop?: StopMarkView;
+  // Failure is why the supervisor couldn't keep it running, until the
+  // next Start.
+  failure?: ManagedFactoryFailureView;
+  // Start is the human's Start, naming the service that is to run it,
+  // until a Stop or a Failure.
+  start?: StartMarkView;
 }
 
 // RepositoryView is one of a Project's Repositories as every Project read
@@ -2766,6 +2825,25 @@ export interface PlanLimits {
   // figures for that window.
   five_hour?: PlanLimitWindow;
   weekly?: PlanLimitWindow;
+}
+
+// StopMarkView is the Stop mark: drain or force_stop, and when.
+export interface StopMarkView {
+  kind: string;
+  at: string;
+}
+
+// ManagedFactoryFailureView is the Failure: the reason, and when.
+export interface ManagedFactoryFailureView {
+  reason: string;
+  at: string;
+}
+
+// StartMarkView is the Start mark: the service that is to run the
+// Managed Factory, and when the human started it.
+export interface StartMarkView {
+  service: string;
+  at: string;
 }
 
 // CloneView is a Repository's clone as the Factory last reported it;
@@ -3524,6 +3602,41 @@ export const OPERATIONS = {
     query: {},
     input: "SetPermissionsInput",
   },
+  set_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/set_managed_factory",
+    bind: {},
+    query: {},
+    input: "SetManagedFactoryInput",
+  },
+  remove_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/remove_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  start_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/start_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  drain_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/drain_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  force_stop_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/force_stop_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
   add_repository: {
     method: "POST",
     path: "/api/p/{key}/add_repository",
@@ -3855,6 +3968,11 @@ export interface OperationInputs {
   set_check_command: SetCheckCommandInput;
   set_parallel_turns: SetParallelTurnsInput;
   set_permissions: SetPermissionsInput;
+  set_managed_factory: SetManagedFactoryInput;
+  remove_managed_factory: ManagedFactoryInput;
+  start_managed_factory: ManagedFactoryInput;
+  drain_managed_factory: ManagedFactoryInput;
+  force_stop_managed_factory: ManagedFactoryInput;
   add_repository: AddRepositoryInput;
   edit_repository: EditRepositoryInput;
   remove_repository: RemoveRepositoryInput;
