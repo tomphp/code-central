@@ -1,45 +1,25 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
 import { useApi } from "../live";
-import {
-  NEEDS_ME_REASONS,
-  type ApiError,
-  type NeedsMeReason,
-  type ProjectRow,
-} from "../api/types";
+import { NEEDS_ME_REASONS, type NeedsMeReason, type ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
 import { REASON_LABEL } from "../format";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 
 // FocusSection is the Project's Focus Kinds (Spec code-central-550): a
 // "Show in Focus" checkbox per Needs Me reason, in Needs Me group order,
 // checked unless the reason is in the Project's off list. Save sends the
-// whole off list. Like the other sections it follows the Project as read.
+// whole off list.
 export function FocusSection({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = JSON.stringify(project.focus_kinds.off);
-  const [off, setOff] = useState<NeedsMeReason[]>(project.focus_kinds.off);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
-  const id = useId();
-  useEffect(() => setOff(JSON.parse(stored) as NeedsMeReason[]), [stored]);
+  const { draft, edit, dirty, saved, error, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => ({ off: p.focus_kinds.off }),
+    toInput: (d) => d.off,
+    save: (off) => api.setFocusKinds(project.key, off),
+  });
 
-  const toggle = (reason: NeedsMeReason, shown: boolean) => {
-    setOff((o) => NEEDS_ME_REASONS.filter((r) => (r === reason ? !shown : o.includes(r))));
-    setError(undefined);
-    setSaved(false);
-  };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api.setFocusKinds(project.key, off).then(
-      (v) => {
-        setOff(v.focus_kinds.off);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed = JSON.stringify(off) !== stored;
+  const toggle = (reason: NeedsMeReason, shown: boolean) =>
+    edit(({ off }) => ({ off: NEEDS_ME_REASONS.filter((r) => (r === reason ? !shown : off.includes(r))) }));
 
   return (
     <fieldset id="project-options-focus" className="project-options-section" disabled={project.archived}>
@@ -49,7 +29,7 @@ export function FocusSection({ project }: { project: ProjectRow }) {
         Notifications, but its items don&apos;t show in Focus Mode or open the
         Focus popup.
       </p>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <table className="project-options-focus">
           <thead>
             <tr>
@@ -65,7 +45,7 @@ export function FocusSection({ project }: { project: ProjectRow }) {
                   <input
                     type="checkbox"
                     aria-label={REASON_LABEL[reason]}
-                    checked={!off.includes(reason)}
+                    checked={!draft.off.includes(reason)}
                     onChange={(e) => toggle(reason, e.target.checked)}
                   />
                 </td>
@@ -73,12 +53,12 @@ export function FocusSection({ project }: { project: ProjectRow }) {
             ))}
           </tbody>
         </table>
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>
