@@ -46,8 +46,8 @@ func (is Items) Of(t domain.Ticket) []Item {
 	return out
 }
 
-// Items are the CI items listing tickets, whose Needs Me reasons are CI
-// items': one per Repository, pushed commit and reason, listing its
+// Items works out the CI items listing tickets, whose Needs Me reasons
+// are CI items': one per Repository, pushed commit and reason, listing its
 // Tickets accepted earliest first, waiting since the earliest of theirs.
 // A Ticket is listed on an item for each Repository where it is CI
 // failed, CI cancelled or CI unavailable.

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/ci"
@@ -14,6 +15,12 @@ import (
 func enteredAt(m int, t domain.Ticket) domain.Ticket {
 	t.Head.Entered = at(m)
 	return t
+}
+
+// unfinished is r with no finish reported.
+func unfinished(r domain.CIRun) domain.CIRun {
+	r.Finished = time.Time{}
+	return r
 }
 
 // item is an Item as a test reads it: its reason, Name@commit, the
@@ -38,6 +45,7 @@ func items(list []ci.Item) []item {
 }
 
 func TestCIItemsAreOnePerRepositoryCommitAndReason(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		repos []ci.Repository
@@ -65,6 +73,12 @@ func TestCIItemsAreOnePerRepositoryCommitAndReason(t *testing.T) {
 			runs:    failing("aaa", "bbb"),
 			tickets: []domain.Ticket{enteredAt(2, accepted(2, push("", "aaa", 4))), enteredAt(1, accepted(3, push("", "bbb", 4))), enteredAt(3, accepted(4, push("", "aaa", 4)))},
 			want:    []item{{api.ReasonCIFailed, "acme@bbb", []int{3}, 5}, {api.ReasonCIFailed, "acme@aaa", []int{2, 4}, 5}},
+		},
+		{
+			name:    "a failure no run says when it finished, since the earliest push",
+			runs:    []domain.CIRun{unfinished(run(1, "aaa", domain.CIFailure, 5))},
+			tickets: []domain.Ticket{enteredAt(1, accepted(2, push("", "aaa", 4))), enteredAt(2, accepted(3, push("", "aaa", 2)))},
+			want:    []item{{api.ReasonCIFailed, "acme@aaa", []int{2, 3}, 2}},
 		},
 		{
 			name:    "a cancelled commit",
@@ -101,6 +115,7 @@ func TestCIItemsAreOnePerRepositoryCommitAndReason(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			repos := c.repos
 			if repos == nil {
 				repos = []ci.Repository{watched("acme", gate)}
@@ -116,6 +131,7 @@ func TestCIItemsAreOnePerRepositoryCommitAndReason(t *testing.T) {
 }
 
 func TestAnItemCarriesItsReasonsDetailAndResult(t *testing.T) {
+	t.Parallel()
 	f := facts(10, watched("acme", gate))
 	f.Runs = []domain.CIRun{workflow("lint.yml", run(1, "aaa", domain.CIFailure, 5)), run(2, "aaa", domain.CIFailure, 5)}
 	it := ci.Derive(f).Items([]domain.Ticket{accepted(2, push("", "aaa", 1))}).List[0]
@@ -126,6 +142,7 @@ func TestAnItemCarriesItsReasonsDetailAndResult(t *testing.T) {
 }
 
 func TestATicketsItemsAreOnePerRepositoryInLandingOrder(t *testing.T) {
+	t.Parallel()
 	f := facts(10, watched("acme", gate), watched("web", gate))
 	f.Runs = []domain.CIRun{in("web", run(1, "aaa", domain.CIFailure, 5)), run(2, "bbb", domain.CICancelled, 6)}
 	asked, other := accepted(2, push("web", "aaa", 1), push("", "bbb", 2)), accepted(3, push("", "ccc", 2))

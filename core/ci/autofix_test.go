@@ -13,15 +13,6 @@ func autoFix(n int, state domain.State, commit string, covers ...int) domain.Tic
 	return domain.Ticket{Number: n, State: state, AutoFix: &domain.AutoFixMark{Attempt: 1, Commit: commit, Covers: covers}}
 }
 
-// failing are runs failing each of commits, finished at minute 5.
-func failing(commits ...string) []domain.CIRun {
-	var runs []domain.CIRun
-	for i, c := range commits {
-		runs = append(runs, run(int64(i+1), c, domain.CIFailure, 5))
-	}
-	return runs
-}
-
 // carried is Ticket n Accepted, having pushed aaa, the commit auto fix
 // Ticket 9 was opened for, and then bbb, carrying aaa's failure.
 func carried(n int) domain.Ticket {
@@ -29,6 +20,7 @@ func carried(n int) domain.Ticket {
 }
 
 func TestAnOpenAutoFixTicketCoversALaterCommitCarryingTheFailureItWasOpenedFor(t *testing.T) {
+	t.Parallel()
 	inWeb := autoFix(9, domain.InProgress, "aaa", 2)
 	inWeb.AutoFix.Repository = "web"
 	listedFix := accepted(9, push("", "ccc", 3))
@@ -62,6 +54,7 @@ func TestAnOpenAutoFixTicketCoversALaterCommitCarryingTheFailureItWasOpenedFor(t
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			f := facts(10, watched("acme", gate))
 			f.Tickets, f.Runs = c.tickets, c.runs
 			a := ci.Derive(f).Ticket(c.asked)
@@ -84,6 +77,7 @@ func coveringNumber(rc *ci.RepositoryAnswers) int {
 }
 
 func TestWhereChainsMeetOnACommitEachTicketIsCoveredByTheFixTicketCoveringIt(t *testing.T) {
+	t.Parallel()
 	two := accepted(2, push("", "aaa", 1), push("", "ddd", 4))
 	three := accepted(3, push("", "ccc", 2), push("", "ddd", 4))
 	four := accepted(4, push("", "ddd", 4))
