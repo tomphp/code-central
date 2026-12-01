@@ -12,6 +12,15 @@ How the project tests, what each tier catches, and where a new test goes. The Ma
 
 The **Scale tier** is the tests too big for the per-push suite. `make test` and `make e2e` leave them out, because they build without the `scale` tag.
 
+## Commands while working
+
+- `make typecheck` runs tsc only, no Vitest.
+- `make lint F=<file>` runs ESLint on one file, or on all of `web/`; it and `make vitest F=<file>` install web dependencies first in a fresh worktree.
+- `make e2e F=web/src/e2e/<file>` builds what `make e2e` builds and runs that one web end-to-end file.
+- `make vitest-stress F=<file>` repeats one file under load to show a flake (`N=`, `LOAD=`).
+- `make test` prints only what failed: one `FAIL <suite> <file or test>` line per failure, then the path of the whole output, `$TMPDIR/code-central-test-<worktree>-<hash>.log`, last. Failures print the load average, and a budget overrun under a load above the core count is a warning. `make test-verbose` prints everything.
+- `make ci-failures RUN=<id>` shows what failed in a CI run.
+
 While working, `make vitest-related F=<source> [<source>…]` runs every vitest file that imports a changed file, through any chain of imports; with no `F=` it uses the web files changed against `main`, committed and uncommitted. It is an inner-loop step that catches a broken test in a file you did not open, and it does not replace `make test`: that still runs every vitest file, CI runs the full suite, and the order is related tests while working, then `make test` once at the end.
 
 `make test` runs Go against the committed placeholder page, so it needs no Vite build. Installing web dependencies and building `core.wasm` happen before the clock starts. `make e2e` goes through the same wrapper (`internal/testrun -e2e`), running the Go suite and then the Playwright one: it prints one line per suite, and on a failure one `FAIL <suite> <file> - <first error>` line per failing file (for a file that failed with no failed test, the error that failed it) and the path of the whole output (ANSI codes stripped), `$TMPDIR/code-central-e2e-<worktree>-<hash>.log`, last. Run it bare, not piped: a hook refuses a pipe, as it does for `make test`. A failing job's output is kept in a log file whose path prints last; failed vitest files and Go tests killed under load rerun once serially, and a pass there prints "passed on serial rerun: flaky under load".
