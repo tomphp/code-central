@@ -30,6 +30,8 @@ func (s *fixWatchingStore) Update(fn func(store.Writer) error) error {
 	return err
 }
 
+// fixWatchingWriter is a Writer that notes whether its Update wrote a
+// Ticket marked by Auto-fix.
 type fixWatchingWriter struct {
 	store.Writer
 	wroteFix bool
@@ -40,6 +42,7 @@ func (w *fixWatchingWriter) PutTicket(project string, t domain.Ticket, parts ...
 	return w.Writer.PutTicket(project, t, parts...)
 }
 
+// fixWatchingFixture is a fixture over an empty fixWatchingStore.
 func fixWatchingFixture() fixture {
 	return fixtureOf(coretest.On(&fixWatchingStore{Store: store.NewMemory()}, clock.NewFake(coretest.T0)))
 }

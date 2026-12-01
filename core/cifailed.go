@@ -213,8 +213,7 @@ func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicket
 	// between this check and the response.
 	defer c.lockAutoFix(key)()
 	var failed domain.Ticket
-	// name is the failed item's Repository.
-	var name string
+	var repository string
 	err := c.store.View(func(r store.Reader) error {
 		if err := foundation.Writable(r, key); err != nil {
 			return err
@@ -225,10 +224,10 @@ func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicket
 		}
 		p, _ := r.Project(key)
 		e := c.evaluate(r, p)
-		if name, err = itemRepository(e, t, in.Repository); err != nil {
+		if repository, err = itemRepository(e, t, in.Repository); err != nil {
 			return err
 		}
-		if option := e.ciOptions(t, name)[api.OptionNewFixTicket]; !option.Offered {
+		if option := e.ciOptions(t, repository)[api.OptionNewFixTicket]; !option.Offered {
 			return &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
 		}
 		failed = t
@@ -237,7 +236,7 @@ func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicket
 	if err != nil {
 		return api.Written[api.TicketView]{}, err
 	}
-	return c.openFixTicket(ctx, key, fixOpening{failed: failed, name: name, body: in.Note, full: in.Full})
+	return c.openFixTicket(ctx, key, fixOpening{failed: failed, name: repository, body: in.Note, full: in.Full})
 }
 
 // fixTicketDescription is a fix Ticket's description: the header naming
@@ -303,8 +302,8 @@ func (c *Core) openFixTicket(ctx context.Context, key string, o fixOpening) (api
 	return v, nil
 }
 
-// putFixTicket is openFixTicket's steps 1 and 2: the CI Fixes Spec, then
-// the Fix Ticket on it, with its create Acknowledgement and number.
+// putFixTicket writes the CI Fixes Spec, on first use, then the Ready Fix
+// Ticket for o on it, returning its create Acknowledgement and number.
 func (c *Core) putFixTicket(key string, o fixOpening) (api.Written[api.TicketView], int, error) {
 	spec, err := c.projectSpecNumber(key, ciFixesSpec)
 	if err != nil {
