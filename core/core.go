@@ -396,7 +396,7 @@ func (c *Core) ticketRow(r store.Reader, e *evaluation, t domain.Ticket, onMap, 
 	row := api.TicketRow{
 		ID: domain.DisplayID(key, t.Number), Title: t.Title, State: t.State, Spec: domain.DisplayID(key, t.Spec),
 		Labels: orEmpty(t.Labels), Blocked: c.blockRule(r, key).blocked(t), Created: t.Created, Updated: t.Updated, Link: linkView(t.Link),
-		CIResult: e.ci.ticket(t).result, PullRequest: pullRequestView(homePullRequest(key, t)),
+		CIResult: e.projectCI().Ticket(t).Result, PullRequest: pullRequestView(homePullRequest(key, t)),
 		WaitingForSpec: waitingForSpec(r, e.p, t), Stage: domain.StageOf(t.Labels),
 	}
 	row.NeedsMeReason, _ = e.reason(t)
@@ -478,7 +478,8 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 	for _, m := range t.Moves {
 		v.Moves = append(v.Moves, moveView(m))
 	}
-	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = e.ci.view(t)
+	d := e.projectCI()
+	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = ticketCIView(key, d.Ticket(t))
 	v.PullRequest = pullRequestView(homePullRequest(key, t))
 	if t.SpecMerge != nil {
 		v.SpecMerge = &api.SpecMergeView{Repository: t.SpecMerge.Repository, Commit: t.SpecMerge.Commit, Merged: t.SpecMerge.Merged, Counts: specMergeCounts(t)}
@@ -486,10 +487,10 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 	v.SpecLanded = specLanded(r, pr, t)
 	v.WaitingForSpec = waitingForSpec(r, pr, t)
 	if severalRepositories(pr) {
-		v.Repositories = changedRepositoryViews(pr, t, e.ci)
+		v.Repositories = changedRepositoryViews(pr, t, d)
 		for i, rv := range v.Repositories {
 			if t.State == domain.Accepted && rv.Landed == nil {
-				v.Repositories[i].NotLanded = c.notLandedReason(pr, t, rv.Name, e.ci)
+				v.Repositories[i].NotLanded = c.notLandedReason(pr, t, rv.Name, d)
 			}
 			v.Repositories[i].CIAutoFix = e.ciAutoFix(t, rv.Name)
 		}
@@ -505,7 +506,7 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 		}
 	}
 	v.ToMergeOptions = e.toMergeOptions(t)
-	v.LandAnyway = e.ci.landAnyway(e.ci.ticket(t).in(key))
+	v.LandAnyway = d.LandAnyway(d.Ticket(t).In(key))
 	v.CIAutoFix = e.ciAutoFix(t, key)
 	v.Claimable = t.State == domain.Ready && !v.Blocked
 	v.SilentSince = c.silentSince(t)

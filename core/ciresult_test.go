@@ -10,9 +10,8 @@ import (
 	"github.com/tomoram/code-central/store"
 )
 
-// A Ticket's CI result under the CI gate (code-central-430): passed if any
-// of its pushed commits since it last moved back to Ready passed, else its
-// latest pushed commit's, through core's public operations.
+// A Ticket's CI result under the CI gate (code-central-430), end to end
+// through core's public operations: the ci area's tests hold its rules.
 
 // ciResultWorld is acme under landing with CI Tracking on, and acme-2
 // Accepted.
@@ -94,81 +93,6 @@ func TestUnderTheCIGateALaterPushedCommitThatPassedMakesTheCIResultPassed(t *tes
 	}
 }
 
-func TestUnderTheCIGateAnEarlierPushedCommitThatPassesAfterALaterOneFailedMakesItPassed(t *testing.T) {
-	f := ciResultWorld(t, gate)
-	f.pushed(t, "acme-2", "aaa111")
-	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CIInProgress, "")
-	f.pushed(t, "acme-2", "bbb222")
-	f.ciRun(t, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
-	if v := f.wantCI(t, "acme-2", api.CIFailed, "bbb222"); v.NeedsMeReason != api.ReasonCIFailed {
-		t.Fatalf("reason %q, want CI failed", v.NeedsMeReason)
-	}
-
-	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
-	if v := f.wantCI(t, "acme-2", api.CIPassed, "aaa111"); v.NeedsMeReason != "" {
-		t.Fatalf("reason %q, want none once a pushed commit passed", v.NeedsMeReason)
-	}
-}
-
-func TestUnderTheCIGateACommitPushedBeforeTheLastSendBackNeverCounts(t *testing.T) {
-	f := ciResultWorld(t, gate)
-	f.pushed(t, "acme-2", "aaa111")
-	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CIFailure)
-	f.clock.Advance(time.Minute)
-	if _, err := f.core.SendBack(human, "acme", api.SendBackInput{Ticket: "acme-2", Note: "Fix CI."}); err != nil {
-		t.Fatal(err)
-	}
-	f.clock.Advance(time.Minute)
-	f.moveTo(t, 2, domain.Accepted)
-	f.pushed(t, "acme-2", "bbb222")
-	f.ciRun(t, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
-
-	f.ciAttempt(t, 1, 2, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
-	f.wantCI(t, "acme-2", api.CIFailed, "bbb222")
-}
-
-func TestUnderTheCIGateAPassingRunDoesNotPassACommitWhoseOtherWorkflowFailedOrRuns(t *testing.T) {
-	for _, c := range []struct {
-		status     domain.CIRunStatus
-		conclusion domain.CIConclusion
-		want       api.CIResult
-	}{
-		{domain.CICompleted, domain.CIFailure, api.CIFailed},
-		{domain.CIInProgress, "", api.CIRunning},
-	} {
-		t.Run(string(c.want), func(t *testing.T) {
-			f := ciResultWorld(t, gate)
-			f.pushed(t, "acme-2", "aaa111")
-			f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
-			f.ciRun(t, 2, "lint.yml", "aaa111", "acme-2", c.status, c.conclusion)
-			f.pushed(t, "acme-2", "bbb222")
-			f.ciRun(t, 3, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
-			f.wantCI(t, "acme-2", api.CIFailed, "bbb222")
-
-			f.ciAttempt(t, 3, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CISuccess)
-			f.ciRun(t, 4, "lint.yml", "bbb222", "acme-2", c.status, c.conclusion)
-			f.wantCI(t, "acme-2", c.want, "bbb222")
-		})
-	}
-}
-
-func TestOutsideTheCIGateTheCIResultIsTheLatestPushedCommits(t *testing.T) {
-	for name, landing := range map[string]domain.Landing{
-		"branch and push": {Method: domain.LandingBranch, Push: true, Remote: "origin"},
-		"pull request":    {Method: domain.LandingPullRequest, Remote: "origin"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			f := ciResultWorld(t, landing)
-			f.pushed(t, "acme-2", "aaa111")
-			f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CIInProgress, "")
-			f.pushed(t, "acme-2", "bbb222")
-			f.ciRun(t, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
-			f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
-			f.wantCI(t, "acme-2", api.CIFailed, "bbb222")
-		})
-	}
-}
-
 // waiting is the CI Watcher's waiting list as ticket@commit.
 func (f fixture) waiting(t *testing.T) []string {
 	t.Helper()
@@ -207,14 +131,19 @@ func TestUnderTheCIGateTheCIWatcherWaitsOnEveryRunningPushedCommitOnce(t *testin
 	}
 }
 
-func TestOutsideTheCIGateTheCIWatcherWaitsOnTheLatestPushedCommitOnly(t *testing.T) {
+func TestOutsideTheCIGateTheCIResultAndTheCIWatcherReadTheLatestPushedCommitOnly(t *testing.T) {
 	f := ciResultWorld(t, domain.Landing{Method: domain.LandingBranch, Push: true, Remote: "origin"})
 	f.pushed(t, "acme-2", "aaa111")
+	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CIInProgress, "")
 	f.pushed(t, "acme-2", "bbb222")
 	f.clock.Advance(10 * time.Minute)
 	if got, want := f.waiting(t), []string{"acme-2@bbb222"}; !slices.Equal(got, want) {
 		t.Fatalf("waiting %v, want %v", got, want)
 	}
+
+	f.ciRun(t, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
+	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
+	f.wantCI(t, "acme-2", api.CIFailed, "bbb222")
 }
 
 func TestUnderTheCIGateARunOnAnEarlierPushedCommitCountsAsRunning(t *testing.T) {

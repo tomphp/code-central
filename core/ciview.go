@@ -51,10 +51,13 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 		for _, p := range projects {
 			v := ciView(p, c.watchers.view(watcherKey{api.WatcherCI, p.Key}, now))
 			out.Projects = append(out.Projects, api.CIProjectStatus{Project: p.Key, Tracking: v.Tracking, Provider: v.Provider, Repository: v.Repository, ProjectURL: v.ProjectURL, Watcher: v.Watcher})
-			state := c.ciStateOf(r, p)
+			var derived *ci.Derivation
+			if in.Running {
+				derived = c.ciOf(r, p, allTickets(r, p))
+			}
 			for _, run := range latestAttempts(ci.Kept(r.CIRuns(p.Key), now)) {
 				if in.Running {
-					if runningForTicket(state, run) {
+					if runningForTicket(derived, run) {
 						rows = append(rows, listed{p.Key, run})
 					}
 					continue
@@ -92,11 +95,11 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 // the kept runs, counts as running towards a Ticket's CI result: it is
 // unfinished, tracked against a Ticket rather than a CI Rule, and on a
 // commit some Ticket's CI result reads.
-func runningForTicket(state *ciState, run domain.CIRun) bool {
+func runningForTicket(d *ci.Derivation, run domain.CIRun) bool {
 	if run.Status != domain.CIQueued && run.Status != domain.CIInProgress || run.Ticket == 0 {
 		return false
 	}
-	return state.reads(run.Repository, run.Commit) && !run.Ignored
+	return d.Reads(run.Repository, run.Commit) && !run.Ignored
 }
 
 // latestAttempts is runs with each run's latest attempt only, a run being

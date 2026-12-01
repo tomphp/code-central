@@ -117,6 +117,9 @@ func (ps LandingPolicies) In(name string) domain.LandingPolicy {
 	return ps.fallback
 }
 
+// Default is the Default Landing's policy, which a name not listed has.
+func (ps LandingPolicies) Default() domain.LandingPolicy { return ps.fallback }
+
 // Only is ps narrowed to the Repositories names, such as a Ticket's
 // Changed Repositories.
 func (ps LandingPolicies) Only(names []string) LandingPolicies {

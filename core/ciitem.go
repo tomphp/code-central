@@ -129,15 +129,6 @@ func shortCommit(commit string) string {
 	return commit
 }
 
-// responseOf is p's response to commit in the Repository record names,
-// zero when it has none.
-func responseOf(p domain.Project, record, commit string) domain.CIResponse {
-	if i := slices.IndexFunc(p.CIResponses, func(r domain.CIResponse) bool { return r.Repository == record && r.Commit == commit }); i >= 0 {
-		return p.CIResponses[i]
-	}
-	return domain.CIResponse{Repository: record, Commit: commit}
-}
-
 // respond applies change to p's response to commit in the Repository
 // record names, adding one when p has none, on a copy of the list.
 func respond(p *domain.Project, record, commit string, change func(*domain.CIResponse)) {
