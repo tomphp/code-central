@@ -110,8 +110,8 @@ type Env struct {
 	// EventBatchEvery is how often waiting Session Events and token usage
 	// are posted; zero means postEvery.
 	EventBatchEvery time.Duration
-	// EventPostTimeout bounds each post of Session Events and token
-	// usage; zero means postTimeout. It is on real time, as postTimeout
+	// EventPostTimeout bounds each post of Session Events, token usage
+	// and Heartbeats; zero means postTimeout. It is on real time, as postTimeout
 	// is.
 	EventPostTimeout time.Duration
 	// Signals is the stop signals the Factory gets: the first Ctrl-C

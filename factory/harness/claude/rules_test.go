@@ -12,7 +12,7 @@ import (
 func TestADeniedCallBecomesThePermissionRuleThatAllowsIt(t *testing.T) {
 	t.Parallel()
 	rules := claude.New(claude.Options{}).Denials()
-	wt := filepath.FromSlash("/work/acme-7")
+	wt := filepath.Join(t.TempDir(), "acme-7")
 	for _, c := range []struct{ tool, input, want string }{
 		{"Bash", `{"command":"npm install"}`, "shell(npm install)"},
 		{"Bash", `{}`, "shell"},

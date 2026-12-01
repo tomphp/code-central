@@ -1,6 +1,7 @@
 package factory
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -27,6 +28,8 @@ type heartbeater struct {
 	limits func() *api.PlanLimits
 	warn   func(err error)
 	work   work
+	// timeout bounds each post, on real time.
+	timeout time.Duration
 
 	mu      sync.Mutex
 	waiting *api.ReportHeartbeatInput
@@ -38,8 +41,8 @@ type heartbeater struct {
 	done    chan struct{}
 }
 
-func newHeartbeater(post func(context.Context, api.ReportHeartbeatInput) error, base api.ReportHeartbeatInput, limits func() *api.PlanLimits, warn func(error), w work) *heartbeater {
-	return &heartbeater{post: post, base: base, limits: limits, warn: warn, work: w, wake: make(chan struct{}, 1), stop: make(chan struct{}), done: make(chan struct{})}
+func newHeartbeater(post func(context.Context, api.ReportHeartbeatInput) error, base api.ReportHeartbeatInput, limits func() *api.PlanLimits, warn func(error), w work, timeout time.Duration) *heartbeater {
+	return &heartbeater{post: post, base: base, limits: limits, warn: warn, work: w, timeout: timeout, wake: make(chan struct{}, 1), stop: make(chan struct{}), done: make(chan struct{})}
 }
 
 var heartbeatRank = map[api.HeartbeatState]int{api.HeartbeatOnline: 0, api.HeartbeatDraining: 1, api.HeartbeatStopping: 2}
@@ -83,7 +86,7 @@ func (h *heartbeater) postOne(ctx context.Context, in *api.ReportHeartbeatInput)
 	if in.State == api.HeartbeatStopping {
 		ctx = context.Background() // close cancels the others, never this one
 	}
-	ctx, cancel := context.WithTimeout(ctx, postTimeout)
+	ctx, cancel := context.WithTimeout(ctx, h.timeout)
 	defer cancel()
 	err := h.post(ctx, *in)
 	h.mu.Lock()
@@ -181,5 +184,5 @@ func newFactoryHeartbeater(f *factory) *heartbeater {
 		return err
 	}, base, f.planLimits.get, func(err error) {
 		f.printf("warning: can't send a Heartbeat to Code Central: %v", err)
-	}, f.work)
+	}, f.work, cmp.Or(f.e.EventPostTimeout, postTimeout))
 }
