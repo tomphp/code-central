@@ -66,8 +66,17 @@ type projectFile struct {
 	CheckCommand string `yaml:"check_command,omitempty"`
 	// ParallelTurns is left out until the human sets it.
 	ParallelTurns int `yaml:"parallel_turns,omitempty"`
+	// Permissions is left out until the human saves them.
+	Permissions *permissionsFile `yaml:"permissions,omitempty"`
 	// Repositories is left out while the Home Repository is the only one.
 	Repositories []repositoryFile `yaml:"repositories,omitempty"`
+}
+
+// permissionsFile is a Project's saved Permissions, each rule as the human
+// writes it.
+type permissionsFile struct {
+	Allow []string `yaml:"allow,omitempty"`
+	Deny  []string `yaml:"deny,omitempty"`
 }
 
 // repositoryFile is one of a Project's Repositories, in landing order.
@@ -888,7 +897,28 @@ func projectFileOf(r domain.Project) projectFile {
 	return projectFile{Key: r.Key, DisplayName: r.DisplayName, Created: formatTime(r.Created), Mode: string(r.Mode), Archived: formatOptionalTime(r.Archived), Landing: encodeLanding(r.Landing), CI: encodeCI(r.CI),
 		GitHubIssues: encodeGitHubIssues(r.GitHubIssues), AzureBoards: encodeAzureBoards(r.AzureBoards), Models: encodeModels(r.Models),
 		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
-		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Repositories: encodeRepositories(r.Repositories)}
+		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Permissions: encodePermissions(r.Permissions), Repositories: encodeRepositories(r.Repositories)}
+}
+
+func encodePermissions(p *domain.Permissions) *permissionsFile {
+	if p == nil {
+		return nil
+	}
+	return &permissionsFile{Allow: domain.RuleTexts(p.Allow), Deny: domain.RuleTexts(p.Deny)}
+}
+
+// decodePermissions reads saved Permissions, failing at the first rule
+// that doesn't parse.
+func decodePermissions(f *permissionsFile) (*domain.Permissions, string, error) {
+	if f == nil {
+		return nil, "", nil
+	}
+	p, err := domain.ParsePermissions(f.Allow, f.Deny)
+	var bad *domain.PermissionRuleError
+	if errors.As(err, &bad) {
+		return nil, fmt.Sprintf(".%s[%d]", bad.List, bad.At), err
+	}
+	return &p, "", nil
 }
 
 func optionsFileOf(r domain.Options) optionsFile {
@@ -1541,6 +1571,9 @@ func projectOf(pf projectFile) (domain.Project, *LoadError) {
 	p.RetrosSpec = pf.RetrosSpec
 	p.CheckCommand = pf.CheckCommand
 	p.ParallelTurns = pf.ParallelTurns
+	if p.Permissions, at, err = decodePermissions(pf.Permissions); err != nil {
+		return fail("permissions"+at, err.Error())
+	}
 	for i, k := range pf.AutoAccept {
 		kind := domain.AutoAcceptKind(k)
 		if !kind.Valid() {

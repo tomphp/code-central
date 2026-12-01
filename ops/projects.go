@@ -101,6 +101,22 @@ var SetParallelTurns = &Definition[api.SetParallelTurnsInput, api.Written[api.Pr
 	Doc:  "Set how many Claim Turns each of the Project's Factories runs at once.",
 }
 
+// SetPermissions is set_permissions (Spec code-central-1357): the human's
+// alone, never an agent's, which could grant itself access.
+var SetPermissions = &Definition[api.SetPermissionsInput, api.Written[api.ProjectView]]{
+	Name: "set_permissions", Audience: HumanOnly, Write: true,
+	HTTP: "POST /api/p/{key}/set_permissions",
+	Doc:  "Set the Project's Permissions: the Permission Rules its Turns are allowed and denied, or the defaults.",
+}
+
+// AllowPermissionRule is allow_permission_rule (Spec code-central-1357):
+// the Factory's, on the human's answer to a denial Round.
+var AllowPermissionRule = &Definition[api.AllowPermissionRuleInput, api.Written[api.ProjectView]]{
+	Name: "allow_permission_rule", Audience: FactoryOnly, Write: true,
+	HTTP: "POST /api/p/{key}/allow_permission_rule",
+	Doc:  "Add one Permission Rule to the Project's allow list, on the human's answer to a denial Round.",
+}
+
 // SetModelAssignment is set_model_assignment.
 var SetModelAssignment = &Definition[api.SetModelAssignmentInput, api.Written[api.ProjectView]]{
 	Name: "set_model_assignment", Audience: HumanOnly, Write: true,
