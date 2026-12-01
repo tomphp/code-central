@@ -194,7 +194,7 @@ func TestTheImplementationGuideCommitsOnTheTicketBranchAndFinishesWithIt(t *test
 		"`branch`", "`commit`",
 		"acceptance criteria", "test result", "what to check",
 		"merge conflict", "merge the base into the branch first",
-		"git merge-base HEAD spec/<spec-id>", "not `main`",
+		"git merge-base HEAD <Spec Branch>", "Land per Spec",
 	)
 }
 
