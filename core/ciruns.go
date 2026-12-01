@@ -13,7 +13,6 @@ import (
 	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
-	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/store"
 )
 
@@ -128,90 +127,91 @@ func notARepository(p domain.Project, field, name string) error {
 // CI Tracking on. Every Ticket whose runs changed gets a change notice,
 // as the Project gets ci.changed, so the UI updates live.
 func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRunsInput) (api.Written[api.CIRunsView], error) {
-	var reported api.CIRunsView
-	var changed map[int]bool
-	var wrote bool
-	err := c.store.Update(func(w store.Writer) error {
-		reported, changed, wrote = api.CIRunsView{}, map[int]bool{}, false
-		if err := foundation.Writable(w, key); err != nil {
-			return err
-		}
-		p, _ := w.Project(key)
-		if !landingPolicies(p).RunsCIWatcher() {
-			return &api.Error{Code: api.ActionNotAllowed, Message: "CI Tracking is off on " + key + ", so it tracks no CI Runs"}
-		}
-		stored := w.CIRuns(key)
-		kept := ci.Kept(slices.Clone(stored), c.now())
-		runs := slices.Clone(kept)
-		pruned := len(kept) < len(stored)
-		var written []domain.CIRun
-		for i, v := range in.Runs {
-			run, err := c.ciRunOf(w, p, v, fmt.Sprintf("runs[%d]", i))
-			if err != nil {
-				return err
-			}
-			at := slices.IndexFunc(runs, func(r domain.CIRun) bool {
-				return r.Repository == run.Repository && r.ID == run.ID && r.Attempt == run.Attempt
-			})
-			switch {
-			case at < 0:
-				runs = append(runs, run)
-			case reflect.DeepEqual(runs[at], run):
-				reported.Runs = append(reported.Runs, ciRunView(key, run))
-				continue
-			default:
-				if runs[at].Ticket != 0 {
-					changed[runs[at].Ticket] = true
-				}
-				runs[at] = run
-			}
-			wrote = true
-			written = append(written, run)
-			reported.Runs = append(reported.Runs, ciRunView(key, run))
-		}
-		markCIRunsChanged(c.ciOf(w, p, ticketsPushing(w, key, written)), changed, written)
-		if !wrote && !pruned {
-			return nil
-		}
-		return w.PutCIRuns(key, runs)
-	})
-	if err != nil {
-		return api.Written[api.CIRunsView]{}, err
-	}
-	// In Ticket order, so what watches the events sees them the same way each time.
-	for _, n := range slices.Sorted(maps.Keys(changed)) {
-		c.events.Publish(events.Event{Type: events.TicketChanged, Project: key, ID: domain.DisplayID(key, n)})
-	}
-	// A failed result can make its commit's item Auto-fix ready.
-	if err := c.sweepAutoFix(ctx, key); err != nil {
-		return api.Written[api.CIRunsView]{}, err
-	}
-	if reported.Runs == nil {
-		reported.Runs = []api.CIRunView{}
-	}
-	if in.Full {
-		return api.Written[api.CIRunsView]{Record: &reported}, nil
-	}
-	ack := api.Acknowledgement{ID: key, Updated: c.now(), Changed: []string{}}
-	if wrote {
-		ack.Changed = []string{"runs"}
-	}
-	return api.Written[api.CIRunsView]{Acknowledgement: ack}, nil
+	return recordCIFact(ctx, c, key, ciRunsFact{in: in})
 }
 
-// markCIRunsChanged adds to changed every Ticket that reads one of runs:
-// those whose CI result reads its commit. A run tracked against a Ticket
-// that has since pushed another still marks that Ticket.
-func markCIRunsChanged(d *ci.Derivation, changed map[int]bool, runs []domain.CIRun) {
+// ciRunsFact is a CI Runs report as a CI fact. For each run written it
+// tells the Ticket the run is tracked against, every Ticket whose CI result
+// reads its commit, and the Ticket the replaced attempt was tracked against;
+// a run reported unchanged, or pruning alone, tells nobody. It sweeps
+// whether it wrote anything or not: a failed result can make its commit's
+// item Auto-fix ready.
+type ciRunsFact struct {
+	in api.ReportCIRunsInput
+}
+
+func (ciRunsFact) sweeps() bool { return true }
+
+func (f ciRunsFact) write(c *Core, w store.Writer, key string) (api.Written[api.CIRunsView], []int, error) {
+	if err := foundation.Writable(w, key); err != nil {
+		return api.Written[api.CIRunsView]{}, nil, err
+	}
+	p, _ := w.Project(key)
+	if !landingPolicies(p).RunsCIWatcher() {
+		return api.Written[api.CIRunsView]{}, nil, &api.Error{Code: api.ActionNotAllowed, Message: "CI Tracking is off on " + key + ", so it tracks no CI Runs"}
+	}
+	reported := api.CIRunsView{Runs: []api.CIRunView{}}
+	var tell []int
+	stored := w.CIRuns(key)
+	kept := ci.Kept(slices.Clone(stored), c.now())
+	runs := slices.Clone(kept)
+	pruned := len(kept) < len(stored)
+	var written []domain.CIRun
+	for i, v := range f.in.Runs {
+		run, err := c.ciRunOf(w, p, v, fmt.Sprintf("runs[%d]", i))
+		if err != nil {
+			return api.Written[api.CIRunsView]{}, nil, err
+		}
+		at := slices.IndexFunc(runs, func(r domain.CIRun) bool {
+			return r.Repository == run.Repository && r.ID == run.ID && r.Attempt == run.Attempt
+		})
+		switch {
+		case at < 0:
+			runs = append(runs, run)
+		case reflect.DeepEqual(runs[at], run):
+			reported.Runs = append(reported.Runs, ciRunView(key, run))
+			continue
+		default:
+			if runs[at].Ticket != 0 {
+				tell = append(tell, runs[at].Ticket)
+			}
+			runs[at] = run
+		}
+		written = append(written, run)
+		reported.Runs = append(reported.Runs, ciRunView(key, run))
+	}
+	tell = append(tell, ticketsToTellOf(c.ciOf(w, p, ticketsPushing(w, key, written)), written)...)
+	if len(written) > 0 || pruned {
+		if err := w.PutCIRuns(key, runs); err != nil {
+			return api.Written[api.CIRunsView]{}, nil, err
+		}
+	}
+	if f.in.Full {
+		return api.Written[api.CIRunsView]{Record: &reported}, tell, nil
+	}
+	ack := api.Acknowledgement{ID: key, Updated: c.now(), Changed: []string{}}
+	if len(written) > 0 {
+		ack.Changed = []string{"runs"}
+	}
+	return api.Written[api.CIRunsView]{Acknowledgement: ack}, tell, nil
+}
+
+// ticketsToTellOf are the Tickets a write of runs changes the view of: the
+// Ticket each is tracked against and those whose CI result reads its commit.
+// A run tracked against a Ticket that has since pushed another still marks
+// that Ticket.
+func ticketsToTellOf(d *ci.Derivation, runs []domain.CIRun) []int {
+	var read []int
 	for _, run := range runs {
 		if run.Ticket == 0 {
 			continue
 		}
-		changed[run.Ticket] = true
+		read = append(read, run.Ticket)
 		for _, t := range d.TicketsReading(run.Repository, run.Commit) {
-			changed[t.Number] = true
+			read = append(read, t.Number)
 		}
 	}
+	return read
 }
 
 // ticketsPushing are the Tickets that pushed the commit of one of runs

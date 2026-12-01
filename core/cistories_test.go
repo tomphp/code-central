@@ -78,20 +78,40 @@ func TestCIStories(t *testing.T) {
 		{name: "a duplicate push still sweeps Auto-fix", autoFix: 3, steps: []ciStep{
 			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
 			{name: "fails unswept", do: storedFailedRun(1, "abc123", 5)},
-			{name: "again", do: push("acme-5", "abc123"), told: []string{"acme-10", "acme-5", "acme-5"},
-				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
-					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
-					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
+			{name: "again", do: push("acme-5", "abc123"), told: []string{"acme-10", "acme-5", "acme-5"}, opened: firstFix()},
 		}},
 		{name: "a Ticket riding onto a failed commit makes its item Auto-fix ready", autoFix: 3, steps: []ciStep{
 			{name: "in review", do: moveTo(6, domain.InReview)},
 			{name: "push", do: push("acme-6", "abc123"), told: []string{"acme-6"}},
 			{name: "fails", do: ciRunOn(1, "abc123", "acme-6", domain.CICompleted, domain.CIFailure), told: []string{"acme-6"}},
 			{name: "rides", do: push("acme-5", "abc123"), told: []string{"acme-5", "acme-6", "acme-10", "acme-5", "acme-5"},
-				results: map[string]api.CIResult{"acme-5": api.CIFailed},
-				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
-					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
-					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
+				results: map[string]api.CIResult{"acme-5": api.CIFailed}, opened: firstFix()},
+		}},
+		{name: "a run reported unchanged tells nobody", steps: []ciStep{
+			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5"}},
+			{name: "again", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure)},
+		}},
+		{name: "a run moved to another commit tells the Ticket it was tracked against", steps: []ciStep{
+			{name: "push acme-5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+			{name: "push acme-6", do: push("acme-6", "def456"), told: []string{"acme-6"}},
+			{name: "running", do: ciRunOn(1, "abc123", "acme-5", domain.CIInProgress, ""), told: []string{"acme-5"}},
+			{name: "moved", do: ciRunOn(1, "def456", "acme-6", domain.CIInProgress, ""), told: []string{"acme-5", "acme-6"}},
+		}},
+		{name: "a run on a commit read by several Tickets tells each in ascending order", steps: []ciStep{
+			{name: "acme-8", do: push("acme-8", "abc123"), told: []string{"acme-8"}},
+			{name: "acme-6", do: push("acme-6", "abc123"), told: []string{"acme-6", "acme-8"}},
+			{name: "acme-5", do: push("acme-5", "abc123"), told: []string{"acme-5", "acme-6", "acme-8"}},
+			{name: "passes", do: ciRunOn(1, "abc123", "acme-6", domain.CICompleted, domain.CISuccess), told: []string{"acme-5", "acme-6", "acme-8"},
+				results: map[string]api.CIResult{"acme-5": api.CIPassed, "acme-6": api.CIPassed, "acme-8": api.CIPassed}},
+		}},
+		{name: "with Auto-fix on a failed run opens one Fix Ticket and the limit stops the next", autoFix: 1, steps: []ciStep{
+			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5", "acme-10", "acme-5", "acme-5"}, opened: firstFix()},
+			{name: "fix accepted", do: moveTo(10, domain.Accepted)},
+			{name: "fix pushed", do: push("acme-10", "def456"), told: []string{"acme-10"}},
+			{name: "fix fails", do: ciRunOn(2, "def456", "acme-10", domain.CICompleted, domain.CIFailure), told: []string{"acme-10"}},
+			{name: "no second fix", do: func(t *testing.T, f fixture) { f.noTicket(t, "acme-11") }},
 		}},
 		{name: "cancelling an auto Fix Ticket hands its failure back and opens no new one", autoFix: 3, steps: []ciStep{
 			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
@@ -102,10 +122,7 @@ func TestCIStories(t *testing.T) {
 		{name: "turning Auto-fix on opens a Fix Ticket for an item already waiting", steps: []ciStep{
 			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
 			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5"}},
-			{name: "on", do: autoFixOn(3), told: []string{"acme-10", "acme-5", "acme-5"},
-				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
-					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
-					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
+			{name: "on", do: autoFixOn(3), told: []string{"acme-10", "acme-5", "acme-5"}, opened: firstFix()},
 		}},
 		{name: "New fix Ticket creates the CI Fixes Spec on first use, then the Fix Ticket, its response and the comment", steps: []ciStep{
 			{name: "push 5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
@@ -149,10 +166,7 @@ func TestCIStories(t *testing.T) {
 			{name: "refused", do: push("acme-5", "abc123"), told: []string{"acme-10"}},
 			{name: "accepted again", do: moveTo(5, domain.Accepted)},
 			{name: "sweeps", do: push("acme-5", "abc123"), told: []string{"acme-5", "acme-5"},
-				results: map[string]api.CIResult{"acme-5": api.CIFailed},
-				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
-					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
-					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
+				results: map[string]api.CIResult{"acme-5": api.CIFailed}, opened: firstFix()},
 		}},
 	} {
 		t.Run(s.name, s.run)
