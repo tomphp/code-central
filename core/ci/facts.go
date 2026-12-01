@@ -37,6 +37,8 @@ type Repository struct {
 	// Watcher says while it doesn't.
 	Watched bool
 	Message string
+	// LocalOnly says it has no Clone URL, so nothing is pushed there.
+	LocalOnly bool
 }
 
 // HasCIResults reports whether a Ticket pushing to r has a CI result

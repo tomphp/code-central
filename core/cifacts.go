@@ -18,9 +18,9 @@ func (c *Core) ciOf(r store.Reader, p domain.Project, tickets []domain.Ticket) *
 	policies := landingPolicies(p)
 	watcher := c.watchers.view(watcherKey{api.WatcherCI, p.Key}, now)
 	f := ci.Facts{Project: p, Now: now, Tickets: tickets, Default: policies.Default()}
-	for _, repo := range p.RepositoryList() {
+	for _, repo := range repositoriesView(p) {
 		f.Repositories = append(f.Repositories, ci.Repository{Name: repo.Name, Policy: policies.In(repo.Name), Tracked: watchesCI(p, repo.Name),
-			Watched: watcherWatches(watcher, repo.Name), Message: watcherMessageFor(watcher, repo.Name)})
+			Watched: watcherWatches(watcher, repo.Name), Message: watcherMessageFor(watcher, repo.Name), LocalOnly: repo.LocalOnly})
 	}
 	if slices.ContainsFunc(f.Repositories, ci.Repository.HasCIResults) {
 		f.Runs = r.CIRuns(p.Key)

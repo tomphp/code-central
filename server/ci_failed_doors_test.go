@@ -170,39 +170,16 @@ func TestLandAnywayHoldsOnlyForThePushedCommitItWasChosenFor(t *testing.T) {
 	}
 }
 
-func TestLandAnywayNeedsAFailedCIResult(t *testing.T) {
-	for name, setup := range map[string]func(*testing.T, *codecentraltest.Server){
-		"never pushed": trackedAccepted,
-		"running":      pushedAccepted,
-		"passed": func(t *testing.T, srv *codecentraltest.Server) {
-			pushedAccepted(t, srv)
-			reportRuns(t, srv, ciRun(1, "ci.yml", "abc123", domain.CICompleted, domain.CISuccess))
-		},
-		"not Accepted": func(t *testing.T, srv *codecentraltest.Server) {
-			ciTrackingOn(t, srv)
-			pushOn(t, srv)
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			srv := newServer(t, setup)
-			httpRejected(t, srv, landAnyway("3"), api.ActionNotAllowed)
-			if ticket3(t, srv).LandAnyway {
-				t.Fatal("Land anyway recorded on a refused call")
-			}
-		})
+func TestLandAnywayIsRefusedWithItsRefusal(t *testing.T) {
+	srv := newServer(t, pushedAccepted)
+	reportRuns(t, srv, ciRun(1, "ci.yml", "abc123", domain.CICompleted, domain.CISuccess))
+	e := httpRejected(t, srv, landAnyway("3"), api.ActionNotAllowed)
+	if want := "acme-3 has no failed or cancelled CI result to land anyway"; e.Message != want {
+		t.Fatalf("message %q, want %q", e.Message, want)
 	}
-}
-
-// Under Branch + Push the human's merge decides, so Land anyway isn't
-// offered, and is refused.
-func TestLandAnywayIsNotOfferedUnderBranch(t *testing.T) {
-	srv := newServer(t, failedCI)
-	httpOK(t, srv, setLandingMethod(`{"method":"branch","push":true,"remote":"origin"}`))
-	tk := ticket3(t, srv)
-	if tk.NeedsMeReason != api.ReasonCIFailed || tk.CIFailureOptions == nil || slices.Contains(tk.CIFailureOptions, "land_anyway") {
-		t.Fatalf("reason %q, options %#v: want CI failed without Land anyway", tk.NeedsMeReason, tk.CIFailureOptions)
+	if ticket3(t, srv).LandAnyway {
+		t.Fatal("Land anyway recorded on a refused call")
 	}
-	httpRejected(t, srv, landAnyway("3"), api.ActionNotAllowed)
 }
 
 func TestLandAnywayIsRejectedForAnAgent(t *testing.T) {

@@ -216,7 +216,7 @@ func leadOf(g []domain.Ticket, t domain.Ticket) (lead, waiting bool) {
 // failure options, which decide instead.
 func (e *evaluation) takesSpecFixTicket(t domain.Ticket) bool {
 	lead, _ := e.evaluated().specPullRequestLead(t)
-	return lead && len(e.ciFailureOptions(t)) == 0
+	return lead && !e.offersCIFailureOptions(t)
 }
 
 // newSpecFixTicket is new_fix_ticket on a Spec's lead Ticket while its

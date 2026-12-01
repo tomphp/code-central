@@ -164,7 +164,7 @@ func autoFixActs(p domain.Project) bool {
 // limit.
 func (e *evaluation) planAutoFix(it ci.Item) (autoFixPlan, autoFixStatus) {
 	p := e.p
-	if !autoFixActs(p) || it.Reason != api.ReasonCIFailed || !slices.Contains(ciItemOptions(e.r, p, it), api.OptionNewFixTicket) || landingPolicyIn(p, it.Repository).LandsByPullRequest() {
+	if !autoFixActs(p) || it.Reason != api.ReasonCIFailed || !e.itemOptions(it.Tickets[0], it)[api.OptionNewFixTicket].Offered || landingPolicyIn(p, it.Repository).LandsByPullRequest() {
 		return autoFixPlan{}, autoFixLeaves
 	}
 	record := ci.RecordName(p.Key, it.Repository)

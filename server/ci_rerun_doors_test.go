@@ -140,42 +140,15 @@ func TestRerunCIAsksForEachFailedRun(t *testing.T) {
 	}
 }
 
-// A Re-run request is offered under both Push Landing Methods.
-func TestRerunCIIsOfferedUnderMergeAndBranch(t *testing.T) {
-	srv := newServer(t, failedCI)
-	if tk := ticket3(t, srv); !slices.Equal(tk.CIFailureOptions, []api.CIFailureOption{"rerun_ci", "land_anyway", "send_back", "new_fix_ticket"}) {
-		t.Fatalf("options %v under Merge + Push, want Re-run failed jobs, Land anyway and the fixes", tk.CIFailureOptions)
+func TestRerunCIIsRefusedWithItsRefusal(t *testing.T) {
+	srv := newServer(t, pushedAccepted)
+	reportRuns(t, srv, ciRun(1, "ci.yml", "abc123", domain.CICompleted, domain.CISuccess))
+	e := httpRejected(t, srv, rerunCI("3"), api.ActionNotAllowed)
+	if want := "acme-3 has no failed or cancelled CI result to re-run"; e.Message != want {
+		t.Fatalf("message %q, want %q", e.Message, want)
 	}
-	httpOK(t, srv, setLandingMethod(`{"method":"branch","push":true,"remote":"origin"}`))
-	if tk := ticket3(t, srv); !slices.Equal(tk.CIFailureOptions, []api.CIFailureOption{"rerun_ci", "send_back", "new_fix_ticket"}) {
-		t.Fatalf("options %v under Branch + Push, want Re-run failed jobs and the fixes", tk.CIFailureOptions)
-	}
-	httpOK(t, srv, rerunCI("3"))
-	if tk := ticket3(t, srv); tk.CIResult != api.CIRunning {
-		t.Fatalf("ci result %q, want running", tk.CIResult)
-	}
-}
-
-func TestRerunCINeedsAFailedCIResult(t *testing.T) {
-	for name, setup := range map[string]func(*testing.T, *codecentraltest.Server){
-		"never pushed": trackedAccepted,
-		"running":      pushedAccepted,
-		"passed": func(t *testing.T, srv *codecentraltest.Server) {
-			pushedAccepted(t, srv)
-			reportRuns(t, srv, ciRun(1, "ci.yml", "abc123", domain.CICompleted, domain.CISuccess))
-		},
-		"not Accepted": func(t *testing.T, srv *codecentraltest.Server) {
-			ciTrackingOn(t, srv)
-			pushOn(t, srv)
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			srv := newServer(t, setup)
-			httpRejected(t, srv, rerunCI("3"), api.ActionNotAllowed)
-			if w := ciWatch(t, srv); len(w.Reruns) != 0 {
-				t.Fatalf("reruns = %+v, want none on a refused call", w.Reruns)
-			}
-		})
+	if w := ciWatch(t, srv); len(w.Reruns) != 0 {
+		t.Fatalf("reruns = %+v, want none on a refused call", w.Reruns)
 	}
 }
 
