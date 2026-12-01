@@ -115,4 +115,14 @@ describe("a Project Options form", () => {
     expect(command()).toHaveValue("make check");
     expect(saveButton()).toBeDisabled();
   });
+
+  it("drops an edited draft when the Project changes underneath it", async () => {
+    const w = await fresh();
+
+    await userEvent.type(command(), "npm test");
+    await w.api.setCheckCommand("acme", "make check");
+    await settle(w);
+    expect(command()).toHaveValue("make check");
+    expect(saveButton()).toBeDisabled();
+  });
 });
