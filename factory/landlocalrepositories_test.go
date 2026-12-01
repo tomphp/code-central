@@ -165,7 +165,7 @@ func TestUnderBranchAndPushAcceptPushesTheBranchOnlyWhereThereIsACloneURL(t *tes
 
 func TestATicketWaitingOnCIInARepositoryWhoseCloneURLIsClearedLandsThereWithNoGate(t *testing.T) {
 	t.Parallel()
-	h, apiRepo, r, id := gatedInTwo(t, false)
+	h, apiRepo, r, id := gatedInTwo(t)
 	tk := h.WantState(id, domain.Accepted)
 	apiPushed := pushedIn(tk, "api")
 	if apiPushed == "" || landedIn(tk, "api") != "" {
