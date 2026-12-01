@@ -7,6 +7,16 @@ import (
 	"github.com/tomoram/code-central/domain"
 )
 
+// sharedFailure is acme-5 and acme-8 pushing one commit, whose run fails:
+// the CI item lists both.
+func sharedFailure() []ciStep {
+	return []ciStep{
+		{name: "push 5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+		{name: "push 8", do: push("acme-8", "abc123"), told: []string{"acme-8", "acme-5"}},
+		{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5", "acme-8"}},
+	}
+}
+
 func TestCIStories(t *testing.T) {
 	for _, s := range []ciStory{
 		{name: "a push, then its run running and passing", steps: []ciStep{
@@ -19,31 +29,22 @@ func TestCIStories(t *testing.T) {
 			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5"}, results: map[string]api.CIResult{"acme-5": api.CIFailed}},
 			{name: "land anyway", do: landAnyway("acme-5"), told: []string{"acme-5"}},
 		}},
-		{name: "Land anyway tells every listed Ticket, and nobody when already chosen", steps: []ciStep{
-			{name: "push 5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
-			{name: "push 8", do: push("acme-8", "abc123"), told: []string{"acme-8", "acme-5"}},
-			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5", "acme-8"}},
-			{name: "land anyway", do: landAnyway("acme-8"), told: []string{"acme-5", "acme-8"}},
-			{name: "again", do: landAnyway("acme-5")},
-		}},
-		{name: "Re-run failed jobs tells every listed Ticket, and nobody when already requested", steps: []ciStep{
-			{name: "push 5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
-			{name: "push 8", do: push("acme-8", "abc123"), told: []string{"acme-8", "acme-5"}},
-			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5", "acme-8"}},
-			{name: "re-run", do: rerun("acme-8"), told: []string{"acme-5", "acme-8"},
+		{name: "Land anyway tells every listed Ticket, and nobody when already chosen", steps: append(sharedFailure(),
+			ciStep{name: "land anyway", do: landAnyway("acme-8"), told: []string{"acme-5", "acme-8"}},
+			ciStep{name: "again", do: landAnyway("acme-5")},
+		)},
+		{name: "Re-run failed jobs tells every listed Ticket, and nobody when already requested", steps: append(sharedFailure(),
+			ciStep{name: "re-run", do: rerun("acme-8"), told: []string{"acme-5", "acme-8"},
 				results: map[string]api.CIResult{"acme-5": api.CIRunning, "acme-8": api.CIRunning}},
-			{name: "again", do: rerun("acme-5")},
-		}},
-		{name: "New fix Ticket tells every listed Ticket, and nobody when one is recorded", steps: []ciStep{
-			{name: "push 5", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
-			{name: "push 8", do: push("acme-8", "abc123"), told: []string{"acme-8", "acme-5"}},
-			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5", "acme-8"}},
-			{name: "new fix Ticket", do: newFixTicket("acme-8"), told: []string{"acme-10", "acme-5", "acme-8", "acme-8"},
+			ciStep{name: "again", do: rerun("acme-5")},
+		)},
+		{name: "New fix Ticket tells every listed Ticket, and nobody when one is recorded", steps: append(sharedFailure(),
+			ciStep{name: "new fix Ticket", do: newFixTicket("acme-8"), told: []string{"acme-10", "acme-5", "acme-8", "acme-8"},
 				results: map[string]api.CIResult{"acme-5": api.CIFailed, "acme-8": api.CIFailed},
 				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-8: Third", failed: "acme-8",
 					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-8 stays Accepted and lands when a later commit passes CI."}},
-			{name: "again", do: newFixTicketRefused("acme-5")},
-		}},
+			ciStep{name: "again", do: newFixTicketRefused("acme-5")},
+		)},
 		{name: "a second push of a commit tells the Ticket that pushed it first", steps: []ciStep{
 			{name: "first", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
 			{name: "second", do: push("acme-8", "abc123"), told: []string{"acme-8", "acme-5"},
