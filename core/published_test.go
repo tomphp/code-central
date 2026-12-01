@@ -72,10 +72,10 @@ func TestTheWorkflowSaysWhatCountsAsNeedsMe(t *testing.T) {
 	w := workflow(t)
 	want := []api.NeedsMeReason{
 		api.ReasonNeedsAnswer, api.ReasonAnswered, api.ReasonStopped, api.ReasonSilentClaim, api.ReasonLongClaim, api.ReasonFailed,
-		api.ReasonInReview, api.ReasonCIFailed, api.ReasonCICancelled, api.ReasonBaseDiverged, api.ReasonBaseMissing, api.ReasonRepositoryMissing, api.ReasonPullRequestClosed, api.ReasonToMerge, api.ReasonCIUnavailable, api.ReasonAcceptedNotLanded, api.ReasonBlockedByCancelled, api.ReasonNewIssue, api.ReasonClosedExternally,
+		api.ReasonInReview, api.ReasonCIFailed, api.ReasonCICancelled, api.ReasonBaseDiverged, api.ReasonBaseMissing, api.ReasonRepositoryMissing, api.ReasonManagedFactoryFailed, api.ReasonPullRequestClosed, api.ReasonToMerge, api.ReasonCIUnavailable, api.ReasonAcceptedNotLanded, api.ReasonBlockedByCancelled, api.ReasonNewIssue, api.ReasonClosedExternally,
 	}
 	if len(w.NeedsMe) != len(want) {
-		t.Fatalf("Needs Me reasons %v, want the nineteen in group order", w.NeedsMe)
+		t.Fatalf("Needs Me reasons %v, want the twenty in group order", w.NeedsMe)
 	}
 	for i, r := range w.NeedsMe {
 		if r.Reason != want[i] || r.Meaning == "" {

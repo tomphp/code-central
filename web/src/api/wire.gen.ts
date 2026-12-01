@@ -32,6 +32,7 @@ export const NEEDS_ME_REASONS = [
   "base_diverged",
   "base_missing",
   "repository_missing",
+  "managed_factory_failed",
   "pull_request_closed",
   "to_merge",
   "ci_unavailable",
@@ -220,6 +221,19 @@ export const FACTORY_STATUS_NAMES = [
   "offline",
 ] as const;
 export type FactoryStatusName = (typeof FACTORY_STATUS_NAMES)[number];
+
+// ManagedFactoryStatus is where a Managed Factory stands. A Project with no
+// Managed Factory set up has none.
+export const MANAGED_FACTORY_STATUSES = [
+  "stopped",
+  "starting",
+  "running",
+  "restarting",
+  "failed",
+  "waiting",
+  "elsewhere",
+] as const;
+export type ManagedFactoryStatus = (typeof MANAGED_FACTORY_STATUSES)[number];
 
 // BaseState is the state of the local base a Factory reports.
 export const BASE_STATES = [
@@ -2071,6 +2085,22 @@ export interface ManagedFactoryView {
   // Start is the human's Start, naming the service that is to run it,
   // until a Stop or a Failure.
   start?: StartMarkView;
+  // Status is where it stands, as every service sharing the Store reads
+  // it on the Factory Status tick.
+  status: ManagedFactoryStatus;
+  // FactoryStatus is its Heartbeat's online or draining while it is
+  // running.
+  factory_status?: FactoryStatusName;
+  // ServiceHost is the host of the service running it, while one does.
+  service_host?: string;
+  // Restarting is its crash restarts while it waits for its next start.
+  restarting?: ManagedFactoryRestartingView;
+  // Started are the Path and options it started with, while a service
+  // runs it.
+  started?: ManagedFactoryStartedView;
+  // RestartNeeded is whether Started differs from the settings, so they
+  // take effect only once it restarts.
+  restart_needed: boolean;
 }
 
 // RepositoryView is one of a Project's Repositories as every Project read
@@ -2849,6 +2879,28 @@ export interface StartMarkView {
   at: string;
 }
 
+// ManagedFactoryRestartingView is a crashed Managed Factory's restarts: how
+// many, the last line it wrote, and when it next starts.
+export interface ManagedFactoryRestartingView {
+  restarts: number;
+  last_line: string;
+  next_start: string;
+}
+
+// ManagedFactoryStartedView is the Path and options a Managed Factory
+// started with.
+export interface ManagedFactoryStartedView {
+  path: string;
+  harness: string;
+  model: string;
+  effort: string;
+  bypass_permissions: boolean;
+  no_chat: boolean;
+  poll_seconds: number;
+  verbose: boolean;
+  harness_args: string[];
+}
+
 // CloneView is a Repository's clone as the Factory last reported it;
 // absent while no Factory is reporting.
 export interface CloneView {
@@ -3041,6 +3093,10 @@ export interface NeedsMeRow {
   // RepositoryMissing is the missing Repository's path, Clone URL,
   // problem and fix (Repository missing, whose row has no Ticket).
   repository_missing?: RepositoryMissingView;
+  // ManagedFactoryFailed is the Failure's reason, the Managed Factory's
+  // host and the action that starts it (Managed Factory failed, whose
+  // row has no Ticket).
+  managed_factory_failed?: ManagedFactoryFailedView;
   // NotLanded is the Repositories the Ticket has landed in and those it
   // hasn't, with why (Accepted but not landed, while the Project has
   // several Repositories).
@@ -3206,6 +3262,14 @@ export interface RepositoryMissingView {
   clone_url: string;
   problem: string;
   fix: string;
+}
+
+// ManagedFactoryFailedView is a Managed Factory failed item's detail: the
+// Failure's reason, the host it runs on, and the action that starts it.
+export interface ManagedFactoryFailedView {
+  reason: string;
+  host: string;
+  action: string;
 }
 
 // NotLandedView is an Accepted but not landed item's Repositories, while

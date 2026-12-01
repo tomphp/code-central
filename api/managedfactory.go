@@ -28,6 +28,80 @@ type ManagedFactoryView struct {
 	// Start is the human's Start, naming the service that is to run it,
 	// until a Stop or a Failure.
 	Start *StartMarkView `json:"start,omitempty"`
+	// Status is where it stands, as every service sharing the Store reads
+	// it on the Factory Status tick.
+	Status ManagedFactoryStatus `json:"status"`
+	// FactoryStatus is its Heartbeat's online or draining while it is
+	// running.
+	FactoryStatus FactoryStatusName `json:"factory_status,omitempty"`
+	// ServiceHost is the host of the service running it, while one does.
+	ServiceHost string `json:"service_host,omitempty"`
+	// Restarting is its crash restarts while it waits for its next start.
+	Restarting *ManagedFactoryRestartingView `json:"restarting,omitempty"`
+	// Started are the Path and options it started with, while a service
+	// runs it.
+	Started *ManagedFactoryStartedView `json:"started,omitempty"`
+	// RestartNeeded is whether Started differs from the settings, so they
+	// take effect only once it restarts.
+	RestartNeeded bool `json:"restart_needed"`
+}
+
+// ManagedFactoryStatus is where a Managed Factory stands. A Project with no
+// Managed Factory set up has none.
+type ManagedFactoryStatus string
+
+const (
+	// ManagedFactoryStopped is stopped by the human, or not to run by
+	// itself and not started.
+	ManagedFactoryStopped ManagedFactoryStatus = "stopped"
+	// ManagedFactoryStarting is to run, or started, with no Heartbeat yet.
+	ManagedFactoryStarting ManagedFactoryStatus = "starting"
+	// ManagedFactoryRunning is running, with its Heartbeat's status.
+	ManagedFactoryRunning ManagedFactoryStatus = "running"
+	// ManagedFactoryRestarting crashed and waits for its next start.
+	ManagedFactoryRestarting ManagedFactoryStatus = "restarting"
+	// ManagedFactoryFailed stopped for something only the human can fix.
+	ManagedFactoryFailed ManagedFactoryStatus = "failed"
+	// ManagedFactoryWaiting is to run, with no live service on its host.
+	ManagedFactoryWaiting ManagedFactoryStatus = "waiting"
+	// ManagedFactoryElsewhere is run by a service on another host.
+	ManagedFactoryElsewhere ManagedFactoryStatus = "elsewhere"
+)
+
+// ManagedFactoryStatuses are the Managed Factory statuses.
+func ManagedFactoryStatuses() []ManagedFactoryStatus {
+	return []ManagedFactoryStatus{ManagedFactoryStopped, ManagedFactoryStarting, ManagedFactoryRunning, ManagedFactoryRestarting,
+		ManagedFactoryFailed, ManagedFactoryWaiting, ManagedFactoryElsewhere}
+}
+
+// ManagedFactoryFailedView is a Managed Factory failed item's detail: the
+// Failure's reason, the host it runs on, and the action that starts it.
+type ManagedFactoryFailedView struct {
+	Reason string `json:"reason"`
+	Host   string `json:"host"`
+	Action string `json:"action"`
+}
+
+// ManagedFactoryRestartingView is a crashed Managed Factory's restarts: how
+// many, the last line it wrote, and when it next starts.
+type ManagedFactoryRestartingView struct {
+	Restarts  int       `json:"restarts"`
+	LastLine  string    `json:"last_line"`
+	NextStart time.Time `json:"next_start"`
+}
+
+// ManagedFactoryStartedView is the Path and options a Managed Factory
+// started with.
+type ManagedFactoryStartedView struct {
+	Path              string   `json:"path"`
+	Harness           string   `json:"harness"`
+	Model             string   `json:"model"`
+	Effort            string   `json:"effort"`
+	BypassPermissions bool     `json:"bypass_permissions"`
+	NoChat            bool     `json:"no_chat"`
+	PollSeconds       int      `json:"poll_seconds"`
+	Verbose           bool     `json:"verbose"`
+	HarnessArgs       []string `json:"harness_args"`
 }
 
 // StopMarkView is the Stop mark: drain or force_stop, and when.

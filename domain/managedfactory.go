@@ -76,6 +76,13 @@ func (s ManagedFactorySettings) Defaulted() (ManagedFactorySettings, *ManagedFac
 	return s, nil
 }
 
+// StartsLike reports whether s and o start the same Factory: the same Path
+// and options, whatever their Host and Auto start.
+func (s ManagedFactorySettings) StartsLike(o ManagedFactorySettings) bool {
+	return slices.Equal(s.HarnessArgs, o.HarnessArgs) && s.Path == o.Path && s.Harness == o.Harness && s.Model == o.Model &&
+		s.Effort == o.Effort && s.BypassPermissions == o.BypassPermissions && s.NoChat == o.NoChat && s.Poll == o.Poll && s.Verbose == o.Verbose
+}
+
 // isAbsoluteClonePath reports whether p is absolute on the host's own
 // system, which needn't be this one's: rooted, or under a drive letter.
 func isAbsoluteClonePath(p string) bool {

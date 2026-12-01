@@ -213,5 +213,6 @@ func (c *Core) managedFactoryView(p domain.Project) *api.ManagedFactoryView {
 	if s := m.Start; s != nil {
 		v.Start = &api.StartMarkView{Service: s.Service, At: s.At}
 	}
+	c.setManagedFactoryStatus(v, p.Key, m)
 	return v
 }
