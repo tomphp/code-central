@@ -16,6 +16,9 @@ import sys
 LIMIT = 300
 SOURCE = re.compile(r"\.(go|ts|tsx|js|mjs)$")
 SAVED_OUTPUT = re.compile(r"/tool-results/[^/]+\.txt$")
+SED_RANGE = re.compile(r"(\d+)(?:,(\d+|\$))?p")
+SEPARATORS = {"&&", "||", ";", ";;", "&"}
+PIPE_OR_REDIRECT = {"|", "|&", ">", ">>", "<", "<<", "<<<", ">&", "&>"}
 OUTLINE_CAP = 60
 GO_FILE = re.compile(r"\.go$")
 GO_DECL = re.compile(r"(func|type|var|const)\b")
@@ -60,40 +63,111 @@ def watched(path):
     return SOURCE.search(path) or SAVED_OUTPUT.search(path)
 
 
-def long_cats(command, cwd):
-    """The long watched files a command cats whole, outside a pipe.
+def commands(command):
+    """Each simple command's words, split at `&&`, `||`, `;` and newlines
+    outside quotes. Pipes and redirects stay as words."""
+    out = []
+    for line in command.split("\n"):
+        lex = shlex.shlex(line, posix=True, punctuation_chars=True)
+        lex.whitespace_split = True
+        try:
+            words = list(lex)
+        except ValueError:
+            continue
+        current = []
+        for w in words:
+            if w in SEPARATORS:
+                out.append(current)
+                current = []
+            else:
+                current.append(w)
+        out.append(current)
+    return out
+
+
+def shown(path, w, cwd):
+    return path if os.path.isabs(w) else os.path.relpath(path, cwd)
+
+
+def cat_reads(words, cwd):
+    out = []
+    for w in words[1:]:
+        if w.startswith("-"):
+            continue
+        base = w if os.path.isabs(w) else os.path.join(cwd, w)
+        for path in sorted(glob.glob(base)) or [base]:
+            if watched(path):
+                out.append((shown(path, w, cwd), lines(path, cwd)))
+    return out
+
+
+def sed_span(script, total):
+    n = 0
+    for start, end in SED_RANGE.findall(script):
+        last = total if end == "$" else int(end or start)
+        n += max(last - int(start) + 1, 1)
+    return n
+
+
+def sed_reads(words, cwd):
+    """Lines a `sed -n` prints from each watched file, over all its ranges."""
+    scripts, rest, quiet, i = [], [], False, 1
+    while i < len(words):
+        w = words[i]
+        if w.startswith("--"):
+            quiet = quiet or w in ("--quiet", "--silent")
+            if w.startswith("--expression="):
+                scripts.append(w.split("=", 1)[1])
+        elif w.startswith("-") and len(w) > 1:
+            quiet = quiet or "n" in w
+            if "i" in w:
+                return []
+            if "e" in w:
+                tail = w.split("e", 1)[1]
+                if tail:
+                    scripts.append(tail)
+                elif i + 1 < len(words):
+                    i += 1
+                    scripts.append(words[i])
+        else:
+            rest.append(w)
+        i += 1
+    if not scripts and rest:
+        scripts.append(rest.pop(0))
+    if not quiet:
+        return []
+    out = []
+    for w in rest:
+        path = w if os.path.isabs(w) else os.path.join(cwd, w)
+        if watched(path):
+            total = lines(path, cwd)
+            out.append((shown(path, w, cwd), sum(sed_span(s, total) for s in scripts)))
+    return out
+
+
+def long_reads(command, cwd):
+    """The watched files a command reads at length outside a pipe, when
+    together they pass LIMIT lines: whole `cat`s and `sed -n` ranges.
 
     A `cd` earlier in the command moves where later paths are read from,
     and a glob names every file it matches.
     """
     out = []
-    for segment in re.split(r"&&|\|\||;|\n", command):
-        piped = segment.split("|")
-        try:
-            words = shlex.split(piped[0])
-        except ValueError:
-            continue
-        if len(words) == 2 and words[0] == "cd":
-            cwd = os.path.join(cwd, os.path.expanduser(words[1]))
-            continue
-        if not words or words[0] != "cat" or len(piped) > 1 or ">" in piped[0]:
-            continue
-        for w in words[1:]:
-            if w.startswith("-"):
-                continue
-            base = w if os.path.isabs(w) else os.path.join(cwd, w)
-            for path in sorted(glob.glob(base)) or [base]:
-                if watched(path):
-                    n = lines(path, cwd)
-                    if n > LIMIT:
-                        out.append((os.path.relpath(path, cwd) if not os.path.isabs(w) else path, n))
-    return out
+    for segment in commands(command):
+        if len(segment) == 2 and segment[0] == "cd":
+            cwd = os.path.join(cwd, os.path.expanduser(segment[1]))
+        elif segment and not PIPE_OR_REDIRECT.intersection(segment):
+            if segment[0] == "cat":
+                out += cat_reads(segment, cwd)
+            elif segment[0] == "sed":
+                out += sed_reads(segment, cwd)
+    return out if sum(n for _, n in out) > LIMIT else []
 
 
 def deny(found, cwd):
     files = ", ".join(f"{p} ({n} lines)" for p, n in found)
     reason = (
-        f"Read refused: {files} is too long to read whole. Find what you need "
+        f"Read refused: {files} is too long to read at once (over {LIMIT} lines). Find what you need "
         "with `grep -n` (or `go doc ./pkg Name` for a Go API), then read just "
         "that range with `sed -n A,Bp` or Read with offset and limit."
     )
@@ -114,7 +188,7 @@ def main():
     tool, args = event.get("tool_name"), event.get("tool_input") or {}
     found = []
     if tool == "Bash":
-        found = long_cats(args.get("command", ""), cwd)
+        found = long_reads(args.get("command", ""), cwd)
     elif tool == "Read" and not args.get("limit"):
         path = args.get("file_path", "")
         if watched(path) and lines(path, cwd) > LIMIT:
