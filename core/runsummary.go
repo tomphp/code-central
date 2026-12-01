@@ -20,15 +20,15 @@ import (
 // with gh.
 
 // runSummary is the Run summary of it, a CI failed or CI cancelled item.
-func (e *evaluation) runSummary(it ciItem) string {
-	record := ci.RecordName(e.p.Key, it.repository)
+func (e *evaluation) runSummary(it ci.Item) string {
+	record := ci.RecordName(e.p.Key, it.Repository)
 	var runs []domain.CIRun
 	for _, run := range e.projectCI().KeptRuns() {
 		if run.Ticket != 0 && run.Repository == record {
 			runs = append(runs, run)
 		}
 	}
-	cancelled := it.reason == api.ReasonCICancelled
+	cancelled := it.Reason == api.ReasonCICancelled
 	bad := func(c domain.CIConclusion) bool { return c.Failed() }
 	if cancelled {
 		bad = func(c domain.CIConclusion) bool { return c.Cancelled() }
@@ -38,7 +38,7 @@ func (e *evaluation) runSummary(it ciItem) string {
 		verb = "cancelled"
 	}
 	var badRuns []domain.CIRun
-	for _, run := range ci.CountedRuns(it.commit, runs) {
+	for _, run := range ci.CountedRuns(it.Commit, runs) {
 		if run.Status == domain.CICompleted && bad(run.Conclusion) {
 			badRuns = append(badRuns, run)
 		}
@@ -62,11 +62,11 @@ func (e *evaluation) runSummary(it ciItem) string {
 		lines = append(lines, line)
 		logs = append(logs, fmt.Sprintf("`gh run view %d --log-failed`", run.ID))
 	}
-	parts := []string{fmt.Sprintf("CI %s at %s:", verb, it.label(e.p)), strings.Join(lines, "\n")}
+	parts := []string{fmt.Sprintf("CI %s at %s:", verb, itemLabel(e.p, it)), strings.Join(lines, "\n")}
 	if len(logs) > 0 {
 		parts = append(parts, fmt.Sprintf("Read the failed jobs' logs with %s.", strings.Join(logs, ", ")))
 	}
-	if last := e.lastPassedCommit(it.repository, runs); last != "" {
+	if last := e.lastPassedCommit(it.Repository, runs); last != "" {
 		parts = append(parts, fmt.Sprintf("The last commit that passed CI in this Repository is `%s`.", shortCommit(last)))
 	}
 	return strings.Join(parts, "\n\n")
@@ -92,6 +92,6 @@ func (e *evaluation) lastPassedCommit(name string, runs []domain.CIRun) string {
 
 // newFixNote is the note New fix Ticket starts from: the Run summary and
 // the Project's Fix instructions.
-func (e *evaluation) newFixNote(it ciItem) string {
+func (e *evaluation) newFixNote(it ci.Item) string {
 	return e.runSummary(it) + "\n\n" + e.p.CI.AutoFix.FixInstructions()
 }

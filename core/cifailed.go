@@ -32,20 +32,14 @@ func (e *evaluation) ciFailureOptions(t domain.Ticket) []api.CIFailureOption {
 	if !ok {
 		return nil
 	}
-	return e.failureOptions(t, it.repository)
-}
-
-// latestPushed is t's latest pushed commit in any Repository; t must have
-// one.
-func latestPushed(t domain.Ticket) domain.PushedCommit {
-	return t.PushedCommits[len(t.PushedCommits)-1]
+	return e.failureOptions(t, it.Repository)
 }
 
 // acceptFailedCI records on p the human's acceptance of the failed CI
 // result of commit, in the Repository record names, at now, as Land
 // anyway does.
 func acceptFailedCI(p *domain.Project, record, commit string, now time.Time) {
-	respond(p, record, commit, func(res *domain.CIResponse) { res.LandAnyway = now })
+	ci.Respond(p, record, commit, func(res *domain.CIResponse) { res.LandAnyway = now })
 }
 
 // itemRepository is the Repository Name of t's CI item an op acts on:
@@ -61,11 +55,11 @@ func itemRepository(e *evaluation, t domain.Ticket, given string) (string, error
 	case 0:
 		return e.p.Key, nil
 	case 1:
-		return items[0].repository, nil
+		return items[0].Repository, nil
 	}
 	var names []string
 	for _, it := range items {
-		names = append(names, it.repository)
+		names = append(names, it.Repository)
 	}
 	return "", api.InvalidField("repository", "%s has CI items in %s: name the Repository whose item to act on", domain.DisplayID(e.p.Key, t.Number), strings.Join(names, " and "))
 }
@@ -115,7 +109,7 @@ func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseIn
 			return &api.Error{Code: api.ActionNotAllowed, Message: whyNot(p, t, rc)}
 		}
 		it, _ := e.itemIn(t, name)
-		for _, o := range it.tickets {
+		for _, o := range it.Tickets {
 			listed = append(listed, o.Number)
 		}
 		apply(&p, rc)
@@ -220,7 +214,7 @@ func (c *Core) RerunCI(ctx context.Context, key string, in api.CIResponseInput) 
 // rerunnable runs, in the Repository record names, in place of any
 // earlier request.
 func requestRerun(p *domain.Project, record, commit string, runs []domain.CIRun, now time.Time) {
-	respond(p, record, commit, func(res *domain.CIResponse) {
+	ci.Respond(p, record, commit, func(res *domain.CIResponse) {
 		res.Reruns = nil
 		for _, run := range ci.RerunnableRuns(commit, runs) {
 			res.Reruns = append(res.Reruns, domain.CIRunAttempt{ID: run.ID, Attempt: run.Attempt})
@@ -354,7 +348,7 @@ func (c *Core) recordFixTicket(ctx context.Context, key string, failed domain.Ti
 			return whyNotNewFixTicket(key, t)
 		},
 		func(p *domain.Project, rc *ci.RepositoryAnswers) {
-			respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
+			ci.Respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
 		})
 	if err != nil {
 		return err

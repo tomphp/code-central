@@ -52,3 +52,16 @@ func ResponseOf(p domain.Project, record, commit string) domain.CIResponse {
 	}
 	return domain.CIResponse{Repository: record, Commit: commit}
 }
+
+// Respond applies change to p's response to commit in the Repository
+// record names, adding one when p has none, on a copy of the list.
+func Respond(p *domain.Project, record, commit string, change func(*domain.CIResponse)) {
+	rs := slices.Clone(p.CIResponses)
+	i := slices.IndexFunc(rs, func(r domain.CIResponse) bool { return r.Repository == record && r.Commit == commit })
+	if i < 0 {
+		rs = append(rs, domain.CIResponse{Repository: record, Commit: commit})
+		i = len(rs) - 1
+	}
+	change(&rs[i])
+	p.CIResponses = rs
+}

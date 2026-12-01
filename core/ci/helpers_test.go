@@ -73,3 +73,12 @@ func workflow(w string, r domain.CIRun) domain.CIRun {
 }
 
 const running domain.CIConclusion = ""
+
+// failing are runs failing each of commits, finished at minute 5.
+func failing(commits ...string) []domain.CIRun {
+	var runs []domain.CIRun
+	for i, c := range commits {
+		runs = append(runs, run(int64(i+1), c, domain.CIFailure, 5))
+	}
+	return runs
+}

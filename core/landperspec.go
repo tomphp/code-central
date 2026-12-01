@@ -70,7 +70,7 @@ func waitingForSpec(r store.Reader, p domain.Project, t domain.Ticket) bool {
 		return true
 	}
 	if len(rs) < 2 {
-		return ps.LandPerSpecInForce() && (len(t.PushedCommits) == 0 || !latestPushed(t).Pushed.After(backToReady(t)))
+		return ps.LandPerSpecInForce() && (len(t.PushedCommits) == 0 || !ci.LatestPushed(t).Pushed.After(backToReady(t)))
 	}
 	return slices.ContainsFunc(rs, func(cr domain.ChangedRepository) bool {
 		pc, ok := ci.LatestPushedTo(p.Key, t, cr.Name)
@@ -186,7 +186,7 @@ func specWorkOf(r store.Reader, p domain.Project, tickets []domain.Ticket, spec 
 		}
 	}
 	slices.SortFunc(group, func(a, b domain.Ticket) int {
-		if c := entered(a).Compare(entered(b)); c != 0 {
+		if c := foundation.Entered(a).Compare(foundation.Entered(b)); c != 0 {
 			return c
 		}
 		return a.Number - b.Number
@@ -207,7 +207,7 @@ func leadOf(g []domain.Ticket, t domain.Ticket) (lead, waiting bool) {
 	if len(g) == 0 {
 		return false, false
 	}
-	pushed := len(t.PushedCommits) > 0 && latestPushed(t).Pushed.After(backToReady(t))
+	pushed := len(t.PushedCommits) > 0 && ci.LatestPushed(t).Pushed.After(backToReady(t))
 	return g[0].Number == t.Number && pushed, true
 }
 

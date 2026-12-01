@@ -7,6 +7,7 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/ci"
+	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 )
 
@@ -30,7 +31,7 @@ func (c *Core) notLandedReason(p domain.Project, t domain.Ticket, name string, d
 	if why := waitingIn(p, t, name, d); why != "" {
 		return why
 	}
-	lead, since := api.CantLandLead+name+" yet: ", entered(t)
+	lead, since := api.CantLandLead+name+" yet: ", foundation.Entered(t)
 	for i := len(t.Comments) - 1; i >= 0 && !t.Comments[i].Time.Before(since); i-- {
 		if why, ok := strings.CutPrefix(t.Comments[i].Body, lead); ok && t.Comments[i].Actor != string(api.Human) {
 			return strings.TrimSuffix(firstLine(why), ":")
@@ -50,7 +51,7 @@ func waitingIn(p domain.Project, t domain.Ticket, name string, d *ci.Derivation)
 		return fmt.Sprintf("its pull request %d is open", pr.Number)
 	}
 	rc := d.Ticket(t).In(name)
-	if !policy.CIGateHolds() || rc == nil || rc.Latest.Pushed.Before(entered(t)) {
+	if !policy.CIGateHolds() || rc == nil || rc.Latest.Pushed.Before(foundation.Entered(t)) {
 		return ""
 	}
 	switch rc.Result {

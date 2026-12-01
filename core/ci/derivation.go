@@ -108,6 +108,7 @@ func (d *Derivation) repository(t domain.Ticket, r Repository) *RepositoryAnswer
 	if r.Policy.CIGateHolds() && rc.Result == api.CIRunning {
 		rc.Waiting, rc.Unavailable = true, d.unavailable(r, rc)
 	}
+	rc.ItemReason, rc.ItemSince = itemReason(rc)
 	return rc
 }
 

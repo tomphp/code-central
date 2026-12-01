@@ -90,9 +90,9 @@ func (c *Core) sweepAutoFix(ctx context.Context, key string) error {
 			return nil
 		}
 		e := c.evaluate(r, p)
-		for _, it := range e.evaluated().ciItems {
+		for _, it := range e.evaluated().ciItems.List {
 			if _, status := e.planAutoFix(it); status == autoFixReady {
-				ready = append(ready, itemKey{it.repository, it.commit})
+				ready = append(ready, itemKey{it.Repository, it.Commit})
 			}
 		}
 		return nil
@@ -121,8 +121,8 @@ func (c *Core) autoFixItem(ctx context.Context, key string, k itemKey) error {
 	err := c.store.View(func(r store.Reader) error {
 		p, _ := r.Project(key)
 		e := c.evaluate(r, p)
-		for _, it := range e.evaluated().ciItems {
-			if it.repository == k.name && it.commit == k.commit {
+		for _, it := range e.evaluated().ciItems.List {
+			if it.Repository == k.name && it.Commit == k.commit {
 				if plan, status = e.planAutoFix(it); status == autoFixReady && plan.existing == 0 {
 					plan.body = e.autoFixBody(it, plan.mark)
 				}
@@ -162,31 +162,31 @@ func autoFixActs(p domain.Project) bool {
 // sweep never reaches it. One already marked for its commit, left
 // unrecorded by a crash between the two writes, is recorded whatever the
 // limit.
-func (e *evaluation) planAutoFix(it ciItem) (autoFixPlan, autoFixStatus) {
+func (e *evaluation) planAutoFix(it ci.Item) (autoFixPlan, autoFixStatus) {
 	p := e.p
-	if !autoFixActs(p) || it.reason != api.ReasonCIFailed || !slices.Contains(ciItemOptions(e.r, p, it), api.OptionNewFixTicket) || landingPolicyIn(p, it.repository).LandsByPullRequest() {
+	if !autoFixActs(p) || it.Reason != api.ReasonCIFailed || !slices.Contains(ciItemOptions(e.r, p, it), api.OptionNewFixTicket) || landingPolicyIn(p, it.Repository).LandsByPullRequest() {
 		return autoFixPlan{}, autoFixLeaves
 	}
-	record := ci.RecordName(p.Key, it.repository)
-	if res := ci.ResponseOf(p, record, it.commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
+	record := ci.RecordName(p.Key, it.Repository)
+	if res := ci.ResponseOf(p, record, it.Commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
 		return autoFixPlan{}, autoFixLeaves
 	}
-	plan := autoFixPlan{failed: it.tickets[0], name: it.repository, where: inRepository(p, it.repository)}
+	plan := autoFixPlan{failed: it.Tickets[0], name: it.Repository, where: inRepository(p, it.Repository)}
 	tickets := e.tickets()
 	if i := slices.IndexFunc(tickets, func(t domain.Ticket) bool {
-		return t.AutoFix != nil && t.AutoFix.Repository == record && t.AutoFix.Commit == it.commit
+		return t.AutoFix != nil && t.AutoFix.Repository == record && t.AutoFix.Commit == it.Commit
 	}); i >= 0 {
 		plan.existing = tickets[i].Number
 		return plan, autoFixReady
 	}
-	k := itemKey{it.repository, it.commit}
+	k := itemKey{it.Repository, it.Commit}
 	if slices.ContainsFunc(tickets, func(t domain.Ticket) bool {
 		return t.State == domain.Cancelled && e.projectCI().CarriesFailureOf(t, k.name, k.commit)
 	}) {
 		return autoFixPlan{}, autoFixLeaves
 	}
-	mark := domain.AutoFixMark{Attempt: 1, Repository: record, Commit: it.commit}
-	for _, t := range it.tickets {
+	mark := domain.AutoFixMark{Attempt: 1, Repository: record, Commit: it.Commit}
+	for _, t := range it.Tickets {
 		mark.Covers = append(mark.Covers, t.Number)
 		// The next attempt is one more than the highest listed.
 		if t.AutoFix != nil && t.AutoFix.Attempt+1 > mark.Attempt {
@@ -203,6 +203,6 @@ func (e *evaluation) planAutoFix(it ciItem) (autoFixPlan, autoFixStatus) {
 // autoFixBody is the body of the fix Ticket Auto-fix opens for it with
 // mark: the Run summary, the Fix instructions and its attempt of the
 // limit.
-func (e *evaluation) autoFixBody(it ciItem, mark domain.AutoFixMark) string {
+func (e *evaluation) autoFixBody(it ci.Item, mark domain.AutoFixMark) string {
 	return e.newFixNote(it) + fmt.Sprintf("\n\nAuto-fix attempt %d of %d.", mark.Attempt, e.p.CI.AutoFix.AttemptLimit())
 }

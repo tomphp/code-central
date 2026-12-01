@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 )
 
@@ -36,7 +37,7 @@ func (e *evaluation) ciAutoFix(t domain.Ticket, name string) *api.CIAutoFixView 
 // autoFixStoppedLine is it's "Auto-fix stopped" line while Auto-fix has
 // stopped at the limit on it, nil otherwise: each attempt, found by
 // following the chain back from the highest auto fix Ticket it lists.
-func (e *evaluation) autoFixStoppedLine(it ciItem) *api.AutoFixStoppedView {
+func (e *evaluation) autoFixStoppedLine(it ci.Item) *api.AutoFixStoppedView {
 	plan, status := e.planAutoFix(it)
 	if status != autoFixStopped {
 		return nil

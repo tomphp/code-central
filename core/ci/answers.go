@@ -63,6 +63,10 @@ type RepositoryAnswers struct {
 	// commit waits on, and Covering the open auto fix Ticket covering
 	// that commit's CI failed item; either leaves it out of Needs Me.
 	Fixing, Covering *domain.Ticket
+	// ItemReason is the reason of the CI item listing it here, if any,
+	// and ItemSince since when that item waits on it.
+	ItemReason api.NeedsMeReason
+	ItemSince  time.Time
 }
 
 // combine works a's own answers out from its Repositories'.
