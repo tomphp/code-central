@@ -124,6 +124,8 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     setSubagentExploration: (project, on) => operate("set_subagent_exploration", project, { on, full: true }),
     setModelAssignment: (project, on) => operate("set_model_assignment", project, { on, full: true }),
     setParallelTurns: (project, n) => operate("set_parallel_turns", project, { parallel_turns: n, full: true }),
+    setPermissions: (project, change) =>
+      operate("set_permissions", project, "useDefaults" in change ? { use_defaults: true, full: true } : { ...change, full: true }),
     setAutoAccept: (project, kinds) => operate("set_auto_accept", project, { kinds, full: true }),
     setFocusKinds: (project, off) => operate("set_focus_kinds", project, { off, full: true }),
     setCheckCommand: (project, check_command) => operate("set_check_command", project, { check_command, full: true }),
