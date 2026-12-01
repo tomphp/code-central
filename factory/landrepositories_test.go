@@ -271,24 +271,28 @@ func pushedIn(tk api.TicketView, name string) string {
 }
 
 // gatedInTwo is a rig under Merge + Push to origin with CI Tracking
-// on and the Repository api, its CI watched on acme/api,
+// on and the Repository api, its CI watched on acme/api unless notWatched,
 // with a Ticket in both Accepted and polled once, so its merge is pushed
 // in each. It returns the Ticket.
-func gatedInTwo(t *testing.T) (h *factorytest.Rig, apiRepo *factorytest.Repository, r *factorytest.Running, id string) {
+func gatedInTwo(t *testing.T, notWatched bool) (h *factorytest.Rig, apiRepo *factorytest.Repository, r *factorytest.Running, id string) {
 	t.Helper()
 	h = factorytest.New(t, factorytest.FakeGit())
 	h.AddRemote("origin")
 	apiRepo = h.AddRepository("api")
 	mergeAndPush(h, "origin")
 	trackCI(t, h)
-	watchCIIn(t, h, "api", "acme/api")
+	if notWatched {
+		watchCIIn(t, h, "api", "")
+	} else {
+		watchCIIn(t, h, "api", "acme/api")
+	}
 	id, r = acceptedIn(t, h)
 	return h, apiRepo, r, id
 }
 
 func TestUnderTheCIGateEachRepositoryLandsOnceItsOwnCIResultPasses(t *testing.T) {
 	t.Parallel()
-	h, apiRepo, r, id := gatedInTwo(t)
+	h, apiRepo, r, id := gatedInTwo(t, false)
 
 	tk := h.WantState(id, domain.Accepted)
 	homePushed, apiPushed := pushedIn(tk, h.Project), pushedIn(tk, "api")
@@ -325,7 +329,7 @@ func TestUnderTheCIGateEachRepositoryLandsOnceItsOwnCIResultPasses(t *testing.T)
 
 func TestUnderTheCIGateARedBuildInARepositoryHoldsBackOnlyItsLanding(t *testing.T) {
 	t.Parallel()
-	h, _, r, id := gatedInTwo(t)
+	h, _, r, id := gatedInTwo(t, false)
 	tk := h.Ticket(id)
 	homePushed, apiPushed := pushedIn(tk, h.Project), pushedIn(tk, "api")
 
@@ -340,9 +344,24 @@ func TestUnderTheCIGateARedBuildInARepositoryHoldsBackOnlyItsLanding(t *testing.
 	r.WantOutput(id + ": CI failed at " + apiPushed[:12] + " in Repository api, so it stays Accepted")
 }
 
+func TestUnderTheCIGateANotWatchedRepositoryLandsOncePushed(t *testing.T) {
+	t.Parallel()
+	h, apiRepo, r, id := gatedInTwo(t, true)
+
+	tk := h.WantState(id, domain.Accepted)
+	apiMerge := apiRepo.Remote("origin").Tip("main")
+	if landedIn(tk, "api") != apiMerge || tk.Repositories[0].Landed != nil || pushedIn(tk, "api") != "" {
+		t.Fatalf("Changed Repositories %+v, want api landed at its pushed merge %s, with no pushed commit for CI, and the Home Repository waiting on its CI", tk.Repositories, apiMerge)
+	}
+
+	reportRun(t, h, 1, id, pushedIn(tk, h.Project), domain.CICompleted, domain.CISuccess)
+	r.Poll()
+	h.WantState(id, domain.Done)
+}
+
 func TestUnderTheCIGateALaterTipOfARepositorysBaseIsReportedToTheTicketsWaitingThere(t *testing.T) {
 	t.Parallel()
-	h, apiRepo, r, id := gatedInTwo(t)
+	h, apiRepo, r, id := gatedInTwo(t, false)
 	tip := pushElsewhere(t, h, apiRepo, "other.go", "package api\n")
 
 	r.Poll()
@@ -360,7 +379,7 @@ func TestUnderTheCIGateALaterTipOfARepositorysBaseIsReportedToTheTicketsWaitingT
 
 func TestUnderTheCIGateLandAnywayOnARepositorysRedBuildLandsItThere(t *testing.T) {
 	t.Parallel()
-	h, _, r, id := gatedInTwo(t)
+	h, _, r, id := gatedInTwo(t, false)
 	apiPushed := pushedIn(h.Ticket(id), "api")
 	reportRunIn(t, h, "api", 7, id, apiPushed, domain.CICompleted, domain.CIFailure)
 	r.Poll()

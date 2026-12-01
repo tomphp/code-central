@@ -786,6 +786,37 @@ func TestTheSweepRemovesOnlyCleanWorktreesOfFinishedTickets(t *testing.T) {
 	}
 }
 
+func TestAPushedCommitWhoseReportFailedIsReportedAsItsOwnNotALaterTicketsPush(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t)
+	w.repo.addRemote("origin")
+	w.setLanding(domain.LandingMerge, true, "origin")
+	w.trackCI()
+	first, _ := w.accepted("First")
+	second, _ := w.accepted("Second")
+	// Code Central refuses the first Ticket's report for one poll.
+	refusing := w.refusePushReportsOf(first)
+
+	w.poll()
+	parents, err := w.repo.ParentsOf(w.repo.tip("refs/heads/main"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstMerge := parents[0]
+	if tk := w.ticket(first); tk.State != domain.Accepted || tk.PushedCommit != nil {
+		t.Fatalf("%s is %s with pushed commit %+v, want it Accepted with its report refused", first, tk.State, tk.PushedCommit)
+	}
+	if tk := w.ticket(second); tk.PushedCommit == nil || tk.PushedCommit.Commit != w.repo.remoteTip("origin", "main") {
+		t.Fatalf("%s's pushed commit %+v, want the remote's main", second, tk.PushedCommit)
+	}
+
+	refusing.Store(false)
+	w.poll()
+	if tk := w.ticket(first); tk.State != domain.Accepted || tk.PushedCommit == nil || tk.PushedCommit.Commit != firstMerge {
+		t.Fatalf("%s is %s with pushed commit %+v, want it Accepted with its own merge %s, not the later push", first, tk.State, tk.PushedCommit, firstMerge)
+	}
+}
+
 // Under Merge with Land per Spec.
 
 func TestASpecWhoseLastTicketIsAcceptedMidPollWaitsForItsMergeIntoTheSpecBranch(t *testing.T) {
