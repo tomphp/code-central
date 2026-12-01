@@ -149,6 +149,30 @@ func landAnyway(ticket string) func(*testing.T, fixture) {
 	}
 }
 
+func rerun(ticket string) func(*testing.T, fixture) {
+	return func(t *testing.T, f fixture) {
+		if _, err := f.core.RerunCI(human, "acme", api.CIResponseInput{Ticket: api.Ref(ticket)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func newFixTicket(ticket string) func(*testing.T, fixture) {
+	return func(t *testing.T, f fixture) {
+		if _, err := f.core.NewFixTicket(human, "acme", api.NewFixTicketInput{Ticket: api.Ref(ticket), Note: "ci.yml failed"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// newFixTicketRefused asks for a second fix Ticket for a commit that has one.
+func newFixTicketRefused(ticket string) func(*testing.T, fixture) {
+	return func(t *testing.T, f fixture) {
+		_, err := f.core.NewFixTicket(human, "acme", api.NewFixTicketInput{Ticket: api.Ref(ticket), Note: "again"})
+		notAllowed(t, err)
+	}
+}
+
 // ciTracking turns CI Tracking on or off, leaving Push on.
 func ciTracking(on bool) func(*testing.T, fixture) {
 	return func(t *testing.T, f fixture) {

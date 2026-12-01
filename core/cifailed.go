@@ -70,56 +70,63 @@ func itemRepository(e *evaluation, t domain.Ticket, given string) (string, error
 // every Ticket the item lists, each of which gets a change notice, and on
 // that Repository only. The value, the item and the answers are the
 // Project's evaluation's before the response.
-func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseInput, record func(p *domain.Project, rc *ci.RepositoryAnswers)) (api.Written[api.TicketView], error) {
-	var v api.Written[api.TicketView]
-	var listed []int
-	err := c.store.Update(func(w store.Writer) error {
-		listed = nil
-		if err := foundation.Writable(w, key); err != nil {
-			return err
-		}
-		// Its view is the result, so it is read whole.
-		t, err := foundation.ResolveTicket(w, key, string(op), "ticket", in.Ticket, whole...)
-		if err != nil {
-			return err
-		}
-		p, _ := w.Project(key)
-		// With full the before view isn't compared, so it isn't built.
-		var before api.TicketView
-		if !in.Full {
-			before = c.ticketView(w, key, t)
-		}
-		e := c.evaluate(w, p)
-		name, err := itemRepository(e, t, in.Repository)
-		if err != nil {
-			return err
-		}
-		option := e.ciOptions(t, name)[op]
-		if option.Chosen && t.State == domain.Accepted {
-			v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
-			return err
-		}
-		if !option.Offered {
-			return &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
-		}
-		it, _ := e.itemIn(t, name)
-		for _, o := range it.Tickets {
-			listed = append(listed, o.Number)
-		}
-		record(&p, e.projectCI().Ticket(t).In(name))
-		if err := w.PutProject(p); err != nil {
-			return err
-		}
-		v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
-		return err
-	})
+func (c *Core) respondCI(ctx context.Context, key string, op api.CIFailureOption, in api.CIResponseInput, record func(p *domain.Project, rc *ci.RepositoryAnswers)) (api.Written[api.TicketView], error) {
+	return recordCIFact(ctx, c, key, ciResponseFact{op: op, in: in, record: record})
+}
+
+// ciResponseFact is a CI response as a CI fact. It tells every Ticket the
+// CI item lists, the named Ticket included: only the Project is written.
+// It doesn't sweep: it runs under the Project's Auto-fix lock, which the
+// sweep takes, and Land anyway, a Re-run request and a recorded Fix
+// Ticket each leave the item out of Auto-fix.
+type ciResponseFact struct {
+	op     api.CIFailureOption
+	in     api.CIResponseInput
+	record func(p *domain.Project, rc *ci.RepositoryAnswers)
+}
+
+func (ciResponseFact) sweeps() bool { return false }
+
+func (f ciResponseFact) write(c *Core, w store.Writer, key string) (api.Written[api.TicketView], []int, error) {
+	none := api.Written[api.TicketView]{}
+	if err := foundation.Writable(w, key); err != nil {
+		return none, nil, err
+	}
+	// Its view is the result, so it is read whole.
+	t, err := foundation.ResolveTicket(w, key, string(f.op), "ticket", f.in.Ticket, whole...)
 	if err != nil {
-		return api.Written[api.TicketView]{}, err
+		return none, nil, err
 	}
-	for _, n := range listed {
-		c.foundation.PublishTicketChanged(key, n)
+	p, _ := w.Project(key)
+	// With full the before view isn't compared, so it isn't built.
+	var before api.TicketView
+	if !f.in.Full {
+		before = c.ticketView(w, key, t)
 	}
-	return v, nil
+	e := c.evaluate(w, p)
+	name, err := itemRepository(e, t, f.in.Repository)
+	if err != nil {
+		return none, nil, err
+	}
+	option := e.ciOptions(t, name)[f.op]
+	if option.Chosen && t.State == domain.Accepted {
+		v, err := acknowledge(before, c.ticketView(w, key, t), f.in.Full)
+		return v, nil, err
+	}
+	if !option.Offered {
+		return none, nil, &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
+	}
+	it, _ := e.itemIn(t, name)
+	var listed []int
+	for _, o := range it.Tickets {
+		listed = append(listed, o.Number)
+	}
+	f.record(&p, e.projectCI().Ticket(t).In(name))
+	if err := w.PutProject(p); err != nil {
+		return none, nil, err
+	}
+	v, err := acknowledge(before, c.ticketView(w, key, t), f.in.Full)
+	return v, listed, err
 }
 
 // inRepository is " in <name>" while p has more than one Repository, for
@@ -143,7 +150,7 @@ func (c *Core) LandAnyway(ctx context.Context, key string, in api.CIResponseInpu
 	}
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
-	return c.respondCI(key, api.OptionLandAnyway, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+	return c.respondCI(ctx, key, api.OptionLandAnyway, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
 		acceptFailedCI(p, rc.Record, rc.Latest.Commit, c.now())
 	})
 }
@@ -162,7 +169,7 @@ func (c *Core) RerunCI(ctx context.Context, key string, in api.CIResponseInput) 
 	}
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
-	return c.respondCI(key, api.OptionRerunCI, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+	return c.respondCI(ctx, key, api.OptionRerunCI, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
 		requestRerun(p, rc.Record, rc.Latest.Commit, rc.Runs, c.now())
 	})
 }
@@ -290,7 +297,7 @@ func (c *Core) openFixTicket(ctx context.Context, key string, failed domain.Tick
 // name, then comments on failed, naming fix, as ctx's Actor.
 func (c *Core) recordFixTicket(ctx context.Context, key string, failed domain.Ticket, name string, fix int) error {
 	ref := api.Ref(domain.DisplayID(key, failed.Number))
-	_, err := c.respondCI(key, api.OptionNewFixTicket, api.CIResponseInput{Ticket: ref, Repository: name, Full: true}, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+	_, err := c.respondCI(ctx, key, api.OptionNewFixTicket, api.CIResponseInput{Ticket: ref, Repository: name, Full: true}, func(p *domain.Project, rc *ci.RepositoryAnswers) {
 		ci.Respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
 	})
 	if err != nil {
