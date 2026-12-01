@@ -51,7 +51,7 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
 
    The most `claude` turns running at once is the Project's **Parallel Turns**, set in the Factories section of Project Options (1 to 20, default 3). The Factory reads it on every poll, so a change applies without a restart. Lowering it stops no running turn, and Chat replies don't count. The old `--parallel` flag is gone: the Factory refuses to start with `--parallel is gone: Parallel Turns is the Project's setting now; set it in Project Options' Factories section`.
 
-   Without `--bypass-permissions`, every session runs in auto mode with no permission prompts. Anything auto mode won't allow is denied and the turn carries on without it. If a turn ends on denied calls, the Factory posts a Round asking you about each one, and answering it lets the session try again. Allow rules for the repository go in its committed `.claude/settings.json`.
+   Without `--bypass-permissions`, every session runs with no permission prompts: what the Project's [Permissions](#permissions) allow is allowed, and anything else the Harness won't allow is denied and the turn carries on without it. If a turn ends on denied calls, the Factory posts a Round asking you about each one, and answering it lets the session try again. Under Claude Code, `.claude/settings.json` still applies on top of the Permissions.
 
    The first Ctrl-C drains: the Factory claims, resumes and lands nothing more (except a claim whose answer was lost, which it still claims again), lets the running turns finish, then exits. A second Ctrl-C stops the running turns. Either way the Claims are kept, and the Factory picks them up when you start it again. Step 8 shows it.
 
@@ -407,6 +407,57 @@ acme-shop-5: Failed: claude rejected the model `opus-9`, set by the Project's Mo
 
 Its *What to fix* reads: In Project Options, set the model in the Models row for implementation to one that claude accepts, or to Default, then send the Ticket back. Its *Why* quotes what `claude` said.
 
+## Permissions
+
+A Project's **Permissions** say what its Factory's sessions may do without asking. They are two lists of **Permission Rules**, allow and deny, set in the **Permissions** section of Project Options. Each Harness translates them into its own flags, so the same rules apply under Claude Code and Copilot CLI. The syntax, and what each Harness approximates, is in [Working with Copilot CLI](working-with-copilot-cli.md#permissions).
+
+A rule is a kind, optionally with an argument: `write` and `read` (a path relative to the repository's root, `**` a glob), `shell` (a command, or `<prefix>:*` for any command starting with it), `url` (a domain) and `mcp` (`<server>` or `<server>/<tool>`). Project Options takes one rule per line, and the service refuses a rule it can't parse, naming the rule and why: an unknown kind, a bracket out of place, an absolute path.
+
+A Project with nothing saved shows **Using the defaults**:
+
+| List | Rules |
+| --- | --- |
+| Allow | `write`, `read`, `shell(git:*)` |
+| Deny | `shell(git push:*)` |
+
+**Save permissions** stores both lists whole, and the defaults stop applying: a rule you leave out is no longer allowed. **Use the defaults** clears what is stored. Saving wakes the Project's Factories, and each Turn gets the lists from the Factory's last poll, so a change reaches the next start or resume. Only a human sets Permissions: there is no CLI command or MCP tool for it, so an agent can't grant itself access.
+
+Some things are allowed without being in either list, and aren't shown there: the Project's Check Command and each Repository's own, and Code Central's own MCP server. A deny rule still wins over every allow, and under `--bypass-permissions`: see [Working with Copilot CLI](working-with-copilot-cli.md#permissions) for what each Harness enforces.
+
+### When a call is denied
+
+Every Claim's prompt tells the agent to end its turn at once when a call is denied for lack of permission. The Factory then posts a Round with one Question for each distinct denied call, and the Ticket goes to Needs Answer:
+
+```text
+Allow shell(npm install)?
+
+Claude Code denied this call, so the agent's turn stopped:
+
+    Bash {"command":"npm install"}
+
+The Permission Rule that allows it is `shell(npm install)`. Answer one of:
+
+- `allow`: allow `shell(npm install)` for the rest of this Claim
+- `allow <rule>`: allow another Permission Rule for the rest of this Claim, such as `shell(npm:*)`
+- `allow for project`: allow `shell(npm install)` from now on, for every Claim in this Project
+- `allow for project <rule>`: allow another Permission Rule for every Claim in this Project
+- `deny <why>`: don't allow it, and tell the agent why
+```
+
+The five answers:
+
+| Answer | Effect |
+| --- | --- |
+| `allow` | Allows the rule for the rest of this Claim. |
+| `allow <rule>` | Allows a different rule, such as `shell(npm:*)`, for the rest of this Claim. |
+| `allow for project` | Adds the rule to the Project's allow list, and allows it for this Claim. |
+| `allow for project <rule>` | Adds a different rule to the Project's allow list, and allows it for this Claim. |
+| `deny <why>` | Allows nothing, and tells the agent why, so it finds another way. |
+
+There is no `deny for project`: add deny rules in Project Options. A rule you type is parsed like one in Project Options; if it doesn't parse, nothing is allowed and the agent is told why. If the Project can't take an `allow for project` rule, it is still allowed for the Claim and the Factory comments on the Ticket that it couldn't add it. The agent is resumed with a note listing each rule and what was decided, and naming those allowed for the Project. A Question left unanswered allows nothing.
+
+A denied call that no Permission Rule covers, a Harness tool outside the five kinds, gets no Question: the Factory comments on the Ticket that no rule covers it. If an agent ends its own way anyway (`finish`, `give_up`, `report_failure` or its own Round), the Ticket follows that path and the Factory's comment lists the denied calls as Permission Rules, pointing at Permissions in Project Options. The prompt reaches new Claims only: a Claim already running keeps its old behaviour until it ends.
+
 ## Harness Args
 
 Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Harness Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
@@ -429,7 +480,7 @@ $ code-central-factory -- --model=opus
 code-central-factory: --model=opus can't be a Harness Arg: use the Factory's --model
 ```
 
-Those are `--model` and `--effort` (use the Factory's), `--permission-mode`, `--permission-prompts` and `--dangerously-skip-permissions` (use `--bypass-permissions`), and the ones the Factory sets itself: `-p`/`--print`, `--session-id`, `-r`/`--resume`, `-c`/`--continue`, `--output-format`, `--input-format`, `--allowedTools`/`--allowed-tools`, `--append-system-prompt`, `--system-prompt`, `--system-prompt-file`, `--no-session-persistence` and `--bare`. A bare `--` among them is refused too.
+Those are `--model` and `--effort` (use the Factory's), `--permission-mode`, `--permission-prompts` and `--dangerously-skip-permissions` (use `--bypass-permissions`), and the ones the Factory sets itself: `-p`/`--print`, `--session-id`, `-r`/`--resume`, `-c`/`--continue`, `--output-format`, `--input-format`, `--allowedTools`/`--allowed-tools`, `--disallowedTools`/`--disallowed-tools` (set [Permissions](#permissions) in Project Options), `--append-system-prompt`, `--system-prompt`, `--system-prompt-file`, `--no-session-persistence` and `--bare`. A bare `--` among them is refused too.
 
 With Harness Args, the Factory also checks at startup that `claude` accepts them, by running `claude -p` with them once, with no prompt and empty input. That makes no model call and leaves no session behind. A typo stops the Factory:
 
