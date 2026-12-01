@@ -69,10 +69,10 @@ func TestWhatTheHumanAllowsUnderCopilotIsPassedWithAllowToolOnResume(t *testing.
 	r.Poll()
 
 	resume := h.WantCalls(2)[1]
-	if got := resume.Values("--allow-tool"); !slices.Equal(got, []string{"code-central", "shell(npm:*)", "shell(curl)"}) {
-		t.Errorf("--allow-tool %q, want Code Central's tools, the allowed call and the allowed rule", got)
+	if got := resume.Values("--allow-tool"); !slices.Equal(got, []string{"code-central", "write", "read", "shell(git:*)", "shell(npm:*)", "shell(curl)"}) {
+		t.Errorf("--allow-tool %q, want Code Central's tools, the Project's, the allowed call and the allowed rule", got)
 	}
-	if got := stateAllowedTools(t, h, resume.Claim); !slices.Equal(got, []string{"shell(npm:*)", "shell(curl)"}) {
+	if got := stateAllowed(t, h, resume.Claim); !slices.Equal(got, []string{"shell(npm:*)", "shell(curl)"}) {
 		t.Errorf("the state file allows %q for the Claim", got)
 	}
 	h.Continue(id)

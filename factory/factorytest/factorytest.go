@@ -1077,6 +1077,20 @@ func (h *Rig) SetParallelTurns(n int) {
 	must(h.t, err)
 }
 
+// SetPermissions sets the Project's Permissions to allow and deny.
+func (h *Rig) SetPermissions(allow, deny []string) {
+	h.t.Helper()
+	_, err := h.Human().SetPermissions(context.Background(), h.Project, api.SetPermissionsInput{Allow: allow, Deny: deny})
+	must(h.t, err)
+}
+
+// SetCheckCommand sets the Project's Check Command.
+func (h *Rig) SetCheckCommand(command string) {
+	h.t.Helper()
+	_, err := h.Human().SetCheckCommand(context.Background(), h.Project, api.SetCheckCommandInput{CheckCommand: command})
+	must(h.t, err)
+}
+
 // Remote is a bare repository added as a named remote of the rig's
 // repo.
 type Remote struct {

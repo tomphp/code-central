@@ -2,6 +2,7 @@ package factory
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -103,9 +104,10 @@ func denialList(rules harness.DenialRules, ds []harness.Denial) string {
 }
 
 // takeDenialAnswers reads the answers to c's Round about denied calls,
-// if res is that Round: what is allowed joins the Claim's allowed tools
-// and is saved. It returns the Claim as it now is and a note for the
-// agent on what was decided; res isn't that Round, it changes nothing.
+// if res is that Round: a Permission Rule allowed joins the Claim's
+// allowed rules and is saved. It returns the Claim as it now is and a
+// note for the agent on what was decided; res isn't that Round, it
+// changes nothing.
 func (f *factory) takeDenialAnswers(c claim, res api.PickUpAnswersResult) (claim, string) {
 	if c.Denials == nil || c.Denials.Round != res.Round.Number {
 		return c, ""
@@ -123,12 +125,19 @@ func (f *factory) takeDenialAnswers(c claim, res api.PickUpAnswersResult) (claim
 		switch {
 		case q.Status != domain.QuestionAnswered:
 			fmt.Fprintf(&b, "\n- `%s`: not allowed (no answer).", def)
-		case strings.EqualFold(verb, "allow") && rest == "":
-			allowed = append(allowed, def)
-			fmt.Fprintf(&b, "\n- `%s`: allowed. Try it again.", def)
 		case strings.EqualFold(verb, "allow"):
-			allowed = append(allowed, rest)
-			fmt.Fprintf(&b, "\n- `%s`: allowed as `%s`.", def, rest)
+			as := cmp.Or(rest, def)
+			r, err := domain.ParsePermissionRule(as)
+			switch {
+			case err != nil:
+				fmt.Fprintf(&b, "\n- `%s`: not allowed: %v.", def, err)
+			case rest == "":
+				allowed = append(allowed, r.String())
+				fmt.Fprintf(&b, "\n- `%s`: allowed. Try it again.", def)
+			default:
+				allowed = append(allowed, r.String())
+				fmt.Fprintf(&b, "\n- `%s`: allowed as `%s`.", def, r)
+			}
 		case strings.EqualFold(verb, "deny"):
 			why := rest
 			if why == "" {
@@ -141,13 +150,13 @@ func (f *factory) takeDenialAnswers(c claim, res api.PickUpAnswersResult) (claim
 	}
 	err := f.updateClaim(c.ClaimID, func(held *claim) {
 		for _, p := range allowed {
-			if !slices.Contains(held.AllowedTools, p) {
-				held.AllowedTools = append(held.AllowedTools, p)
+			if !slices.Contains(held.Allowed, p) {
+				held.Allowed = append(held.Allowed, p)
 			}
 		}
 		held.Denials = nil
 		c = *held
-		c.AllowedTools = slices.Clone(held.AllowedTools)
+		c.Allowed = slices.Clone(held.Allowed)
 	})
 	if err != nil {
 		f.claimf(c, "%s: can't write the state file: %v", c.Ticket, err)

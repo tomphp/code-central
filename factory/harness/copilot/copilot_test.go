@@ -161,7 +161,7 @@ func TestATurnPassesThePromptSessionChoiceFoldersToolsAndMCPConfigThenTheHarness
 			turn := tt.turn("turn-1")
 			turn.Resume = tc.resume
 			turn.Model, turn.Effort = "gpt-5", "high"
-			turn.AllowedTools = []string{"shell(git:*)", "write"}
+			turn.Permissions = factorytest.Permissions(t, []string{"shell(git:*)", "write"}, []string{"shell(git push:*)"})
 			turn.AddDirs = []string{"../spec"}
 
 			wantKind(t, tt.harness.Run(context.Background(), turn), harness.Done)
@@ -171,7 +171,7 @@ func TestATurnPassesThePromptSessionChoiceFoldersToolsAndMCPConfigThenTheHarness
 				want = append(want, strings.ReplaceAll(a, "S", turn.Session))
 			}
 			want = append(want, "--model", "gpt-5", "--reasoning-effort", "high", "--add-dir", "../spec",
-				"--allow-tool", "code-central", "--allow-tool", "shell(git:*)", "--allow-tool", "write")
+				"--allow-tool", "code-central", "--allow-tool", "shell(git:*)", "--allow-tool", "write", "--deny-tool", "shell(git push)")
 			want = append(want, tc.allow...)
 			want = append(want, "--additional-mcp-config", mcpConfig, "--usage-output-file", filepath.Join(tt.root, turn.Session, "usage.json"), "--no-color")
 			if got := tt.call(t).Args; !slices.Equal(got, want) {
@@ -181,14 +181,14 @@ func TestATurnPassesThePromptSessionChoiceFoldersToolsAndMCPConfigThenTheHarness
 	}
 }
 
-func TestATurnWithNoChoiceToolsOrFoldersPassesNoneOfTheirFlags(t *testing.T) {
+func TestATurnWithNoChoicePermissionsOrFoldersPassesNoneOfTheirFlags(t *testing.T) {
 	t.Parallel()
 	tt := newTurnTest(t, options{})
 
 	wantKind(t, tt.run("turn-1", factorytest.CopilotResult(0)), harness.Done)
 
 	c := tt.call(t)
-	for _, flag := range []string{"--model", "--reasoning-effort", "--add-dir", "--allow-all"} {
+	for _, flag := range []string{"--model", "--reasoning-effort", "--add-dir", "--allow-all", "--deny-tool"} {
 		if c.Has(flag) {
 			t.Errorf("copilot got %s in %q", flag, c.Args)
 		}
@@ -310,6 +310,8 @@ func TestCheckArgsRefusesTheFlagsTheFactorySetsItself(t *testing.T) {
 		"--additional-mcp-config": "--additional-mcp-config can't be a Harness Arg: the Factory sets --additional-mcp-config itself",
 		"--usage-output-file":     "--usage-output-file can't be a Harness Arg: the Factory sets --usage-output-file itself",
 		"-p":                      "-p can't be a Harness Arg: the Factory sets -p itself",
+		"--allow-tool=write":      "--allow-tool=write can't be a Harness Arg: set Permissions in Project Options",
+		"--deny-tool":             "--deny-tool can't be a Harness Arg: set Permissions in Project Options",
 		"--":                      "a -- among the Harness Args: copilot would take what follows as its prompt",
 	} {
 		if err := h.CheckArgs([]string{"--no-color", arg}); err == nil || err.Error() != want {

@@ -46,16 +46,16 @@ func (f *factory) resumeTurn(ctx context.Context, c claim, mc turnChoice, briefi
 
 // newSession gives c a new session, with the system prompt and first
 // prompt a Claim's start briefs it with, recorded through set_session
-// and then the state file. The allowed tools and a denials Round, being
-// the old Harness's rules, are dropped. The recorded Harness changes when
-// the session's first Turn starts, so one that never starts is replaced
-// again.
+// and then the state file. A denials Round, being in the old Harness's
+// rules, is dropped; the allowed rules are any Harness's. The recorded
+// Harness changes when the session's first Turn starts, so one that
+// never starts is replaced again.
 func (f *factory) newSession(ctx context.Context, c claim) (claim, string, bool) {
 	old, oldHarness := c.SessionID, startedBy(c.Harness)
 	stage := f.claimInfo(c).stage
 	ws := f.repos.worktreesNamed(c.Ticket, workBranch(stage, c.Ticket))
 	guide := f.stageGuide(ctx, nil, stage)
-	c.SessionID, c.AllowedTools, c.Denials = newSessionID(), []string{}, nil
+	c.SessionID, c.Denials = newSessionID(), nil
 	var briefing string
 	c.SystemPrompt, briefing = f.briefing(c, stage, ws, guide, nil, false)
 	wt := ws.home().path
@@ -65,7 +65,7 @@ func (f *factory) newSession(ctx context.Context, c claim) (claim, string, bool)
 		return c, "", false
 	}
 	err := f.updateClaim(c.ClaimID, func(saved *claim) {
-		saved.SessionID, saved.SystemPrompt, saved.AllowedTools, saved.Denials = c.SessionID, c.SystemPrompt, c.AllowedTools, nil
+		saved.SessionID, saved.SystemPrompt, saved.Denials = c.SessionID, c.SystemPrompt, nil
 	})
 	if err != nil {
 		f.claimf(c, "%s: can't write the state file: %v", c.Ticket, err)

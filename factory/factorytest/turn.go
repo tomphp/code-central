@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"slices"
 	"sync"
+	"testing"
 
+	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/factory/harness"
 )
 
@@ -21,6 +23,17 @@ func (h *Rig) Turn(id string, lines *Lines) harness.Turn {
 		Prompt:  "Do the work.\n\nTicket: " + id + "\n",
 		Linef:   lines.Linef,
 	}
+}
+
+// Permissions are the Permissions with the allow and deny rules written
+// as the human writes them.
+func Permissions(t testing.TB, allow, deny []string) domain.Permissions {
+	t.Helper()
+	p, err := domain.ParsePermissions(allow, deny)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // Lines records the lines a Turn gives its line function, safe for the

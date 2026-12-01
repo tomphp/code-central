@@ -21,7 +21,8 @@ import (
 // "turn ended" line.
 func (f *factory) startTurn(ctx context.Context, c claim, in turnInput) {
 	in.Session = c.SessionID
-	in.AllowedTools, in.SystemPrompt, in.AddDirs = c.AllowedTools, c.SystemPrompt, c.AddDirs
+	in.SystemPrompt, in.AddDirs = c.SystemPrompt, c.AddDirs
+	in.Permissions, in.OnDenyLeftOut = f.permissions.forTurn(c.allowedRules()), f.denyLeftOut
 	in.UsageKind = f.claimInfo(c).stage
 	in.OnEvent = func(e api.SessionEvent) { f.events.add(c.SessionID, e) }
 	in.OnUsage = func(r api.UsageResponse) { f.usage.add(c.SessionID, r) }

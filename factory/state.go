@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/tomoram/code-central/domain"
 )
 
 // claim is one Claim the Factory holds, as the state file keeps it. The
@@ -20,8 +22,11 @@ type claim struct {
 	SessionID string `json:"session_id"`
 	// Harness is the Name of the Harness that started the session; empty,
 	// in a state file written before it was kept, for claude.
-	Harness      string   `json:"harness,omitempty"`
-	AllowedTools []string `json:"allowed_tools"`
+	Harness string `json:"harness,omitempty"`
+	// Allowed are the Permission Rules the human allowed for the rest of
+	// the Claim, as they write them. It replaced allowed_tools, the old
+	// Harness's own rules, which is ignored.
+	Allowed []string `json:"allowed"`
 	// SystemPrompt is what every turn adds to claude's system prompt
 	// (systemPrompt); empty for a Claim started before the Factory added
 	// one, whose first prompt holds it instead.
@@ -40,6 +45,17 @@ type claim struct {
 	// Conflict is whether the Claim started with conflicts in any
 	// Repository, so the review check skips it.
 	Conflict bool `json:"conflict,omitempty"`
+}
+
+// allowedRules are the rules of Allowed that parse.
+func (c claim) allowedRules() []domain.PermissionRule {
+	var rules []domain.PermissionRule
+	for _, text := range c.Allowed {
+		if r, err := domain.ParsePermissionRule(text); err == nil {
+			rules = append(rules, r)
+		}
+	}
+	return rules
 }
 
 // denialRound is a Round of the Factory's own: one Question per distinct

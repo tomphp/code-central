@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/tomoram/code-central/client"
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/factory/harness"
 )
@@ -87,8 +86,12 @@ func (h *Harness) Run(ctx context.Context, t harness.Turn) harness.Outcome {
 	if err := os.Remove(usagePath); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		t.Linef("can't clear copilot's usage file: %v", err)
 	}
+	permissions, leftOut := permissionFlags(t.Permissions)
+	if len(leftOut) > 0 {
+		t.OnDenyLeftOut(leftOut)
+	}
 	t.BeforeStart()
-	cmd := exec.Command(h.o.Path, h.args(t, usagePath)...)
+	cmd := exec.Command(h.o.Path, h.args(t, permissions, usagePath)...)
 	cmd.Dir = t.Dir
 	cmd.Env = h.environ(dir)
 	stderr := &headWriter{limit: maxStderr}
@@ -111,10 +114,10 @@ func (h *Harness) Run(ctx context.Context, t harness.Turn) harness.Outcome {
 }
 
 // args are copilot's args for t: the prompt in JSON, the session to
-// start or resume, the Turn's model, effort, folders and allowed tools,
+// start or resume, the Turn's model, effort and folders, its permissions,
 // the Code Central MCP server, the file for its token usage, then the
 // Harness Args.
-func (h *Harness) args(t harness.Turn, usagePath string) []string {
+func (h *Harness) args(t harness.Turn, permissions []string, usagePath string) []string {
 	args := []string{"-p", t.Prompt, "--output-format", "json"}
 	if t.Resume {
 		args = append(args, "--resume="+t.Session)
@@ -130,9 +133,7 @@ func (h *Harness) args(t harness.Turn, usagePath string) []string {
 	for _, d := range t.AddDirs {
 		args = append(args, "--add-dir", d)
 	}
-	for _, rule := range append([]string{client.ServerName}, t.AllowedTools...) {
-		args = append(args, "--allow-tool", rule)
-	}
+	args = append(args, permissions...)
 	if h.o.Bypass {
 		args = append(args, "--allow-all")
 	}
