@@ -271,6 +271,8 @@ export interface HeartbeatReport {
   chat?: boolean;
   // harness_name is what the Factory's Harness is called; left out, none.
   harness_name?: string;
+  // managed marks a Managed Factory; left out, it isn't one.
+  managed?: boolean;
   // plan_limits are the Plan Limits the Factory last read from its Turns;
   // left out, they are none.
   plan_limits?: PlanLimits;

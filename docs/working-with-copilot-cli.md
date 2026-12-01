@@ -32,7 +32,7 @@ Code Central's Factory runs its Turns with one **Harness**, the coding-agent CLI
 
    ```console
    $ code-central-factory --harness copilot -- --model=opus
-   code-central-factory: --model=opus can't be a Harness Arg: use the Factory's --model
+   code-central-factory: refusing to start: --model=opus can't be a Harness Arg: use the Factory's --model
    ```
 
    Unlike `claude`, `copilot` isn't asked about the Harness Args at the start, so a typo such as `-- --chrom` starts the Factory and is reported when the first Turn runs. A Project can run one Factory on each Harness. A session belongs to the Harness that started it: a Claim or Chat started under the other one starts a new session, and the Resume Command shown is the running Harness's.

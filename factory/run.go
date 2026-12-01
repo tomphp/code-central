@@ -62,48 +62,7 @@ func (f *factory) loop(ctx context.Context) {
 // pollName names the poll in progress.
 func (f *factory) pollName() string { return "poll " + strconv.Itoa(f.polls) }
 
-// watchSignals turns the stop signals into a drain or a stop. The first
-// Ctrl-C drains; a second Ctrl-C, SIGTERM or SIGHUP stops the running
-// turns and exits. Either way every Claim is kept.
-func (f *factory) watchSignals(ctx context.Context, s *stint) {
-	defer s.stop()
-	for {
-		s.rest(SignalWait)
-		select {
-		case <-ctx.Done():
-			return
-		case sig := <-f.e.Signals:
-			s.busy("taking the signal ", sig.String())
-			if sig == os.Interrupt && !f.draining() {
-				f.printf("draining: no more claiming, resuming or landing; Ctrl-C again to stop the running turns (Claims are kept)")
-				f.drainOnce.Do(func() {
-					f.drainWork.give(f.work.busy("starting to drain"))
-					close(f.drainCh)
-				})
-				f.heartbeat(api.HeartbeatDraining, f.drainNote())
-				continue
-			}
-			f.stopMu.Lock()
-			f.stopSignal = sig
-			f.stopMu.Unlock()
-			f.printf("stopping on %v: stopping the running turns (Claims are kept)", sig)
-			f.halt()
-			return
-		}
-	}
-}
-
-// draining reports whether the first Ctrl-C has come.
-func (f *factory) draining() bool {
-	select {
-	case <-f.drainCh:
-		return true
-	default:
-		return false
-	}
-}
-
-// untilDraining is ctx, ended also by the first Ctrl-C: a long-poll's
+// untilDraining is ctx, ended also by a drain: a long-poll's
 // context, as draining closes the long-polls.
 func (f *factory) untilDraining(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)

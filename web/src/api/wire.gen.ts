@@ -2738,6 +2738,9 @@ export interface FactoryView {
   // HarnessName is what the Factory's Harness is called on screen
   // ("Claude Code"); empty when it reports none.
   harness_name?: string;
+  // Managed marks a Managed Factory: one the service starts, supervises
+  // and stops for the Project.
+  managed: boolean;
   // ReportsTo is the host of the Factory's Reporting Service, the
   // service its Heartbeats reach, when that is another service sharing
   // the Store; empty when it is this one.

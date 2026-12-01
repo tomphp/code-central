@@ -28,6 +28,7 @@ func main() {
 		Stderr:      os.Stderr,
 		Clock:       clock.System{},
 		Signals:     sigs,
+		Stdin:       os.Stdin,
 	})
 	signal.Stop(sigs)
 	os.Exit(code)

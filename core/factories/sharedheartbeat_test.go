@@ -77,6 +77,18 @@ func TestAFactorysHarnessNameShowsOnEveryService(t *testing.T) {
 	}
 }
 
+func TestAManagedFactoryIsMarkedOnEveryService(t *testing.T) {
+	laptop, desktop := twoServices(t, store.NewMemory())
+	tick := desktop.WatchFactories(t)
+	sendBeat(laptop, t, api.ReportHeartbeatInput{Factory: "cc", Host: "box", State: api.HeartbeatOnline, IntervalSeconds: 20, Managed: true})
+	tick()
+	for name, f := range map[string]fixture{"laptop": laptop, "desktop": desktop} {
+		if !f.OnlyFactory(t).Managed {
+			t.Errorf("on the %s the Factory isn't marked managed", name)
+		}
+	}
+}
+
 func TestAStoppingFactoryIsOfflineOnEveryService(t *testing.T) {
 	laptop, desktop := twoServices(t, store.NewMemory())
 	tick := desktop.WatchFactories(t)

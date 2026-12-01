@@ -70,6 +70,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -1264,6 +1265,10 @@ type Running struct {
 	code           int
 	stdout, stderr *buffer
 	signals        chan os.Signal
+	// stdin is what the test writes to the Factory's stdin, and managed
+	// whether it was started with --managed, so reads its controls.
+	stdin   *os.File
+	managed bool
 	// track hears of the Factory's work in flight.
 	track *tracker
 }
@@ -1290,7 +1295,15 @@ func (h *Rig) StartIn(dir string, args ...string) *Running {
 // launch runs the Factory in dir with args, without waiting.
 func (h *Rig) launch(dir string, args ...string) *Running {
 	ctx, cancel := context.WithCancel(context.Background())
-	r := &Running{h: h, cancel: cancel, done: make(chan struct{}), stdout: &buffer{}, stderr: &buffer{}, signals: make(chan os.Signal, 2), track: newTracker(h)}
+	r := &Running{h: h, cancel: cancel, done: make(chan struct{}), stdout: &buffer{}, stderr: &buffer{}, signals: make(chan os.Signal, 2), track: newTracker(h),
+		managed: slices.Contains(args, "--managed")}
+	// A pipe, as the binary's stdin is, so that a write the Factory
+	// doesn't read never blocks the test.
+	stdin, stdinWriter, err := os.Pipe()
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	r.stdin = stdinWriter
 	env := factory.Env{
 		Dir:             dir,
 		Environ:         h.Environ(),
@@ -1305,6 +1318,7 @@ func (h *Rig) launch(dir string, args ...string) *Running {
 		// test could wait for an event that never comes.
 		EventPostTimeout: Timeout,
 		Signals:          r.signals,
+		Stdin:            stdin,
 		Work:             r.track,
 	}
 	if h.fake != nil {
@@ -1320,6 +1334,8 @@ func (h *Rig) launch(dir string, args ...string) *Running {
 	}()
 	h.t.Cleanup(func() {
 		r.Stop()
+		stdinWriter.Close()
+		stdin.Close()
 		// A wait that timed out says what it waited for, not why: what
 		// the Factory said is the why.
 		if h.t.Failed() {
@@ -1359,6 +1375,38 @@ func (r *Running) Signal(sig os.Signal) {
 
 // Interrupt is the human's Ctrl-C.
 func (r *Running) Interrupt() { r.Signal(os.Interrupt) }
+
+// Control writes line to a Managed Factory's stdin, as the service does
+// for the human's Drain or Force stop. The Factory isn't settled until it
+// has read it.
+func (r *Running) Control(line string) {
+	r.h.t.Helper()
+	if !r.managed {
+		r.h.t.Fatal("Control: the Factory wasn't started with --managed; use WriteStdin")
+	}
+	r.track.control()
+	r.WriteStdin(line + "\n")
+}
+
+// WriteStdin writes s to the Factory's stdin as it is.
+func (r *Running) WriteStdin(s string) {
+	r.h.t.Helper()
+	if _, err := r.stdin.WriteString(s); err != nil {
+		r.h.t.Fatal(err)
+	}
+}
+
+// CloseStdin closes the Factory's stdin, as the service's end does. A
+// Managed Factory isn't settled until it has read the end.
+func (r *Running) CloseStdin() {
+	r.h.t.Helper()
+	if r.managed {
+		r.track.control()
+	}
+	if err := r.stdin.Close(); err != nil {
+		r.h.t.Fatal(err)
+	}
+}
 
 // StopKeepingClaims stops the Factory as a second Ctrl-C does, which
 // keeps its Claims in the state file, and waits for it to exit.

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/tomoram/code-central/domain"
+	"github.com/tomoram/code-central/factory"
 	"github.com/tomoram/code-central/factory/factorytest"
 )
 
@@ -59,8 +60,8 @@ func TestACopilotLoginFailureStopsTheFactoryAndKeepsTheClaim(t *testing.T) {
 	h.Script(id, failedCopilotRun(factorytest.CopilotStderr(copilotNoAuth))...)
 	r := h.Start("--harness", "copilot")
 
-	if code := r.Exited(); code == 0 {
-		t.Errorf("exit code %d; want the Factory to stop with an error", code)
+	if code := r.Exited(); code != factory.ExitHumanNeeded {
+		t.Errorf("exit code %d; want the human-needed %d", code, factory.ExitHumanNeeded)
 	}
 	for _, want := range []string{"authentication_failed", "log in", "COPILOT_GITHUB_TOKEN"} {
 		if !strings.Contains(r.Stderr(), want) {
