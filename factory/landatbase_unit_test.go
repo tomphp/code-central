@@ -3,15 +3,11 @@ package factory
 import (
 	"context"
 	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"strings"
 	"sync/atomic"
 	"testing"
 
 	"github.com/tomoram/code-central/api"
-	"github.com/tomoram/code-central/client"
 	"github.com/tomoram/code-central/domain"
 )
 
@@ -63,20 +59,9 @@ func (w *landWorld) refusePushReportsOf(id string) *atomic.Bool {
 	w.t.Helper()
 	var refusing atomic.Bool
 	refusing.Store(true)
-	target, err := url.Parse(w.srv.URL)
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	rp := httputil.NewSingleHostReverseProxy(target)
-	proxy := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if refusing.Load() && strings.HasSuffix(r.URL.Path, "/"+id+"/report_pushed_commit") {
-			http.Error(rw, "down", http.StatusServiceUnavailable)
-			return
-		}
-		rp.ServeHTTP(rw, r)
-	}))
-	w.t.Cleanup(proxy.Close)
-	w.l.client = client.New(proxy.URL)
+	w.proxied(func(r *http.Request) bool {
+		return refusing.Load() && strings.HasSuffix(r.URL.Path, "/"+id+"/report_pushed_commit")
+	})
 	return &refusing
 }
 
