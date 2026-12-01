@@ -147,6 +147,14 @@ func TestEachCIOptionIsOfferedRefusedAndChosenByOneValue(t *testing.T) {
 			want:      options(refused(noRerun), ci.Option{Refusal: noLand, Chosen: true}, ci.Option{}, refused(noFix)),
 		},
 		{
+			name: "Land anyway chosen on a Done Ticket", runs: failing("aaa"),
+			ticket:    domain.Ticket{Number: 2, State: domain.Done, PushedCommits: []domain.PushedCommit{home}},
+			responses: []domain.CIResponse{{Commit: "aaa", LandAnyway: at(6)}},
+			want: options(refused("acme-2 is Done: only an Accepted Ticket whose CI failed has failed jobs to re-run"),
+				ci.Option{Refusal: "acme-2 is Done: only an Accepted Ticket whose CI failed lands anyway", Chosen: true}, ci.Option{},
+				refused("acme-2 is Done: only an Accepted Ticket whose CI failed gets a fix Ticket")),
+		},
+		{
 			name: "Re-run failed jobs chosen while it waits", runs: []domain.CIRun{run(1, "aaa", domain.CIFailure, 2)}, ticket: accepted(2, home),
 			responses: rerunAsked(3),
 			want:      options(ci.Option{Refusal: noRerun, Chosen: true}, refused(noLand), ci.Option{}, refused(noFix)),

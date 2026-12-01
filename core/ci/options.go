@@ -24,10 +24,10 @@ type Options map[api.CIFailureOption]Option
 var optionOrder = []api.CIFailureOption{api.OptionRerunCI, api.OptionLandAnyway, api.OptionSendBack, api.OptionNewFixTicket}
 
 // Offered are the options offered, in the order the views list them.
-func (os Options) Offered() []api.CIFailureOption {
+func (o Options) Offered() []api.CIFailureOption {
 	out := []api.CIFailureOption{}
 	for _, op := range optionOrder {
-		if os[op].Offered {
+		if o[op].Offered {
 			out = append(out, op)
 		}
 	}
