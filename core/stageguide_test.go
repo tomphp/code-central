@@ -181,6 +181,7 @@ func TestTheTicketsGuideCreatesReadyTicketsBlockedByItself(t *testing.T) {
 		"numbered breakdown", "blocking edges",
 		"`edit_ticket`", "`cancel`", "Replacements", "never adds a second batch",
 		"writing them", // new terms and ADRs go to an implementation Ticket
+		"changes or deletes", "block the later Ticket on the earlier", "give the shared change to one Ticket",
 		// It reads the sections it slices from, not the whole Spec.
 		"`get_spec` and `sections`", "read the rest only when",
 	)

@@ -13,6 +13,8 @@ The implementation Tickets that deliver the Spec, as thin vertical slices, each 
 
 If the Spec records new terms or ADRs, assign writing them to an implementation Ticket, usually the first.
 
+Before you create them, list the functions and files each Ticket changes or deletes. Where two Tickets overlap, block the later Ticket on the earlier so it builds on it, or give the shared change to one Ticket: overlapping Tickets with no Blocker conflict when they land.
+
 A Stage never changes repository files and pushes no branch. Read the repository as much as you need, but write nothing to it.
 
 ## Questions

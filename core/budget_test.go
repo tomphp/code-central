@@ -33,7 +33,7 @@ const (
 var guideBudgets = map[string]int{
 	"grilling":       4200,
 	"spec":           3600,
-	"tickets":        3700, // with Model Assignment on and aliases reported
+	"tickets":        4000, // with Model Assignment on and aliases reported
 	"implementation": 4000, // names the code-review skill, its Standards source and its short findings list
 	"map-chart":      4000,
 	"map-grilling":   4000,
