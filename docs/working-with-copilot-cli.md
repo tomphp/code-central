@@ -46,7 +46,7 @@ Code Central's Factory runs its Turns with one **Harness**, the coding-agent CLI
 | Skills | `/skill <ticket>` | The same prompt: Copilot has the model call its `skill` tool |
 | System prompt | `--append-system-prompt` | Written to `.github/instructions/<name>.instructions.md` under `COPILOT_CUSTOM_INSTRUCTIONS_DIRS`, the only layout Copilot follows |
 | Models and effort | Discovered from `claude --help` | Can't be listed: only the [Model Aliases](#model-aliases) and efforts `low` to `max` are offered |
-| Denials | From the permission denials in its result | From a `tool.execution_complete` with `error.code: "denied"`, with the `--allow-tool` rule to allow |
+| Denials | From the permission denials in its result | From a `tool.execution_complete` with `error.code: "denied"`, with the [Permission Rule](#permissions) to allow |
 | Review detection | The code-review skill or subagent | A `skill` call, or a `task` call with `agent_type: "code-review"` |
 | Plan Limits | The Limits popup | Not reported: the popup never shows them |
 | Stop | SIGINT | SIGINT too: Copilot stops within a second, exits 130 and can be resumed |
@@ -69,11 +69,40 @@ Every fact in the [research](research/copilot-cli.md) is **Confirmed** or **Refu
 | A disabled model looks unknown | Policy-disabled and mistyped models give the same `session.error` (6) | Reports the rejection; it can't say which |
 | HTTP 5xx unconfirmed | Only an unreachable API was produced (6) | Treats an outage by its exit code and standard error |
 | Session ID only in the stream | **Confirmed**: `result.sessionId` is the `--session-id` UUID (1) | Reads the session from `result` |
-| A denial is a completed call | **Confirmed**: `tool.execution_complete` with `error.code: "denied"`, and Copilot exits 0 (2) | Matches it to its start for the tool and the `--allow-tool` rule |
+| A denial is a completed call | **Confirmed**: `tool.execution_complete` with `error.code: "denied"`, and Copilot exits 0 (2) | Matches it to its start for the tool and the Permission Rule |
 | Review is a `task` or `skill` call | **Confirmed**: `task` with `agent_type: "code-review"`, or `skill` (4) | Counts either as the review |
 | SIGINT honoured | **Confirmed**: `abort`, `result.exitCode` 130, exit 130 (7) | The Factory's first stop step is SIGINT |
 | Resume keeps the session | **Confirmed**: `--resume=<id>` under `-p`; a reused `--session-id` also resumes (14) | Resumes with `--resume=<id>` |
 | Slash commands not expanded | The model gets the raw text (3) | The prompt is `/skill <ticket>` and the model calls `skill` |
+
+## Permissions
+
+A Project's Permissions are two lists of tool-neutral **Permission Rules**, set in Project Options: see [Running the Factory](running-the-factory.md#permissions) for editing them and for the denial Round. Each Harness translates the rules into its own flags on every Turn, so the same lists apply under both.
+
+| Rule | Allows or denies | Claude Code | Copilot CLI |
+| --- | --- | --- | --- |
+| `write`, `write(src/**)` | Creating and editing files | `Edit`, `Write`, or `Edit(src/**)`, `Write(src/**)` | `write`, `write(src/**)` |
+| `read`, `read(docs/**)` | Reading files | `Read`, `Read(docs/**)` | `read`, `read(docs/**)` |
+| `shell(git status)` | Exactly that command | `Bash(git status)` | `shell(git status)`, see below |
+| `shell(git:*)` | Any command starting `git` | `Bash(git:*)` | `shell(git:*)` |
+| `url(x.com)` | Fetching from a domain | `WebFetch(domain:x.com)` | `url(x.com)` and `url(http://x.com)` |
+| `mcp(server/tool)`, `mcp(server)` | An MCP server's tool, or all of its tools | `mcp__server__tool`, `mcp__server` | `server(tool)`, `server` |
+
+Paths are relative to the Turn's working directory, the Home Repository's worktree. An absolute path is refused. The defaults, which apply until you save Permissions, are allow `write`, `read` and `shell(git:*)` and deny `shell(git push:*)`. The Project's Check Commands and Code Central's MCP server are always allowed, outside the lists.
+
+A Harness may allow **more** than an allow rule says, never **less** than a deny rule says. A deny rule it can't express exactly is left out, and the Factory prints that once each time the Permissions change.
+
+**Claude Code** expresses every rule, and still reads `.claude/settings.json` on top of the flags.
+
+**Copilot CLI** (checked with `copilot help permissions` on 1.0.117) names most commands by their first word only, so:
+
+- It names `git`, `gh`, `npm`, `pnpm`, `yarn`, `cargo`, `go`, `pip`, `mvn`, `gradle` and `dotnet` by their first subcommand too. `shell(git push)` covers `git push` with any arguments, so the default deny `shell(git push:*)` **is** enforced on Copilot, as `--deny-tool shell(git push)`.
+- Any other command is named by its first word. An allow rule such as `shell(make test)` is passed as `shell(make)`, so it allows every `make` command. A deny rule such as `shell(make clean)` can't be narrowed to `make clean` and, rather than block all of `make`, is **left out and not enforced**. If such a deny matters, don't rely on it under Copilot.
+- It matches a path by its trailing components, so a `write(src/**)` or `read(...)` allow can reach files elsewhere with the same ending.
+
+Under `--bypass-permissions` (`--allow-all` on Copilot) the deny list is still passed. Copilot documents that deny rules win over every allow, `--allow-all` included. Claude Code's permission-modes documentation says deny rules block in every mode, `bypassPermissions` included, so the deny list is enforced there as well; Code Central relies on that documentation and has not run a live check of its own. The Factory doesn't emulate a deny rule either Harness doesn't enforce.
+
+The flags the rules become, `--allowedTools` and `--disallowedTools` under Claude Code and `--allow-tool` and `--deny-tool` under Copilot, can't be Harness Args: the Factory refuses them, pointing at Permissions in Project Options.
 
 ## Model Aliases
 
