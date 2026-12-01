@@ -501,7 +501,7 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 	v.PartlyLanded = partlyLanded(key, t)
 	if it, ok := e.itemOf(t); ok {
 		v.CIItem = e.ciItemView(it)
-		if it.reason != api.ReasonCIUnavailable {
+		if it.Reason != api.ReasonCIUnavailable {
 			v.CIFailureOptions = v.CIItem.Options
 		}
 	}

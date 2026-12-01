@@ -7,6 +7,7 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/factories"
+	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -127,7 +128,7 @@ func (c *Core) longSince(t domain.Ticket) *time.Time {
 	if !ok || cl.Stopped() {
 		return nil
 	}
-	moved := entered(t)
+	moved := foundation.Entered(t)
 	if resumed := latestResume(*cl); resumed.After(moved) {
 		moved = resumed
 	}
@@ -146,7 +147,7 @@ func (c *Core) notLandedSince(p domain.Project, t domain.Ticket) *time.Time {
 	if t.State != domain.Accepted || !ticketLandingPolicies(p, t).Any(domain.LandingPolicy.FlagsNotLanded) {
 		return nil
 	}
-	accepted := entered(t)
+	accepted := foundation.Entered(t)
 	if c.now().Sub(accepted) <= NotLandedAfter {
 		return nil
 	}

@@ -26,6 +26,12 @@ func RecordName(key, name string) string {
 	return name
 }
 
+// LatestPushed is t's latest pushed commit in any Repository; t must have
+// one.
+func LatestPushed(t domain.Ticket) domain.PushedCommit {
+	return t.PushedCommits[len(t.PushedCommits)-1]
+}
+
 // LatestPushedTo is t's latest pushed commit in the Repository name, of
 // a Project whose Home Repository is home; ok is false when none was
 // pushed there.

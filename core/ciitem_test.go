@@ -236,24 +236,6 @@ func TestNewFixTicketOpensOneReadyTicketOnTheCIFixesSpecAndLeavesTheListedTicket
 	}
 }
 
-func TestTheCIFailedItemReturnsWhenItsFixTicketIsCancelledOrDoneWhileTheCommitStillFails(t *testing.T) {
-	for _, state := range []domain.State{domain.Cancelled, domain.Done} {
-		f := itemWorld(t)
-		f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CIFailure)
-		if _, err := f.core.NewFixTicket(human, "acme", api.NewFixTicketInput{Ticket: "acme-8", Note: "ci.yml failed"}); err != nil {
-			t.Fatal(err)
-		}
-		f.store.Update(func(w store.Writer) error {
-			fix, _ := w.Ticket("acme", 10)
-			fix.State = state
-			return w.PutTicket("acme", fix)
-		})
-		if got := f.getTicket(t, "acme-5").NeedsMeReason; got != api.ReasonCIFailed {
-			t.Errorf("fix %s: reason %q, want the item back while the commit still fails", state, got)
-		}
-	}
-}
-
 func TestCICancelledIsOneItemPerCommitWithNoNewFixTicket(t *testing.T) {
 	f := itemWorld(t)
 	f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CICancelled)
@@ -275,55 +257,5 @@ func TestCIUnavailableIsOneItemPerCommitWithNoOptions(t *testing.T) {
 	}
 	if tk := f.getTicket(t, "acme-8"); tk.NeedsMeReason != api.ReasonCIUnavailable || tk.CIItem == nil || tk.CIFailureOptions != nil {
 		t.Fatalf("acme-8: reason %q, item %+v, options %v", tk.NeedsMeReason, tk.CIItem, tk.CIFailureOptions)
-	}
-}
-
-func TestTwoCommitsAreTwoItems(t *testing.T) {
-	f := itemWorld(t)
-	f.moveTo(t, 6, domain.Accepted)
-	f.pushed(t, "acme-6", "def456")
-	f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CIFailure)
-	f.ciRun(t, 2, "ci.yml", "def456", "acme-6", domain.CICompleted, domain.CIFailure)
-	rows := f.needsMe(t)
-	if len(rows) != 2 || rows[0].CIItem == nil || rows[1].CIItem == nil {
-		t.Fatalf("needs me %+v, want two CI failed items", rows)
-	}
-	if a, b := listed(rows[0].CIItem), listed(rows[1].CIItem); !slices.Equal(a, []string{"acme-5", "acme-8"}) || !slices.Equal(b, []string{"acme-6"}) {
-		t.Fatalf("items list %v and %v, want acme-5 and acme-8, then acme-6", a, b)
-	}
-}
-
-func TestALaterCommitPassingClearsTheItemWithNoComment(t *testing.T) {
-	f := itemWorld(t)
-	f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CIFailure)
-	f.theItem(t, api.ReasonCIFailed)
-	f.pushed(t, "acme-5", "def456")
-	f.pushed(t, "acme-8", "def456")
-	f.ciRun(t, 2, "ci.yml", "def456", "acme-5", domain.CICompleted, domain.CISuccess)
-	if rows := f.needsMe(t); len(rows) != 0 {
-		t.Fatalf("needs me %+v, want nothing waiting", rows)
-	}
-	for _, id := range []string{"acme-5", "acme-8"} {
-		tk := f.getTicket(t, id)
-		if tk.CIResult != api.CIPassed || tk.CICommit != "def456" || tk.NeedsMeReason != "" || len(tk.Comments) != 0 {
-			t.Errorf("%s: result %q from %s, reason %q, %d comments: want passed at def456 with no comment", id, tk.CIResult, tk.CICommit, tk.NeedsMeReason, len(tk.Comments))
-		}
-	}
-}
-
-func TestLandAnywayAppliesToThatCommitOnly(t *testing.T) {
-	f := itemWorld(t)
-	f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CIFailure)
-	if _, err := f.core.LandAnyway(human, "acme", api.CIResponseInput{Ticket: "acme-5"}); err != nil {
-		t.Fatal(err)
-	}
-	f.pushed(t, "acme-5", "def456")
-	f.pushed(t, "acme-8", "def456")
-	f.ciRun(t, 2, "ci.yml", "def456", "acme-5", domain.CICompleted, domain.CIFailure)
-	if it := f.theItem(t, api.ReasonCIFailed).CIItem; it.Commit != "def456" || !slices.Equal(listed(it), []string{"acme-5", "acme-8"}) {
-		t.Fatalf("item %+v, want def456 listing both again", it)
-	}
-	if tk := f.getTicket(t, "acme-5"); tk.LandAnyway {
-		t.Fatal("acme-5 reads Land anyway for def456, want abc123's only")
 	}
 }

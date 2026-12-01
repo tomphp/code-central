@@ -181,14 +181,14 @@ func (e *evaluation) sharedSendBackRefusal(t domain.Ticket) error {
 	if specLanded(e.r, e.p, t) && ticketLandingPolicies(e.p, t).LandPerSpecInForce() {
 		return &api.Error{Code: api.ActionNotAllowed, Message: fmt.Sprintf("%s's work is in the base with its Spec's, so there is no branch of its own to send back: land it anyway or open a fix Ticket", id)}
 	}
-	if it, ok := e.itemOf(t); ok && it.reason != api.ReasonCIUnavailable && len(it.tickets) > 1 {
+	if it, ok := e.itemOf(t); ok && it.Reason != api.ReasonCIUnavailable && len(it.Tickets) > 1 {
 		var others []string
-		for _, o := range it.tickets {
+		for _, o := range it.Tickets {
 			if o.Number != t.Number {
 				others = append(others, domain.DisplayID(key, o.Number))
 			}
 		}
-		return &api.Error{Code: api.ActionNotAllowed, Message: fmt.Sprintf("%s waits on %s with %s, so there is no fix of its own to send back: re-run the failed jobs, land them anyway or open a fix Ticket", id, shortCommit(it.commit), strings.Join(others, ", "))}
+		return &api.Error{Code: api.ActionNotAllowed, Message: fmt.Sprintf("%s waits on %s with %s, so there is no fix of its own to send back: re-run the failed jobs, land them anyway or open a fix Ticket", id, shortCommit(it.Commit), strings.Join(others, ", "))}
 	}
 	return nil
 }

@@ -2,9 +2,9 @@ package core
 
 import (
 	"slices"
-	"time"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -18,38 +18,24 @@ import (
 // response, Land anyway or Re-run failed jobs, is stored once per commit
 // on the Project (domain.CIResponse) and acts on every listed Ticket.
 
-// ciItem is one CI item as worked out: its reason, the Repository Name
-// and commit, the Tickets it lists, since when it waits (the earliest of
-// theirs), the detail of its reason and its CI result.
-type ciItem struct {
-	reason      api.NeedsMeReason
-	repository  string
-	commit      string
-	tickets     []domain.Ticket
-	since       time.Time
-	failure     *api.CIFailureSummary
-	unavailable *api.CIUnavailableView
-	result      api.CIResult
-}
-
-// label is it's pushed commit as its title names it: Name@sha while p has
-// more than one Repository, the short commit otherwise.
-func (it ciItem) label(p domain.Project) string {
+// itemLabel is it's pushed commit as its title names it: Name@sha while p
+// has more than one Repository, the short commit otherwise.
+func itemLabel(p domain.Project, it ci.Item) string {
 	if severalRepositories(p) {
-		return it.repository + "@" + shortCommit(it.commit)
+		return it.Repository + "@" + shortCommit(it.Commit)
 	}
-	return shortCommit(it.commit)
+	return shortCommit(it.Commit)
 }
 
 // ciItemView is it as the views carry it, with the two fix notes while
 // their options are offered.
-func (e *evaluation) ciItemView(it ciItem) *api.CIItemView {
+func (e *evaluation) ciItemView(it ci.Item) *api.CIItemView {
 	p := e.p
-	v := &api.CIItemView{Reason: it.reason, Commit: it.commit, Tickets: []api.CIItemTicket{}, Options: ciItemOptions(e.r, p, it)}
+	v := &api.CIItemView{Reason: it.Reason, Commit: it.Commit, Tickets: []api.CIItemTicket{}, Options: ciItemOptions(e.r, p, it)}
 	if severalRepositories(p) {
-		v.Repository = it.repository
+		v.Repository = it.Repository
 	}
-	for _, t := range it.tickets {
+	for _, t := range it.Tickets {
 		v.Tickets = append(v.Tickets, api.CIItemTicket{ID: domain.DisplayID(p.Key, t.Number), Title: t.Title, Spec: domain.DisplayID(p.Key, t.Spec)})
 	}
 	if slices.Contains(v.Options, api.OptionSendBack) {
@@ -71,19 +57,19 @@ func (e *evaluation) ciItemView(it ciItem) *api.CIItemView {
 // item's Repository doesn't land with its Spec's (landsWithSpecIn); and for a
 // failure New fix Ticket, since a cancelled run has nothing to fix
 // forward.
-func ciItemOptions(r store.Reader, p domain.Project, it ciItem) []api.CIFailureOption {
+func ciItemOptions(r store.Reader, p domain.Project, it ci.Item) []api.CIFailureOption {
 	options := []api.CIFailureOption{}
-	if it.reason == api.ReasonCIUnavailable {
+	if it.Reason == api.ReasonCIUnavailable {
 		return options
 	}
 	options = append(options, api.OptionRerunCI)
-	if landingPolicyIn(p, it.repository).OffersLandAnyway() {
+	if landingPolicyIn(p, it.Repository).OffersLandAnyway() {
 		options = append(options, api.OptionLandAnyway)
 	}
-	if len(it.tickets) == 1 && !landsWithSpecIn(r, p, it.tickets[0], it.repository) {
+	if len(it.Tickets) == 1 && !landsWithSpecIn(r, p, it.Tickets[0], it.Repository) {
 		options = append(options, api.OptionSendBack)
 	}
-	if it.reason == api.ReasonCIFailed {
+	if it.Reason == api.ReasonCIFailed {
 		options = append(options, api.OptionNewFixTicket)
 	}
 	return options
@@ -94,7 +80,7 @@ func ciItemOptions(r store.Reader, p domain.Project, it ciItem) []api.CIFailureO
 // nil otherwise; see ciItemOptions.
 func (e *evaluation) failureOptions(t domain.Ticket, name string) []api.CIFailureOption {
 	it, ok := e.itemIn(t, name)
-	if !ok || it.reason == api.ReasonCIUnavailable {
+	if !ok || it.Reason == api.ReasonCIUnavailable {
 		return nil
 	}
 	return ciItemOptions(e.r, e.p, it)
@@ -102,11 +88,11 @@ func (e *evaluation) failureOptions(t domain.Ticket, name string) []api.CIFailur
 
 // ciItemRow is it's Needs Me row: one per Repository and commit, with no
 // Ticket.
-func (e *evaluation) ciItemRow(it ciItem) api.NeedsMeRow {
+func (e *evaluation) ciItemRow(it ci.Item) api.NeedsMeRow {
 	return api.NeedsMeRow{
-		Project: e.p.Key, Title: needsMeTitle(it.reason) + " at " + it.label(e.p), Reason: it.reason, Since: it.since,
-		CIFailure: it.failure, CIUnavailable: it.unavailable, CIItem: e.ciItemView(it),
-		CIResult: it.result,
+		Project: e.p.Key, Title: needsMeTitle(it.Reason) + " at " + itemLabel(e.p, it), Reason: it.Reason, Since: it.Since,
+		CIFailure: it.Failure, CIUnavailable: it.Unavailable, CIItem: e.ciItemView(it),
+		CIResult: it.Result,
 	}
 }
 
@@ -127,17 +113,4 @@ func shortCommit(commit string) string {
 		return commit[:7]
 	}
 	return commit
-}
-
-// respond applies change to p's response to commit in the Repository
-// record names, adding one when p has none, on a copy of the list.
-func respond(p *domain.Project, record, commit string, change func(*domain.CIResponse)) {
-	rs := slices.Clone(p.CIResponses)
-	i := slices.IndexFunc(rs, func(r domain.CIResponse) bool { return r.Repository == record && r.Commit == commit })
-	if i < 0 {
-		rs = append(rs, domain.CIResponse{Repository: record, Commit: commit})
-		i = len(rs) - 1
-	}
-	change(&rs[i])
-	p.CIResponses = rs
 }

@@ -73,8 +73,8 @@ func attention(e *evaluation, t domain.Ticket) api.AttentionTicket {
 			a.LongClaim = cl.Number
 		}
 	}
-	if it, ok := e.itemOf(t); ok && it.reason == api.ReasonCIFailed {
-		a.CIFailedCommit = it.commit
+	if it, ok := e.itemOf(t); ok && it.Reason == api.ReasonCIFailed {
+		a.CIFailedCommit = it.Commit
 	}
 	a.NeedsMe = reason != ""
 	return a
