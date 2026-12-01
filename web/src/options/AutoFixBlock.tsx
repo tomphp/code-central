@@ -25,7 +25,7 @@ const draftOf = (a: AutoFixView): AutoFixDraft => ({
 // shows it only while CI Tracking is on; Go checks every value.
 export function AutoFixBlock({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = project.ci.auto_fix;
+  const { default_fix_instructions } = project.ci.auto_fix;
   const id = useId();
   const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
     project,
@@ -68,8 +68,8 @@ export function AutoFixBlock({ project }: { project: ProjectRow }) {
       <div className="project-options-actions">
         <Button
           type="button"
-          disabled={draft.instructions === stored.default_fix_instructions}
-          onClick={() => edit({ instructions: stored.default_fix_instructions })}
+          disabled={draft.instructions === default_fix_instructions}
+          onClick={() => edit({ instructions: default_fix_instructions })}
         >
           Use the default instructions
         </Button>

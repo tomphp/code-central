@@ -81,12 +81,8 @@ export function CISection({ project }: { project: ProjectRow }) {
               type="checkbox"
               checked={draft.tracking}
               onChange={(e) => edit({ tracking: e.target.checked })}
-              aria-describedby={
-                error?.field === "tracking"
-                  ? `${id}-tracking ${errorId}`
-                  : `${id}-tracking`
-              }
-              aria-invalid={error?.field === "tracking" || undefined}
+              {...invalid("tracking")}
+              aria-describedby={[`${id}-tracking`, invalid("tracking")?.["aria-describedby"]].filter(Boolean).join(" ")}
             />{" "}
             CI Tracking
           </label>

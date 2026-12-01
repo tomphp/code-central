@@ -1,6 +1,7 @@
 // The Auto-accept section of Project Options (code-central-545): one
 // checkbox per Auto-accept kind, all off to begin with, saved through
-// set_auto_accept with one Save; it is read-only on an Archived Project. On the WASM Core.
+// set_auto_accept with one Save; it is read-only on an Archived Project. On
+// the WASM Core.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
