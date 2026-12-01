@@ -6,12 +6,14 @@ import (
 	"github.com/tomoram/code-central/api"
 )
 
-// Landing at a Base (Spec code-central-1301): once a Ticket's work is in
-// a Repository's Base, both the Ticket and the Spec routes land it there
-// through baseLanding, which pushes the Base, holds the Ticket at the CI
-// gate, reports the Push and makes the land call, in that order.
+// Landing at a Base (Spec code-central-1301): both the Ticket and the
+// Spec routes land work at a Repository's Base through baseLanding, which
+// makes the merge the plan calls for, advances the Base and records the
+// merge, then, for each Ticket, pushes the Base, holds the Ticket at the
+// CI gate, reports the Push and makes the land call, in that order.
 
 // baseLanding lands Tickets at a Base, remembering from poll to poll the
+// merges made and not landed yet (in each Repository's baseState), the
 // Push reports that failed and the CI gate lines already said.
 type baseLanding struct {
 	l *lander
@@ -27,6 +29,71 @@ type baseLanding struct {
 
 func newBaseLanding(l *lander) *baseLanding {
 	return &baseLanding{l: l, saidOnCI: map[string]bool{}, unreported: map[string]string{}}
+}
+
+// basePlan is how work lands at r's Base, as its route planned it: at
+// old, a merge the Factory made into a Base the Project no longer names,
+// or as reach says.
+type basePlan struct {
+	r     *repository
+	old   *mergeOn
+	reach reach
+}
+
+// baseMerge is what a route gives land for the merge it may make: its
+// message, the name its warning names, the Ticket's or the Spec's, and
+// merged, if set, called once the Base is advanced to it.
+type baseMerge struct {
+	message, name string
+	merged        func(base, merge string)
+}
+
+// land lands tickets at the Base of pl's Repository as pl says, and
+// reports whether landing can go on to the next Repository. Work merged
+// on an old Base lands on it, at that merge; work already in the Base
+// lands at the merge the Factory made there, if any, else at its head, as
+// does work that joins by fast-forward. Anything else is merged with m's
+// message, the Base advanced to the merge and each Ticket recorded as
+// merged there, then each lands at it. A merge or advance that fails
+// leaves the Tickets where they are, to be tried again next poll.
+func (b *baseLanding) land(ctx context.Context, p api.ProjectView, pl basePlan, tickets []api.TicketView, m baseMerge) bool {
+	l := b.l
+	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
+	switch {
+	case pl.old != nil:
+		return b.landEach(ctx, tickets, p, r, pl.old.base, pl.old.commit)
+	case o.kind == reachThere:
+		return b.landEach(ctx, tickets, p, r, base, b.mergedOnBase(r, tickets[0].ID, base, o.head))
+	case o.join == joinFastForward:
+		return b.landEach(ctx, tickets, p, r, base, o.head)
+	}
+	merge, err := r.git.CommitTree(o.tree, m.message, o.tip, o.head)
+	if err != nil {
+		l.printf("warning: %s: can't make the merge commit%s: %v", m.name, r.where(), err)
+		return false
+	}
+	if why := l.advanceBase(r, o.tip, merge); why != "" {
+		for _, tk := range tickets {
+			l.cantLandIn(ctx, tk, r, why)
+		}
+		return false
+	}
+	if m.merged != nil {
+		m.merged(base, merge)
+	}
+	b.recordMerge(r, tickets, mergeOn{base, merge})
+	return b.landEach(ctx, tickets, p, r, base, merge)
+}
+
+// landEach lands each of tickets in r at commit, which is in r's base,
+// and reports whether landing can go on to the next Repository: every
+// one's push and land call went through.
+func (b *baseLanding) landEach(ctx context.Context, tickets []api.TicketView, p api.ProjectView, r *repository, base, commit string) bool {
+	ok := true
+	for _, tk := range tickets {
+		ok = b.landTicket(ctx, tk, p, r, base, commit) && ok
+	}
+	return ok
 }
 
 // landTicket lands tk in r at commit, which is in r's base, and reports
@@ -142,10 +209,9 @@ func (b *baseLanding) landAt(ctx context.Context, tk api.TicketView, r *reposito
 		}
 		return false
 	}
-	base, s := l.repos.baseOf(r), l.stateOf(r)
-	if m, ok := s.mergedOn[tk.ID]; ok {
+	base := l.repos.baseOf(r)
+	if m, ok := b.forgetMerge(r, tk.ID); ok {
 		base = m.base
-		delete(s.mergedOn, tk.ID)
 	}
 	l.printf("%s: landed on %s at %s%s", tk.ID, base, short(commit), r.where())
 	return true
