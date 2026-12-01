@@ -79,6 +79,16 @@ EOF"""
         self.assertFalse(edits_one_file("find . -name '*.go' | xargs perl -pi -e 's/x/y/'"))
         self.assertFalse(edits_one_file("for f in a.go b.go; do perl -pi -e 's/x/y/' $f; done"))
 
+    def test_in_place_repeating_one_file_is_one_file(self):
+        self.assertTrue(edits_one_file("sed -i '' 's/a/b/' web/f.tsx web/f.tsx"))
+        self.assertTrue(edits_one_file("sed -i 's/a/b/' f.go ./f.go"))
+        self.assertTrue(edits_one_file("perl -pi -e 's/a/b/' f.go f.go"))
+        self.assertTrue(edits_one_file("perl -pi -e 's/a/b/' f.go ./f.go"))
+
+    def test_in_place_naming_two_files_is_allowed(self):
+        self.assertFalse(edits_one_file("sed -i 's/a/b/' f.go g.go"))
+        self.assertFalse(edits_one_file("perl -pi -e 's/a/b/' f.go ./g.go"))
+
     def test_perl_without_in_place_passes(self):
         self.assertFalse(edits_one_file("perl -ne 'print if /foo/' a.go"))
         self.assertFalse(edits_one_file("perl -pe 's/foo/bar/' a.go > /tmp/out"))
