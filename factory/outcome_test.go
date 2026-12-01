@@ -80,7 +80,7 @@ func TestATurnThatEndsWithDenialsAndNoExitGetsARoundOfOneQuestionPerDistinctCall
 	}
 }
 
-func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *testing.T) {
+func TestTheRulesTheHumanAllowsArePassedOnThatClaimsLaterRunsOnly(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
 	id := h.ReadyTicket("Needs npm")
@@ -95,7 +95,7 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	// The resume waits so the state file is read while its Claim is held:
 	// the turn's ending wakes a poll that drops it.
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Installed."), factorytest.Result("success"))
-	for i, answer := range []string{"allow", "deny it wipes my cache", "Allow Bash(curl:*)"} {
+	for i, answer := range []string{"allow shell(npm install)", "deny it wipes my cache", "Allow shell(curl:*)"} {
 		q := tk.Rounds[0].Questions[i]
 		if _, err := h.Human().Answer(context.Background(), h.Project, api.AnswerInput{Ticket: api.Ref(id), Question: q.Number, Text: answer}); err != nil {
 			t.Fatal(err)
@@ -104,13 +104,13 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	r.Poll()
 
 	resume := h.WantCalls(2)[1]
-	if got, _ := resume.Flag("--allowedTools"); got != "Bash(npm install),Bash(curl:*)" {
-		t.Errorf("--allowedTools %q, want the allowed call and the allowed pattern", got)
+	if got, _ := resume.Flag("--allowedTools"); got != "mcp__code-central,Edit,Write,Read,Bash(git:*),Bash(npm install),Bash(curl:*)" {
+		t.Errorf("--allowedTools %q, want the Project's and then the allowed rules", got)
 	}
 	if !strings.Contains(resume.Prompt, "it wipes my cache") {
 		t.Errorf("prompt %q: want the reason for the denial", resume.Prompt)
 	}
-	if got := stateAllowedTools(t, h, resume.Claim); !slices.Equal(got, []string{"Bash(npm install)", "Bash(curl:*)"}) {
+	if got := stateAllowed(t, h, resume.Claim); !slices.Equal(got, []string{"shell(npm install)", "shell(curl:*)"}) {
 		t.Errorf("the state file allows %q for the Claim", got)
 	}
 	h.Continue(id)
@@ -120,8 +120,8 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	other := h.ReadyTicket("Other work")
 	r.Poll()
 	h.WantState(other, domain.InReview)
-	if c := callsFor(h, other)[0]; c.Has("--allowedTools") {
-		t.Errorf("another Claim's run got --allowedTools: %q", c.Args)
+	if got, _ := callsFor(h, other)[0].Flag("--allowedTools"); strings.Contains(got, "npm") || strings.Contains(got, "curl") {
+		t.Errorf("another Claim's run got --allowedTools %q", got)
 	}
 }
 
@@ -334,9 +334,9 @@ func TestAnExpiredLoginStopsTheFactory(t *testing.T) {
 	}
 }
 
-// stateAllowedTools is the allowed tools the Factory's state file holds
-// for claimID.
-func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []string {
+// stateAllowed is the allowed rules the Factory's state file holds for
+// claimID.
+func stateAllowed(t *testing.T, h *factorytest.Rig, claimID string) []string {
 	t.Helper()
 	b, err := h.ReadStateFile()
 	if err != nil {
@@ -344,8 +344,8 @@ func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []strin
 	}
 	var doc struct {
 		Claims []struct {
-			ClaimID      string   `json:"claim_id"`
-			AllowedTools []string `json:"allowed_tools"`
+			ClaimID string   `json:"claim_id"`
+			Allowed []string `json:"allowed"`
 		} `json:"claims"`
 	}
 	if err := json.Unmarshal(b, &doc); err != nil {
@@ -353,7 +353,7 @@ func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []strin
 	}
 	for _, c := range doc.Claims {
 		if c.ClaimID == claimID {
-			return c.AllowedTools
+			return c.Allowed
 		}
 	}
 	t.Fatalf("the state file doesn't hold Claim %s: %s", claimID, b)

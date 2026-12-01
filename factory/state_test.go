@@ -38,10 +38,10 @@ func TestTheStateFileHoldsEachClaimAfterItIsMade(t *testing.T) {
 	}
 	var doc struct {
 		Claims []struct {
-			Ticket       string   `json:"ticket"`
-			ClaimID      string   `json:"claim_id"`
-			SessionID    string   `json:"session_id"`
-			AllowedTools []string `json:"allowed_tools"`
+			Ticket    string   `json:"ticket"`
+			ClaimID   string   `json:"claim_id"`
+			SessionID string   `json:"session_id"`
+			Allowed   []string `json:"allowed"`
 		} `json:"claims"`
 	}
 	if err := json.Unmarshal(b, &doc); err != nil {
@@ -51,8 +51,8 @@ func TestTheStateFileHoldsEachClaimAfterItIsMade(t *testing.T) {
 		t.Fatalf("state file %s: want one Claim", b)
 	}
 	got := doc.Claims[0]
-	if got.Ticket != id || got.ClaimID != c.Claim || got.ClaimID == "" || got.SessionID != c.Session || got.AllowedTools == nil || len(got.AllowedTools) != 0 {
-		t.Errorf("state file %s; want %s under Claim %s and session %s, with no allowed tools", b, id, c.Claim, c.Session)
+	if got.Ticket != id || got.ClaimID != c.Claim || got.ClaimID == "" || got.SessionID != c.Session || got.Allowed == nil || len(got.Allowed) != 0 {
+		t.Errorf("state file %s; want %s under Claim %s and session %s, with no allowed rules", b, id, c.Claim, c.Session)
 	}
 	h.Continue(id)
 	r.Settle()

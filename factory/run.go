@@ -221,7 +221,7 @@ func (f *factory) poll(ctx context.Context) {
 	// A poll that reads the Project also makes the report of what claude
 	// accepts, until one is taken.
 	if p, ok := f.lander.poll(ctx); ok {
-		f.readParallelTurns(p)
+		f.readRunSettings(p)
 		if !f.modelsReported {
 			f.modelsReported = f.reportModels(ctx)
 		}
@@ -278,6 +278,15 @@ func (f *factory) slotFree(ctx context.Context) bool {
 // and the claims whose answer was lost, each of which may yet start one.
 func (f *factory) slotsTaken() int {
 	return f.running() + len(f.lostClaims)
+}
+
+// readRunSettings takes what the Factory runs with from p, a Project
+// read: Parallel Turns, and the Permissions its Turns are given.
+func (f *factory) readRunSettings(p api.ProjectView) {
+	f.readParallelTurns(p)
+	if err := f.permissions.read(p); err != nil {
+		f.printf("can't read the Project's Permissions: %v: keeping the last read", err)
+	}
 }
 
 // readParallelTurns takes Parallel Turns from p, a Project read, keeping
@@ -605,7 +614,7 @@ func (f *factory) startClaimed(ctx context.Context, in api.ClaimInput, res api.C
 		guide = f.stageGuide(ctx, res.StageGuide, stage)
 	}
 	wt := ws.home().path
-	c := claim{Ticket: id, ClaimID: res.ClaimID, SessionID: session, Harness: f.harness.Name(), AllowedTools: []string{}, AddDirs: ws.addDirs(), Conflict: conflicted}
+	c := claim{Ticket: id, ClaimID: res.ClaimID, SessionID: session, Harness: f.harness.Name(), Allowed: []string{}, AddDirs: ws.addDirs(), Conflict: conflicted}
 	var prompt string
 	c.SystemPrompt, prompt = f.briefing(c, stage, ws, guide, conflicts, rebase)
 	// The Harness's Resume Command adds the folders its turns do.
