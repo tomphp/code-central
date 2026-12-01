@@ -519,6 +519,9 @@ export interface ProjectView {
   // CheckCommand is the Project's Check Command, the default for each
   // Repository without its own; empty for none.
   check_command: string;
+  // ParallelTurns is the most Claim Turns each of the Project's
+  // Factories runs at once: the saved value, else 3.
+  parallel_turns: number;
   // Repositories are the Project's Repositories in landing order, always
   // filled in: the Home Repository alone until the human adds another.
   repositories: RepositoryView[];
@@ -1400,6 +1403,14 @@ export interface SetFocusKindsInput {
 // full?): the Project's Check Command, left out or empty for none.
 export interface SetCheckCommandInput {
   check_command?: string;
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
+// SetParallelTurnsInput is the human's set_parallel_turns(parallel_turns,
+// full?): the most Claim Turns each of the Project's Factories runs at once.
+export interface SetParallelTurnsInput {
+  parallel_turns: number;
   // Full asks for the Project in place of the Acknowledgement.
   full?: boolean;
 }
@@ -3474,6 +3485,13 @@ export const OPERATIONS = {
     query: {},
     input: "SetCheckCommandInput",
   },
+  set_parallel_turns: {
+    method: "POST",
+    path: "/api/p/{key}/set_parallel_turns",
+    bind: {},
+    query: {},
+    input: "SetParallelTurnsInput",
+  },
   add_repository: {
     method: "POST",
     path: "/api/p/{key}/add_repository",
@@ -3803,6 +3821,7 @@ export interface OperationInputs {
   set_auto_accept: SetAutoAcceptInput;
   set_focus_kinds: SetFocusKindsInput;
   set_check_command: SetCheckCommandInput;
+  set_parallel_turns: SetParallelTurnsInput;
   add_repository: AddRepositoryInput;
   edit_repository: EditRepositoryInput;
   remove_repository: RemoveRepositoryInput;

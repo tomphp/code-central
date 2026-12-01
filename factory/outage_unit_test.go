@@ -9,11 +9,12 @@ import (
 	"github.com/tomoram/code-central/clock"
 )
 
-// pausedWorld is a factory with --parallel 2 on a fake clock, and the
+// pausedWorld is a factory with Parallel Turns 2 on a fake clock, and the
 // clock.
 func pausedWorld() (*factory, *clock.Fake) {
 	clk := clock.NewFake(time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
-	f := newFactory(Env{Stdout: io.Discard, Clock: clk, Backoff: time.Minute}, options{parallel: 2})
+	f := newFactory(Env{Stdout: io.Discard, Clock: clk, Backoff: time.Minute}, options{})
+	f.parallelTurns = 2
 	return f, clk
 }
 
@@ -51,5 +52,18 @@ func TestTheBackoffDoublesWithEachOutageInARowUpToItsCap(t *testing.T) {
 	}
 	if f.pause.backoff != maxBackoff {
 		t.Errorf("backoff %s after eight outages in a row, want the %s cap", f.pause.backoff, maxBackoff)
+	}
+}
+
+func TestNoCutOffClaimResumesWhileMoreSlotsAreTakenThanParallelTurns(t *testing.T) {
+	f, clk := pausedWorld()
+	f.cutOff(claim{Ticket: "acme-2", ClaimID: "c2"}, "overloaded_error")
+	clk.Advance(time.Hour)
+	f.parallelTurns = 1
+	if due := f.duePausedResumes(f.parallelTurns - 2); len(due) != 0 {
+		t.Errorf("resumes %v with two slots taken and Parallel Turns lowered to 1; want none", due)
+	}
+	if due := f.duePausedResumes(1); len(due) != 1 {
+		t.Errorf("resumes %v once a slot under Parallel Turns is free; want acme-2", due)
 	}
 }

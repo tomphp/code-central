@@ -151,9 +151,8 @@ func TestAClaimLostOnEveryTryIsClaimedAgainAtLaterPolls(t *testing.T) {
 	}
 }
 
-// A claim whose answer is lost holds its --parallel slot until Code
-// Central answers, so once it does the Factory runs no more turns than
-// it has slots.
+// A claim whose answer is lost holds its slot until Code Central answers,
+// so once it does the Factory runs no more turns than it has slots.
 func TestALostClaimHoldsItsSlot(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
@@ -162,7 +161,8 @@ func TestALostClaimHoldsItsSlot(t *testing.T) {
 		h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
 	}
 	h.LoseAnswer("/claim", 5)
-	r := h.Start("--parallel", "2")
+	h.SetParallelTurns(2)
+	r := h.Start()
 
 	r.Poll()
 	if n := len(callsFor(h, b)); n != 1 {
@@ -184,6 +184,36 @@ func TestALostClaimHoldsItsSlot(t *testing.T) {
 	}
 }
 
+// Lowered below the slots taken, Parallel Turns holds back the claim
+// whose answer was lost too, until a slot under it is free.
+func TestALostClaimIsNotClaimedAgainWhileMoreSlotsAreTakenThanParallelTurns(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	a, b, c := h.ReadyTicket("A"), h.ReadyTicket("B"), h.ReadyTicket("C")
+	for _, id := range []string{a, b, c} {
+		h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
+	}
+	h.LoseAnswer("/claim", 5)
+	r := h.Start()
+	r.Poll()
+	h.WantCalls(2)
+
+	h.SetParallelTurns(1)
+	for _, id := range []string{b, c} {
+		r.Poll()
+		if n := len(callsFor(h, a)); n != 0 {
+			t.Fatalf("%s ran %d times with more slots taken than Parallel Turns 1; want its lost claim held back", a, n)
+		}
+		h.Continue(id)
+		r.Settle()
+		h.WantState(id, domain.InReview)
+	}
+	r.Poll()
+	if n := len(callsFor(h, a)); n != 1 {
+		t.Errorf("%s ran %d times once its slot was the only one taken, want once", a, n)
+	}
+}
+
 // Code Central's refusal of a remembered claim, at a later poll, is an
 // answer: the Factory drops it, freeing its slot, and sends it no more.
 func TestALostClaimRefusedAtALaterPollIsDropped(t *testing.T) {
@@ -191,7 +221,8 @@ func TestALostClaimRefusedAtALaterPollIsDropped(t *testing.T) {
 	h := factorytest.New(t, factorytest.FakeGit())
 	a, b := h.ReadyTicket("Taken elsewhere"), h.ReadyTicket("Next")
 	h.LoseRequest("/claim", 4)
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	if _, err := h.Server.Client.Claim(context.Background(), h.Project, api.ClaimInput{Ticket: api.Ref(a), SessionID: "elsewhere"}); err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +247,8 @@ func TestADrainingFactoryStillClaimsALostClaimAgain(t *testing.T) {
 	id, later := h.ReadyTicket("Lost"), h.ReadyTicket("Later")
 	// The first poll's 4 tries and the drain's first.
 	h.LoseAnswer("/claim", 5)
-	r := h.Start("--parallel", "2")
+	h.SetParallelTurns(2)
+	r := h.Start()
 
 	r.Interrupt()
 	r.Settle()
@@ -265,7 +297,8 @@ func TestALostClaimsTicketIsNotChosenAgainAsNewWork(t *testing.T) {
 	}
 	// The first poll's 4 tries and the next poll's one.
 	h.LoseRequest("/claim", 5)
-	r := h.Start("--parallel", "2")
+	h.SetParallelTurns(2)
+	r := h.Start()
 
 	r.Poll()
 	if n := len(callsFor(h, b)); n != 1 {

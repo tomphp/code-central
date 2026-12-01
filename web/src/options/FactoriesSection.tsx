@@ -1,5 +1,6 @@
 import type { ProjectRow } from "../api/types";
 import { FactoryList, NO_HEARTBEATS } from "../factory/FactoryStatus";
+import { ParallelTurnsForm } from "./ParallelTurnsForm";
 
 // FactoriesSection lists the Project's Factories, as the dot's tooltip does.
 export function FactoriesSection({
@@ -11,8 +12,9 @@ export function FactoriesSection({
 }) {
   const status = project.factory_status;
   return (
-    <fieldset className="project-options-section">
+    <fieldset className="project-options-section" disabled={project.archived}>
       <legend>Factories</legend>
+      <ParallelTurnsForm project={project} />
       {status.factories.length === 0 ? (
         <p className="factory-empty">
           {NO_HEARTBEATS} See{" "}

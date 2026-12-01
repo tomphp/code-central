@@ -172,8 +172,9 @@ func (f *factory) drain(ctx context.Context) {
 // drainLostClaims sends the claims whose answer was lost again at each
 // poll until Code Central answers them: one that went through has put
 // its Ticket In Progress already, so it gets its turn, which the drain
-// then waits on. It reports false if a stop came first, which abandons
-// them.
+// then waits on, even over Parallel Turns, since the drain can't end
+// while a Claim is lost. It reports false if a stop came first, which
+// abandons them.
 func (f *factory) drainLostClaims(ctx context.Context) bool {
 	f.claimLostAgain(ctx)
 	if len(f.lostClaims) == 0 || f.lander.claimingHeld() {
@@ -219,14 +220,17 @@ func (f *factory) poll(ctx context.Context) {
 	answered, resumed := f.reconcile(ctx)
 	// A poll that reads the Project also makes the report of what claude
 	// accepts, until one is taken.
-	if _, ok := f.lander.poll(ctx); ok && !f.modelsReported {
-		f.modelsReported = f.reportModels(ctx)
+	if p, ok := f.lander.poll(ctx); ok {
+		f.readParallelTurns(p)
+		if !f.modelsReported {
+			f.modelsReported = f.reportModels(ctx)
+		}
 	}
 	if f.halted(ctx) {
 		return
 	}
 	if f.paused() && !f.endIdlePause() {
-		for _, c := range f.duePausedResumes(f.o.parallel - f.slotsTaken()) {
+		for _, c := range f.duePausedResumes(f.parallelTurns - f.slotsTaken()) {
 			if !f.resumeCutOff(ctx, c) && f.live(c.ClaimID) {
 				f.requeueCutOff(c)
 			}
@@ -249,8 +253,9 @@ func (f *factory) poll(ctx context.Context) {
 	f.resumeRestarted(ctx)
 	// A turn this poll started may have paused the Factory, which then
 	// starts no turn: the lost claims wait for the pause to end, holding
-	// their slots.
-	if !f.halted(ctx) && !f.paused() {
+	// their slots, as they do while more slots are taken than Parallel
+	// Turns allows.
+	if !f.halted(ctx) && !f.paused() && f.slotsTaken() <= f.parallelTurns {
 		f.claimLostAgain(ctx)
 	}
 	for f.slotFree(ctx) {
@@ -266,13 +271,23 @@ func (f *factory) poll(ctx context.Context) {
 // read after the slot: a turn records its outage before giving its slot
 // up, so a slot freed by a cut-off turn is always seen with the pause.
 func (f *factory) slotFree(ctx context.Context) bool {
-	return !f.halted(ctx) && f.slotsTaken() < f.o.parallel && !f.paused()
+	return !f.halted(ctx) && f.slotsTaken() < f.parallelTurns && !f.paused()
 }
 
-// slotsTaken is the --parallel slots in use: the running turns, and the
-// claims whose answer was lost, each of which may yet start one.
+// slotsTaken is the slots in use, of Parallel Turns: the running turns,
+// and the claims whose answer was lost, each of which may yet start one.
 func (f *factory) slotsTaken() int {
 	return f.running() + len(f.lostClaims)
+}
+
+// readParallelTurns takes Parallel Turns from p, a Project read, keeping
+// the last value for one outside the range, as from an older server.
+// Lowering it stops nothing: the poll starts no turn until a slot under it
+// is free.
+func (f *factory) readParallelTurns(p api.ProjectView) {
+	if domain.ParallelTurnsInRange(p.ParallelTurns) {
+		f.parallelTurns = p.ParallelTurns
+	}
 }
 
 // turn is one running Turn of claude, for one Claim.
@@ -296,7 +311,7 @@ type turn struct {
 	waiters sync.WaitGroup
 }
 
-// running is the number of turns running: the --parallel slots in use.
+// running is the number of turns running: the slots in use.
 // A Claim parked in Needs Answer has no turn, so takes no slot.
 func (f *factory) running() int {
 	f.mu.Lock()

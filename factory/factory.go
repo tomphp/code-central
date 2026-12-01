@@ -187,15 +187,14 @@ const (
 
 // options are the Factory's flags. There is no config file.
 type options struct {
-	parallel int
-	poll     time.Duration
-	bypass   bool
-	noChat   bool
-	model    string
-	effort   string
-	project  string
-	verbose  bool
-	harness  string
+	poll    time.Duration
+	bypass  bool
+	noChat  bool
+	model   string
+	effort  string
+	project string
+	verbose bool
+	harness string
 	// harnessArgs are what follows -- on the command line: flags of the
 	// chosen Harness that every start and resume passes as given.
 	harnessArgs []string
@@ -205,7 +204,7 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	var o options
 	fs := flag.NewFlagSet("code-central-factory", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.IntVar(&o.parallel, "parallel", 3, "the most claude turns running at once (at least 1)")
+	fs.Int("parallel", 0, "removed: Parallel Turns is the Project's setting, in Project Options' Factories section")
 	fs.DurationVar(&o.poll, "poll", 30*time.Second, "how often to look for work when no wake from Code Central comes sooner (at least 5s)")
 	fs.BoolVar(&o.bypass, "bypass-permissions", false, "run every session in bypassPermissions mode")
 	fs.BoolVar(&o.noChat, "no-chat", false, "don't report Chat support: the Project's Chat is unavailable through this Factory")
@@ -224,10 +223,8 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
-	refused := false
-	fs.Visit(func(fl *flag.Flag) { refused = refused || fl.Name == "base" })
-	if refused {
-		return o, errors.New("--base is gone: the base is the Project's setting now; set it in Project Options' Base branch field")
+	if err := refuseRemoved(fs); err != nil {
+		return o, err
 	}
 	if _, known := harnessBuilders[o.harness]; !known {
 		return o, fmt.Errorf("--harness %q isn't one this Factory runs: use %s", o.harness, harnessNames())
@@ -241,13 +238,27 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 		}
 		o.harnessArgs = rest
 	}
-	if o.parallel < 1 {
-		return o, errors.New("--parallel must be at least 1")
-	}
 	if o.poll < 5*time.Second {
 		return o, errors.New("--poll must be at least 5s")
 	}
 	return o, nil
+}
+
+// removedFlags are the flags kept only to be refused, each with where its
+// setting has moved.
+var removedFlags = map[string]string{
+	"base":     "--base is gone: the base is the Project's setting now; set it in Project Options' Base branch field",
+	"parallel": "--parallel is gone: Parallel Turns is the Project's setting now; set it in Project Options' Factories section",
+}
+
+func refuseRemoved(fs *flag.FlagSet) error {
+	var err error
+	fs.Visit(func(fl *flag.Flag) {
+		if moved, ok := removedFlags[fl.Name]; ok && err == nil {
+			err = errors.New(moved)
+		}
+	})
+	return err
 }
 
 // Run runs the Factory until ctx ends and returns its exit code.
@@ -419,6 +430,10 @@ type factory struct {
 	// and owes a resume: true while Stopped, false once Resumed; the
 	// poll's own.
 	stops map[string]bool
+	// parallelTurns is the most Claim Turns running at once: the
+	// Project's Parallel Turns as last read, the default until then; the
+	// poll's own.
+	parallelTurns int
 	// lostClaims are the claims whose answer was lost on every try, oldest
 	// first, sent again at each poll until Code Central answers; each
 	// holds a slot meanwhile. They last this run only; the poll's own.
@@ -465,7 +480,7 @@ type factory struct {
 // rest.
 func newFactory(e Env, o options) *factory {
 	w := work{e.Work}
-	f := &factory{e: e, o: o, drainCh: make(chan struct{}), wakeCh: make(chan func(), 1), work: w, polling: stint{w: w}, drainWork: newHandoff(), stopWork: newHandoff(), turns: map[string]*turn{}, ended: map[string]bool{}, info: map[string]claimInfo{}, backInReady: map[string]time.Time{}, reportedChanged: map[string]string{}, stops: map[string]bool{}}
+	f := &factory{e: e, o: o, drainCh: make(chan struct{}), wakeCh: make(chan func(), 1), work: w, polling: stint{w: w}, drainWork: newHandoff(), stopWork: newHandoff(), turns: map[string]*turn{}, ended: map[string]bool{}, info: map[string]claimInfo{}, backInReady: map[string]time.Time{}, reportedChanged: map[string]string{}, stops: map[string]bool{}, parallelTurns: domain.DefaultParallelTurns}
 	f.repos = newRepositories(f.printf)
 	return f
 }
@@ -537,6 +552,7 @@ func start(e Env, o options) (*factory, error) {
 	base := domain.DefaultBase
 	if readErr == nil {
 		base = p.Landing.Base
+		f.readParallelTurns(p)
 	}
 	f.repos.setBase(base)
 	if err := f.lander.checkMCPAtStart(); err != nil {

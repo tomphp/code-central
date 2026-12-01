@@ -125,6 +125,11 @@ func TestTheFactoryRefusesToStartWhenTheWorktreeFolderCannotBeMade(t *testing.T)
 func TestTheFactoryRefusesBadFlags(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
-	refuses(t, h, h.Repo, "--parallel must be at least 1", "--parallel", "0")
 	refuses(t, h, h.Repo, "--poll must be at least 5s", "--poll", "4s")
+}
+
+func TestTheFactoryRefusesTheParallelFlagAndPointsToProjectOptions(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	refuses(t, h, h.Repo, "Project Options' Factories section", "--parallel", "2")
 }

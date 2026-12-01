@@ -17,7 +17,8 @@ func TestTheFirstCtrlCDrainsWaitingForRunningTurnsAndClaimingNoMore(t *testing.T
 	id := h.ReadyTicket("Nearly done")
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
 	later := h.ReadyTicket("Later")
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	if n := len(h.Calls()); n != 1 {
 		t.Fatalf("claude ran %d times, want once: %s is %s, %s is %s", n, id, h.Ticket(id).State, later, h.Ticket(later).State)
 	}

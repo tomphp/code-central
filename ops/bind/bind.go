@@ -156,6 +156,7 @@ var all = []binding{
 	// The Check Command (Spec code-central-1229): the human's alone, over
 	// HTTP only.
 	bind(ops.SetCheckCommand, (*core.Core).SetCheckCommand),
+	bind(ops.SetParallelTurns, (*core.Core).SetParallelTurns),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	bind(ops.AddRepository, (*core.Core).AddRepository),

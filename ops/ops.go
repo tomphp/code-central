@@ -257,6 +257,7 @@ var all = []entry{
 	// The Check Command (Spec code-central-1229): the human's alone, over
 	// HTTP only.
 	defined(SetCheckCommand),
+	defined(SetParallelTurns),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	defined(AddRepository),

@@ -41,7 +41,8 @@ func TestEachPollSendsAnOnlineHeartbeatWithTheTurnsRunning(t *testing.T) {
 	h := factorytest.New(t, factorytest.FakeGit())
 	id := h.ReadyTicket("Long job")
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
-	r := h.Start("--parallel", "2", "--poll", "20s")
+	h.SetParallelTurns(2)
+	r := h.Start("--poll", "20s")
 	fs := wantFactory(t, h, api.FactoryOnline, "1 of 2 turns running")
 	f := fs.Factories[0]
 	host, _ := os.Hostname()
@@ -56,6 +57,17 @@ func TestEachPollSendsAnOnlineHeartbeatWithTheTurnsRunning(t *testing.T) {
 	h.WantState(id, domain.InReview)
 	r.Poll()
 	wantFactory(t, h, api.FactoryOnline, "0 of 2 turns running")
+}
+
+func TestTheHeartbeatShowsParallelTurnsAsTheHumanChangesIt(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	r := h.Start()
+	wantFactory(t, h, api.FactoryOnline, "0 of 3 turns running")
+
+	h.SetParallelTurns(7)
+	r.Poll()
+	wantFactory(t, h, api.FactoryOnline, "0 of 7 turns running")
 }
 
 func TestNoChatReportsNoChatSupport(t *testing.T) {
@@ -87,7 +99,8 @@ func TestTheFirstCtrlCSendsDrainingAndTheDrainKeepsSendingIt(t *testing.T) {
 	h := factorytest.New(t, factorytest.FakeGit())
 	id := h.ReadyTicket("Nearly done")
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	h.WantCalls(1)
 
 	r.Interrupt()

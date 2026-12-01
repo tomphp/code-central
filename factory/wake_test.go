@@ -125,7 +125,8 @@ func TestWithEverySlotFullAWakeStillRunsThePoll(t *testing.T) {
 	h := wakingRig(t)
 	running := h.ReadyTicket("Running")
 	h.Script(running, factorytest.Wait())
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	h.WantCalls(1)
 	id := h.ReadyTicket("Done elsewhere")
 	h.Finished(id, id, h.CommitOn(id, "elsewhere.txt", "elsewhere\n"))
@@ -255,7 +256,7 @@ func TestADrainingFactoryClaimsNothingOnAWake(t *testing.T) {
 	}
 }
 
-// A turn ending frees a --parallel slot, so it wakes the poll loop itself,
+// A turn ending frees a slot, so it wakes the poll loop itself,
 // with the long-poll held back and no tick: the next Ticket is claimed at
 // once, however the turn ended.
 func TestAnEndingTurnFillsItsFreedSlotAtOnce(t *testing.T) {
@@ -270,7 +271,8 @@ func TestAnEndingTurnFillsItsFreedSlotAtOnce(t *testing.T) {
 			first := h.ReadyTicket("First")
 			second := h.ReadyTicket("Second")
 			h.Script(first, append([]factorytest.Step{factorytest.Wait()}, end...)...)
-			r := h.Start("--parallel", "1")
+			h.SetParallelTurns(1)
+			r := h.Start()
 			h.WantCalls(1)
 			if s := h.Ticket(second).State; s != domain.Ready {
 				t.Fatalf("%s is %s while the only slot is full, want Ready", second, s)
@@ -291,7 +293,8 @@ func TestAGivenUpTicketWaitsForTheNextTimedPoll(t *testing.T) {
 	gaveUp := h.ReadyTicket("Too hard")
 	h.Script(gaveUp, factorytest.CLI("give-up", "{{ticket}}", "--claim", "{{claim}}", "--note", "Too hard."), factorytest.Result("success"))
 	next := h.ReadyTicket("Next")
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	h.WantState(next, domain.InReview)
 	if n := len(h.Ticket(gaveUp).Claims); n != 1 {
 		t.Fatalf("%s was claimed %d times before a timed poll, want once", gaveUp, n)
@@ -312,7 +315,8 @@ func TestAGivenUpTicketIsntClaimedWhileItsTurnRuns(t *testing.T) {
 	gaveUp := h.ReadyTicket("Too hard")
 	h.Script(gaveUp, factorytest.CLI("give-up", "{{ticket}}", "--claim", "{{claim}}", "--note", "Too hard."), factorytest.Wait(), factorytest.Result("success"))
 	next := h.ReadyTicket("Next")
-	r := h.Start("--parallel", "2")
+	h.SetParallelTurns(2)
+	r := h.Start()
 	h.WantState(gaveUp, domain.Ready)
 	r.WantOutput(next + " turn ended")
 	r.Poll()
@@ -336,7 +340,8 @@ func TestADrainingFactoryClaimsNothingWhenATurnEnds(t *testing.T) {
 	h := factorytest.New(t, factorytest.FakeGit())
 	running := h.ReadyTicket("Nearly done")
 	h.Script(running, factorytest.Wait(), factorytest.Finish("Done."), factorytest.Result("success"))
-	r := h.Start("--parallel", "1")
+	h.SetParallelTurns(1)
+	r := h.Start()
 	h.WantCalls(1)
 	id := h.ReadyTicket("Too late")
 
