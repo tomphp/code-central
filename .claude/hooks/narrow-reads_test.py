@@ -93,6 +93,46 @@ class HookTest(unittest.TestCase):
         out = self.run_hook({"tool_name": "Bash", "tool_input": {"command": f"cat {self.long_file()}"}})
         self.assertIn("3:func Big() {}", out["hookSpecificOutput"]["permissionDecisionReason"])
 
+    def refused(self, command):
+        out = self.run_hook({"tool_name": "Bash", "tool_input": {"command": command}})
+        return out is not None and out["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+    def test_wide_sed_range_refused_with_outline(self):
+        f = self.long_file()
+        out = self.run_hook({"tool_name": "Bash", "tool_input": {"command": f"sed -n 1,350p {f}"}})
+        self.assertIn("3:func Big() {}", out["hookSpecificOutput"]["permissionDecisionReason"])
+
+    def test_narrow_sed_range_allowed(self):
+        self.assertFalse(self.refused(f"sed -n 1,100p {self.long_file()}"))
+
+    def test_several_sed_expressions_add_up(self):
+        f = self.long_file()
+        self.assertTrue(self.refused(f"sed -n -e 1,200p -e 250,400p {f}"))
+        self.assertTrue(self.refused(f"sed -n '1,200p;250,400p' {f}"))
+
+    def test_sed_commands_joined_add_up(self):
+        f = self.long_file()
+        self.assertTrue(self.refused(f"sed -n 1,200p {f} && sed -n 250,400p {f}"))
+        self.assertTrue(self.refused(f"sed -n 1,200p {f}; sed -n 250,400p {f}"))
+
+    def test_sed_to_end_of_file_counts_file_length(self):
+        self.assertTrue(self.refused(f"sed -n '5,$p' {self.long_file()}"))
+
+    def test_sed_without_n_or_piped_allowed(self):
+        f = self.long_file()
+        self.assertFalse(self.refused(f"sed 's/a/b/' {f}"))
+        self.assertFalse(self.refused(f"sed -n 1,400p {f} | head -5"))
+
+    def test_multi_file_cat_over_limit_refused(self):
+        a = write("a.go", "package x\n" * 200)
+        b = write("b.go", "package x\n" * 200)
+        self.assertTrue(self.refused(f"cat {a} {b}"))
+
+    def test_multi_file_cat_under_limit_allowed(self):
+        a = write("a.go", "package x\n" * 100)
+        b = write("b.go", "package x\n" * 100)
+        self.assertFalse(self.refused(f"cat {a} {b}"))
+
     def test_short_file_allowed(self):
         self.assertIsNone(self.run_hook({"tool_name": "Read", "tool_input": {"file_path": write("s.go", "package x\n")}}))
 
