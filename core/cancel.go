@@ -31,7 +31,7 @@ func (c *Core) Cancel(ctx context.Context, key string, in api.CancelInput) (api.
 		}
 	}
 	// Cancelling an auto fix Ticket hands its failure back to the human.
-	if err := c.sweepAutoFix(ctx, key); err != nil {
+	if err := c.triggerAutoFixSweep(ctx, key); err != nil {
 		return out, err
 	}
 	return out, nil

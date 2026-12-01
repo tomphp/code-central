@@ -41,10 +41,17 @@ func recordCIFact[R any](ctx context.Context, c *Core, key string, f ciFact[R]) 
 		c.foundation.PublishTicketChanged(key, n)
 	}
 	if f.sweeps() {
-		if err := c.sweepAutoFix(ctx, key); err != nil {
+		if err := c.triggerAutoFixSweep(ctx, key); err != nil {
 			var none R
 			return none, err
 		}
 	}
 	return result, nil
+}
+
+// triggerAutoFixSweep is the Auto-fix sweep for key, for what changes an
+// Auto-fix item without recording a CI fact: Cancel handing a fix Ticket's
+// failure back, and SetAutoFix acting on the items already waiting.
+func (c *Core) triggerAutoFixSweep(ctx context.Context, key string) error {
+	return c.sweepAutoFix(ctx, key)
 }
