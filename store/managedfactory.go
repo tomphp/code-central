@@ -65,10 +65,10 @@ func decodeManagedFactory(f *managedFactoryFile) (*domain.ManagedFactory, string
 	if f == nil {
 		return nil, "", nil
 	}
-	s, err := domain.ManagedFactorySettings{Host: f.Host, Path: f.Path, AutoStart: f.AutoStart, Harness: domain.Harness(f.Harness), Model: f.Model, Effort: f.Effort,
+	s, bad := domain.ManagedFactorySettings{Host: f.Host, Path: f.Path, AutoStart: f.AutoStart, Harness: domain.Harness(f.Harness), Model: f.Model, Effort: f.Effort,
 		BypassPermissions: f.BypassPermissions, NoChat: f.NoChat, Poll: time.Duration(f.PollSeconds) * time.Second, Verbose: f.Verbose, HarnessArgs: f.HarnessArgs}.Defaulted()
-	if err != nil {
-		return nil, "." + err.(*domain.ManagedFactoryError).Field, err
+	if bad != nil {
+		return nil, "." + bad.Field, bad
 	}
 	m := &domain.ManagedFactory{ManagedFactorySettings: s}
 	if st := f.Stop; st != nil {

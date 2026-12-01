@@ -2,7 +2,7 @@ package core
 
 import (
 	"context"
-	"errors"
+	"reflect"
 	"slices"
 	"time"
 
@@ -30,9 +30,9 @@ func (c *Core) SetManagedFactory(ctx context.Context, key string, in api.SetMana
 	if err := foundation.HumanOnly(ctx, "set_managed_factory"); err != nil {
 		return api.Written[api.ProjectView]{}, err
 	}
-	s, err := domain.ManagedFactorySettings{Host: in.Host, Path: in.Path, Harness: domain.Harness(in.Harness), Model: in.Model, Effort: in.Effort,
+	s, bad := domain.ManagedFactorySettings{Host: in.Host, Path: in.Path, Harness: domain.Harness(in.Harness), Model: in.Model, Effort: in.Effort,
 		BypassPermissions: in.BypassPermissions, NoChat: in.NoChat, Poll: time.Duration(in.PollSeconds) * time.Second, Verbose: in.Verbose, HarnessArgs: in.HarnessArgs}.Defaulted()
-	if bad := (*domain.ManagedFactoryError)(nil); errors.As(err, &bad) {
+	if bad != nil {
 		return api.Written[api.ProjectView]{}, &api.Error{Code: api.Invalid, Field: bad.Field, Message: bad.Message, Fix: bad.Fix}
 	}
 	if err := c.checkClonePath(s, key); err != nil {
@@ -65,7 +65,7 @@ func (c *Core) RemoveManagedFactory(ctx context.Context, key string, in api.Mana
 	}
 	return c.writeManagedFactory(key, in.Full, func(_ store.Reader, m *domain.ManagedFactory) (*domain.ManagedFactory, error) {
 		if m != nil && c.managedFactoryRuns(key, m) {
-			return nil, &api.Error{Code: api.ActionNotAllowed, Message: "the Managed Factory is running", Fix: "drain or force stop it, then remove it once it has stopped"}
+			return nil, &api.Error{Code: api.ActionNotAllowed, Message: "the Managed Factory is running or draining", Fix: "drain or force stop it, then remove it once it has stopped"}
 		}
 		return nil, nil
 	})
@@ -142,7 +142,7 @@ func (c *Core) writeManagedFactory(key string, full bool, change func(store.Read
 			return err
 		}
 		p.ManagedFactory = m
-		if after = c.projectView(p); sameManagedFactory(before.ManagedFactory, after.ManagedFactory) {
+		if after = c.projectView(p); reflect.DeepEqual(before.ManagedFactory, after.ManagedFactory) {
 			return nil
 		}
 		return w.PutProject(p)
@@ -194,6 +194,8 @@ func (c *Core) liveService(id string) bool {
 	return slices.ContainsFunc(regs, func(r store.Registration) bool { return r.ID == id })
 }
 
+// managedFactoryView is p's Managed Factory as the human sees it, with
+// whether it should run now.
 func (c *Core) managedFactoryView(p domain.Project) *api.ManagedFactoryView {
 	m := p.ManagedFactory
 	if m == nil {
@@ -212,20 +214,4 @@ func (c *Core) managedFactoryView(p domain.Project) *api.ManagedFactoryView {
 		v.Start = &api.StartMarkView{Service: s.Service, At: s.At}
 	}
 	return v
-}
-
-func sameManagedFactory(a, b *api.ManagedFactoryView) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return a.Host == b.Host && a.Path == b.Path && a.AutoStart == b.AutoStart && a.Harness == b.Harness && a.Model == b.Model && a.Effort == b.Effort &&
-		a.BypassPermissions == b.BypassPermissions && a.NoChat == b.NoChat && a.PollSeconds == b.PollSeconds && a.Verbose == b.Verbose &&
-		slices.Equal(a.HarnessArgs, b.HarnessArgs) && samePtr(a.Stop, b.Stop) && samePtr(a.Failure, b.Failure) && samePtr(a.Start, b.Start)
-}
-
-func samePtr[T comparable](a, b *T) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return *a == *b
 }

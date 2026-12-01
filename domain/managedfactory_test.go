@@ -103,9 +103,7 @@ func TestManagedFactorySettingsDefaultTheHarnessAndPollAndRefuseBadOnes(t *testi
 		{"harness", domain.ManagedFactorySettings{Host: "laptop", Path: "/src/acme", Harness: "codex"}},
 		{"poll_seconds", domain.ManagedFactorySettings{Host: "laptop", Path: "/src/acme", Poll: 4 * time.Second}},
 	} {
-		_, err := c.bad.Defaulted()
-		e, ok := err.(*domain.ManagedFactoryError)
-		if !ok || e.Field != c.field {
+		if _, err := c.bad.Defaulted(); err == nil || err.Field != c.field {
 			t.Errorf("%+v: %v, want refused on %s", c.bad, err, c.field)
 		}
 	}

@@ -56,7 +56,7 @@ func (e *ManagedFactoryError) Error() string { return e.Message }
 // Defaulted is s with the Harness and poll it leaves out defaulted, or a
 // ManagedFactoryError for a missing host or path, an unknown Harness or a
 // poll under the minimum.
-func (s ManagedFactorySettings) Defaulted() (ManagedFactorySettings, error) {
+func (s ManagedFactorySettings) Defaulted() (ManagedFactorySettings, *ManagedFactoryError) {
 	if s.Harness == "" {
 		s.Harness = HarnessClaude
 	}
