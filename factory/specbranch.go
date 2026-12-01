@@ -763,7 +763,7 @@ func (l *lander) landSpecIn(ctx context.Context, spec api.SpecDetail, p api.Proj
 func (l *lander) landEachAt(ctx context.Context, tickets []api.TicketView, p api.ProjectView, r *repository, base, commit string) bool {
 	ok := true
 	for _, tk := range tickets {
-		ok = l.landPushed(ctx, tk, p, r, base, commit) && ok
+		ok = l.atBase.landTicket(ctx, tk, p, r, base, commit) && ok
 	}
 	return ok
 }

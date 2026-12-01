@@ -221,7 +221,7 @@ func (l *lander) landMergedBranch(ctx context.Context, tk api.TicketView, polici
 		return
 	case err == nil && l.repos.inBaseOf(r, head):
 		l.printf("%s: merged into %s by hand%s", tk.ID, l.repos.baseOf(r), r.where())
-		l.landAt(ctx, tk, r, head)
+		l.atBase.landAt(ctx, tk, r, head)
 		return
 	case err == nil && r.policy(policies).PushesAcceptedBranch():
 		l.pushBranch(ctx, tk, policies, r, head)
@@ -348,7 +348,7 @@ func (l *lander) detectHandMerges(ctx context.Context, p api.ProjectView) {
 			}
 			for _, m := range merged {
 				l.printf("%s: merged into %s by hand%s", tk.ID, l.repos.baseOf(m.r), m.r.where())
-				if !l.landPushed(ctx, tk, p, m.r, l.repos.baseOf(m.r), m.commit) {
+				if !l.atBase.landTicket(ctx, tk, p, m.r, l.repos.baseOf(m.r), m.commit) {
 					break
 				}
 			}
@@ -564,7 +564,7 @@ func (l *lander) warnPlanFailed(id string, r *repository, err error) {
 func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.ProjectView, pl mergePlan) bool {
 	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
 	if pl.old != nil {
-		return l.landPushed(ctx, tk, p, r, pl.old.base, pl.old.commit)
+		return l.atBase.landTicket(ctx, tk, p, r, pl.old.base, pl.old.commit)
 	}
 	if o.replay != nil {
 		if err := o.replay.apply(r, tk.ID, o.tip); err != nil {
@@ -574,7 +574,7 @@ func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.Proj
 		l.printf("%s: replayed onto %s at %s%s", tk.ID, base, short(o.head), r.where())
 	}
 	if o.kind == reachThere || o.join == joinFastForward {
-		return l.landPushed(ctx, tk, p, r, base, o.head)
+		return l.atBase.landTicket(ctx, tk, p, r, base, o.head)
 	}
 	msg := fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title)
 	merge, err := r.git.CommitTree(o.tree, msg, o.tip, o.head)
@@ -587,104 +587,7 @@ func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.Proj
 		return false
 	}
 	l.stateOf(r).mergedOn[tk.ID] = mergeOn{base, merge}
-	return l.landPushed(ctx, tk, p, r, base, merge)
-}
-
-// landPushed lands tk in r at commit, which is in r's base, and reports
-// whether landing can go on to the next Repository: false when the push
-// failed, which leaves tk where it is, commented, or the land call did.
-// Under r's Merge with Push on, it first makes sure the remote's base
-// holds commit. With CI Tracking on as well, the CI gate holds in each
-// Repository CI Tracking watches: tk lands there only once its CI result
-// there is passed, at the pushed commit that passed (ADR 0019, ADR 0034),
-// so another Repository's red build doesn't hold it back, and the next
-// Repository goes on once the push is made, as the gate holds only the
-// land. A Repository Not watched lands once pushed, and a local-only one,
-// with Push off, once merged.
-func (l *lander) landPushed(ctx context.Context, tk api.TicketView, p api.ProjectView, r *repository, base, commit string) bool {
-	policies := p.LandingPolicies()
-	own := r.policy(policies)
-	if !own.PushesBase() {
-		return l.landAt(ctx, tk, r, commit)
-	}
-	v, _ := viewIn(tk, r)
-	gated := own.CIGateHolds() && !v.CINotWatched
-	if gated && l.pushedBase(r, v.PushedCommit, r.remote, base, commit) {
-		l.landOnCI(ctx, tk, r, v)
-		return true
-	}
-	pushed, why := l.push(ctx, r, r.remote, base, commit, false)
-	if why != "" {
-		l.cantLandIn(ctx, tk, r, why)
-		return false
-	}
-	if pushed {
-		l.printf("%s: pushed %s to %s%s", tk.ID, base, r.remote, r.where())
-	}
-	if !gated {
-		return l.landAt(ctx, tk, r, commit)
-	}
-	// CI runs on what the push left the remote's base holding. A push
-	// made on an earlier poll whose report failed is reported as what it
-	// pushed then, not as a later Ticket's push the remote's base holds
-	// since. Its CI result is read on a later poll.
-	key := tk.ID + "@" + r.name
-	switch {
-	case pushed:
-		commit = l.remoteTip(r, r.remote, base, commit)
-	case l.unreported[key] != "":
-		commit = l.unreported[key]
-	}
-	if l.reportPushed(ctx, tk, policies, r, base, commit) {
-		delete(l.unreported, key)
-	} else {
-		l.unreported[key] = commit
-	}
-	return true
-}
-
-// pushedBase reports whether pushed, a Ticket's pushed commit in r, is
-// r's base on remote holding commit: pushed and reported already, so what
-// the remote's base holds now, maybe a later Ticket's push, mustn't
-// replace it. A pushed commit of its branch, from Branch + Push, isn't
-// one.
-func (l *lander) pushedBase(r *repository, pushed *api.PushedCommitView, remote, base, commit string) bool {
-	if pushed == nil {
-		return false
-	}
-	return r.git.IsAncestor(commit, pushed.Commit) && r.git.IsAncestor(pushed.Commit, "refs/remotes/"+remote+"/"+base)
-}
-
-// landOnCI lands tk in r, where the CI gate holds it, once v, its Changed
-// Repository there, has a passed CI result, at the pushed commit that
-// passed, or once the human chose Land anyway on a failed one there, at
-// its latest. Until then it stays where it is, with a line for each CI
-// result it waits on.
-func (l *lander) landOnCI(ctx context.Context, tk api.TicketView, r *repository, v api.ChangedRepositoryView) {
-	pushed := v.PushedCommit.Commit
-	if v.CIResult == api.CIPassed {
-		l.landAt(ctx, tk, r, v.CICommit)
-		return
-	}
-	if (v.CIResult == api.CIFailed || v.CIResult == api.CICancelled) && v.LandAnyway {
-		l.printf("%s: landing anyway at %s%s, as you chose, though its CI %s", tk.ID, short(pushed), r.where(), v.CIResult)
-		l.landAt(ctx, tk, r, pushed)
-		return
-	}
-	key := tk.ID + "@" + pushed + "@" + string(v.CIResult)
-	if l.saidOnCI[key] {
-		return
-	}
-	l.saidOnCI[key] = true
-	if v.CIResult == api.CIFailed {
-		l.printf("%s: CI failed at %s%s, so it stays %s", tk.ID, short(pushed), r.where(), tk.State)
-		return
-	}
-	if v.CIResult == api.CICancelled {
-		l.printf("%s: CI cancelled at %s%s, so it stays %s", tk.ID, short(pushed), r.where(), tk.State)
-		return
-	}
-	l.printf("%s: waiting on CI at %s%s before it lands", tk.ID, short(pushed), r.where())
+	return l.atBase.landTicket(ctx, tk, p, r, base, merge)
 }
 
 // viewIn is tk's Changed Repository r as tk's view shows it: with the
@@ -1057,28 +960,6 @@ func (l *lander) mergedOnOldBase(r *repository, id string) (mergeOn, bool) {
 		return mergeOn{}, false
 	}
 	return m, true
-}
-
-// landAt calls land with the commit that put tk's work into r's base,
-// naming r unless it is the Home Repository.
-func (l *lander) landAt(ctx context.Context, tk api.TicketView, r *repository, commit string) (landed bool) {
-	in := api.LandInput{Ticket: api.Ref(tk.ID), Commit: commit}
-	if !r.home {
-		in.Repository = r.name
-	}
-	if _, err := l.client.Land(ctx, l.project, in); err != nil {
-		if ctx.Err() == nil {
-			l.printf("%s: land: %v", tk.ID, err)
-		}
-		return false
-	}
-	base, s := l.repos.baseOf(r), l.stateOf(r)
-	if m, ok := s.mergedOn[tk.ID]; ok {
-		base = m.base
-		delete(s.mergedOn, tk.ID)
-	}
-	l.printf("%s: landed on %s at %s%s", tk.ID, base, short(commit), r.where())
-	return true
 }
 
 func short(commit string) string {
