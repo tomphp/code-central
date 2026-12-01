@@ -180,7 +180,7 @@ func (f ciRunsFact) write(c *Core, w store.Writer, key string) (api.Written[api.
 		written = append(written, run)
 		reported.Runs = append(reported.Runs, ciRunView(key, run))
 	}
-	tell = append(tell, ticketsReading(c.ciOf(w, p, ticketsPushing(w, key, written)), written)...)
+	tell = append(tell, ticketsToTellOf(c.ciOf(w, p, ticketsPushing(w, key, written)), written)...)
 	if len(written) > 0 || pruned {
 		if err := w.PutCIRuns(key, runs); err != nil {
 			return api.Written[api.CIRunsView]{}, nil, err
@@ -196,10 +196,11 @@ func (f ciRunsFact) write(c *Core, w store.Writer, key string) (api.Written[api.
 	return api.Written[api.CIRunsView]{Acknowledgement: ack}, tell, nil
 }
 
-// ticketsReading are the Tickets that read one of runs: the Ticket each is
-// tracked against and those whose CI result reads its commit. A run tracked
-// against a Ticket that has since pushed another still marks that Ticket.
-func ticketsReading(d *ci.Derivation, runs []domain.CIRun) []int {
+// ticketsToTellOf are the Tickets a write of runs changes the view of: the
+// Ticket each is tracked against and those whose CI result reads its commit.
+// A run tracked against a Ticket that has since pushed another still marks
+// that Ticket.
+func ticketsToTellOf(d *ci.Derivation, runs []domain.CIRun) []int {
 	var read []int
 	for _, run := range runs {
 		if run.Ticket == 0 {

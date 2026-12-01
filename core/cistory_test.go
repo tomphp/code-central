@@ -38,6 +38,14 @@ type openedFix struct {
 	failed, comment string
 }
 
+// firstFix is the Fix Ticket Auto-fix opens for the first failure of
+// acme-5's commit abc123.
+func firstFix() *openedFix {
+	return &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
+		mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
+		comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}
+}
+
 // ciStoryWorld is trackedWorld with acme-5 and acme-6 (on Spec acme-1)
 // and acme-8 (on Spec acme-7) Accepted a minute apart, in that order, and
 // nothing pushed.
