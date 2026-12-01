@@ -329,7 +329,7 @@ func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.Tic
 	if l.held(r, policies) != "" || !l.stateOf(r).current {
 		return specPlan{verdict: specHeldBack}
 	}
-	pl := specPlan{r: r, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
+	pl := specPlan{basePlan: basePlan{r: r}, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
 	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: pl.rebase, pullRequest: true})
 	switch {
 	case err != nil:
@@ -496,10 +496,8 @@ func ticketsIn(tickets []api.TicketView, r *repository) []api.TicketView {
 // the Spec Branch, after any rebuild onto the base, unless that
 // conflicts. rebase says Rebase is in force in r.
 type specPlan struct {
-	r            *repository
+	basePlan
 	tickets      []api.TicketView
-	old          *mergeOn
-	reach        reach
 	push, rebase bool
 	verdict      specVerdict
 }
@@ -612,7 +610,7 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 // with a line saying why, when it can, and specNotBranch when the Spec
 // Branch isn't a branch.
 func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketView, rebase bool) specPlan {
-	pl := specPlan{r: r, tickets: tickets, rebase: rebase}
+	pl := specPlan{basePlan: basePlan{r: r}, tickets: tickets, rebase: rebase}
 	if old, ok := l.atBase.mergedOnOldBase(r, tickets[0].ID); ok {
 		// Merged before the base changed, so finishing on its push or CI.
 		pl.old = &old
@@ -734,7 +732,7 @@ func (l *lander) landSpecIn(ctx context.Context, spec api.SpecDetail, p api.Proj
 			l.printf("%s: landing its Tickets%s: %s", spec.ID, r.where(), joinIDs(pl.tickets))
 		},
 	}
-	return l.atBase.land(ctx, p, basePlan{r: r, old: pl.old, reach: pl.reach}, pl.tickets, m)
+	return l.atBase.land(ctx, p, pl.basePlan, pl.tickets, m)
 }
 
 // landSpecsOff is the poll's landing, in each Repository under Merge,

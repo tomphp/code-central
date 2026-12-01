@@ -3,6 +3,7 @@ package factory
 import (
 	"context"
 	"errors"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -16,21 +17,13 @@ import (
 // Base advance, through the call both the Ticket and the Spec routes make.
 
 // planAtBase plans id's work into the Home Repository's Base as the Ticket
-// route does: at the merge made on an old Base, or as the planner says.
+// route does.
 func (w *landWorld) planAtBase(id string) basePlan {
 	w.t.Helper()
-	r := w.l.repos.home
-	pl := basePlan{r: r}
-	if old, ok := w.l.atBase.mergedOnOldBase(r, id); ok {
-		pl.old = &old
-		return pl
+	pl, ok := w.l.planMerge(context.Background(), w.ticket(id), changedWork{r: w.l.repos.home}, false)
+	if !ok {
+		w.t.Fatalf("can't plan %s: %q", id, w.out)
 	}
-	tk := w.ticket(id)
-	o, err := planTicketIntoBase(r, w.l.repos.baseOf(r), ticketWork{head: tk.Commit, branch: tk.Branch})
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	pl.reach = o
 	return pl
 }
 
@@ -208,4 +201,38 @@ func TestAtABaseAFailedMergeCommitWarnsAndIsRetried(t *testing.T) {
 		t.Fatalf("landing can't go on: %q", w.out)
 	}
 	w.landedAt(id, w.repo.tip("refs/heads/main"))
+}
+
+func TestAtABaseTicketsLandedTogetherAreEachCommentedThenEachLandedAtTheOneMerge(t *testing.T) {
+	t.Parallel()
+	w := newLandWorld(t)
+	first, _ := w.accepted("Add a feature")
+	second, _ := w.accepted("Add another")
+	tickets := []api.TicketView{w.ticket(first), w.ticket(second)}
+	var merged []string
+	m := baseMerge{message: "Merge both", name: "acme-spec", merged: func(base, merge string) { merged = append(merged, base+"@"+merge) }}
+	pl := w.planAtBase(first)
+	w.repo.commitOn("main", "Pushed meanwhile")
+
+	if w.l.atBase.land(context.Background(), w.project(), pl, tickets, m) {
+		t.Fatal("landing goes on, want it stopped by the moved base")
+	}
+	for _, id := range []string{first, second} {
+		if commentsSaying(w.ticket(id), cantLandYet, "main moved while the Factory was merging.") != 1 {
+			t.Errorf("%s has comments %+v, want the moved base commented", id, w.ticket(id).Comments)
+		}
+	}
+	if len(merged) != 0 {
+		t.Fatalf("merged was called with %v before any merge was made", merged)
+	}
+
+	if !w.l.atBase.land(context.Background(), w.project(), w.planAtBase(first), tickets, m) {
+		t.Fatalf("landing can't go on: %q", w.out)
+	}
+	merge := w.repo.tip("refs/heads/main")
+	w.landedAt(first, merge)
+	w.landedAt(second, merge)
+	if !slices.Equal(merged, []string{"main@" + merge}) {
+		t.Errorf("merged was called with %v, want once with main@%s", merged, merge)
+	}
 }
