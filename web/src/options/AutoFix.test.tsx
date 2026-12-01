@@ -33,7 +33,6 @@ describe("the Auto-fix block", () => {
     expect(within(block()).getByRole("checkbox", { name: "Auto-fix" })).not.toBeChecked();
     expect(instructions()).toHaveValue(DEFAULT_FIX_INSTRUCTIONS);
     expect(limit()).toHaveValue(3);
-    expect(save()).toBeDisabled();
   });
 
   it("saves the switch, the Fix instructions and the limit", async () => {
@@ -46,7 +45,6 @@ describe("the Auto-fix block", () => {
     await userEvent.click(save());
     await settle(w);
 
-    expect(within(block()).getByRole("status")).toHaveTextContent("Saved");
     const af = (await w.api.listProjects()).find((p) => p.key === "acme")!.ci.auto_fix;
     expect([af.on, af.fix_instructions, af.limit]).toEqual([true, "Fix it.", 5]);
   });

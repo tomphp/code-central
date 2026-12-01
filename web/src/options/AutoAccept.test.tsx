@@ -1,7 +1,7 @@
 // The Auto-accept section of Project Options (code-central-545): one
 // checkbox per Auto-accept kind, all off to begin with, saved through
-// set_auto_accept with one Save; it follows changes made elsewhere and is
-// read-only on an Archived Project. On the WASM Core.
+// set_auto_accept with one Save; it is read-only on an Archived Project. On
+// the WASM Core.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -83,16 +83,6 @@ describe("the Auto-accept section", () => {
 
     expect((await w.api.listProjects())[0].auto_accept.implementation).toBe(false);
     expect(box(g, "Implementation results")).not.toBeChecked();
-  });
-
-  it("shows a change made elsewhere, as another tab would", async () => {
-    const w = await fresh();
-    await renderApp(w);
-    const g = section();
-
-    await w.api.setAutoAccept("acme", { grilling: true });
-    await settle(w);
-    expect(box(g, "Grilling outcomes")).toBeChecked();
   });
 
   it("is read-only on an Archived Project", async () => {

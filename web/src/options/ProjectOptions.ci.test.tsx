@@ -39,6 +39,19 @@ describe("Project Options", () => {
       ).toBeDisabled();
     });
 
+    it("counts the Ignored workflows as changed only when the names sent change", async () => {
+      const { w } = await acme();
+      await renderApp(w, "/?view=project-options&project=acme");
+      const ignored = within(ci()).getByRole("textbox", { name: "Ignored workflows" });
+      const save = within(ci()).getByRole("button", { name: "Save" });
+
+      await userEvent.type(ignored, "a.yml b.yml");
+      expect(save).toBeEnabled();
+      await userEvent.clear(ignored);
+      await userEvent.type(ignored, " , ");
+      expect(save).toBeDisabled();
+    });
+
     it("shows the Home's CI in its row, filled in from the Push remote: GitHub Actions, Azure Pipelines, or Not watched on another host", async () => {
       const { w, s } = await acme();
       await s.project("beta", "Beta");
