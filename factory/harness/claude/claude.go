@@ -97,9 +97,9 @@ func (h *Harness) args(t harness.Turn) []string {
 
 // flags are the output format, the permission mode, the Turn's model and
 // effort when set, its Permissions, and its system prompt and added
-// folders when there are any, then the Harness Args and a -- that ends the flags,
-// so that a flag taking several values, as --add-dir does, can't swallow
-// the prompt that follows.
+// folders when there are any, then the Harness Args and a -- that ends
+// the flags, so that a flag taking several values, as --add-dir does,
+// can't swallow the prompt that follows.
 func (h *Harness) flags(t harness.Turn) []string {
 	args := []string{"--output-format", "stream-json", "--verbose"}
 	if h.o.Bypass {

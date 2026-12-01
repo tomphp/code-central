@@ -13,8 +13,8 @@ import (
 var subcommandTools = []string{"git", "gh", "npm", "pnpm", "yarn", "cargo", "go", "pip", "mvn", "gradle", "dotnet"}
 
 // permissionFlags are the --allow-tool and --deny-tool flags for p, Code
-// Central's server always allowed, and the deny rules copilot can't
-// express, left out.
+// Central's server always allowed: an allow rule copilot can't express
+// is passed as the broader rule it can, and a deny rule is left out.
 func permissionFlags(p domain.Permissions) (args []string, leftOut []domain.PermissionRule) {
 	args = []string{"--allow-tool", client.ServerName}
 	for _, r := range p.Allow {
@@ -60,21 +60,23 @@ func toolRules(r domain.PermissionRule) (rules []string, covers bool) {
 
 // shellRule is r as copilot names a command: by its first word, or by its
 // first two for a command copilot names with its subcommand. Either
-// covers every invocation, so a longer prefix or command can't be said.
+// covers every invocation, so a longer prefix or command is named by its
+// first words, which don't cover it.
 func shellRule(r domain.PermissionRule) ([]string, bool) {
 	prefix, isPrefix := r.ShellPrefix()
 	if !isPrefix {
 		prefix = r.Argument
 	}
-	switch words := strings.Fields(prefix); {
+	words := strings.Fields(prefix)
+	switch {
 	case len(words) == 0:
 		return []string{"shell"}, true
 	case len(words) == 1 && isPrefix:
 		return []string{"shell(" + words[0] + ":*)"}, true
-	case len(words) == 1:
-		return []string{"shell(" + words[0] + ")"}, true
-	case len(words) == 2 && slices.Contains(subcommandTools, words[0]):
-		return []string{"shell(" + words[0] + " " + words[1] + ")"}, true
 	}
-	return []string{r.String()}, false
+	named := 1
+	if slices.Contains(subcommandTools, words[0]) {
+		named = 2
+	}
+	return []string{"shell(" + strings.Join(words[:min(named, len(words))], " ") + ")"}, len(words) <= named
 }

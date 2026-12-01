@@ -35,7 +35,9 @@ func (ps *permissions) read(p api.ProjectView) error {
 		return err
 	}
 	for _, command := range checkCommands(p) {
-		project = project.Allowing(domain.PermissionRule{Kind: domain.PermissionShell, Argument: command})
+		if r, err := domain.ParsePermissionRule("shell(" + command + ")"); err == nil {
+			project = project.Allowing(r)
+		}
 	}
 	ps.mu.Lock()
 	defer ps.mu.Unlock()

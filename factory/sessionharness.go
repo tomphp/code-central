@@ -47,9 +47,9 @@ func (f *factory) resumeTurn(ctx context.Context, c claim, mc turnChoice, briefi
 // newSession gives c a new session, with the system prompt and first
 // prompt a Claim's start briefs it with, recorded through set_session
 // and then the state file. A denials Round, being in the old Harness's
-// rules, is dropped; the allowed rules are any Harness's. The recorded Harness changes when
-// the session's first Turn starts, so one that never starts is replaced
-// again.
+// rules, is dropped; the allowed rules are any Harness's. The recorded
+// Harness changes when the session's first Turn starts, so one that
+// never starts is replaced again.
 func (f *factory) newSession(ctx context.Context, c claim) (claim, string, bool) {
 	old, oldHarness := c.SessionID, startedBy(c.Harness)
 	stage := f.claimInfo(c).stage

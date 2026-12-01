@@ -105,8 +105,9 @@ func denialList(rules harness.DenialRules, ds []harness.Denial) string {
 
 // takeDenialAnswers reads the answers to c's Round about denied calls,
 // if res is that Round: a Permission Rule allowed joins the Claim's
-// allowed rules and is saved. It returns the Claim as it now is and a note for the
-// agent on what was decided; res isn't that Round, it changes nothing.
+// allowed rules and is saved. It returns the Claim as it now is and a
+// note for the agent on what was decided; res isn't that Round, it
+// changes nothing.
 func (f *factory) takeDenialAnswers(c claim, res api.PickUpAnswersResult) (claim, string) {
 	if c.Denials == nil || c.Denials.Round != res.Round.Number {
 		return c, ""

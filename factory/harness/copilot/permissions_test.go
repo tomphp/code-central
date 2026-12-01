@@ -32,10 +32,10 @@ func TestATurnsPermissionsBecomeCopilotsToolFlagsWithCodeCentralAlwaysAllowed(t 
 			bypass: true, allow: []string{"shell(git:*)"}, deny: []string{"shell(git push:*)"},
 			wantAllow: []string{"code-central", "shell(git:*)"}, wantDeny: []string{"shell(git push)"},
 		},
-		"commands copilot can't name, left out of the deny list": {
-			allow:     []string{"shell(make test:*)"},
+		"commands copilot can't name, allowed by their first words and left out of the deny list": {
+			allow:     []string{"shell(make test)", "shell(npm run build:*)"},
 			deny:      []string{"shell(npm run build:*)", "shell(make clean)", "shell(rm -rf /)", "shell(git push:*)"},
-			wantAllow: []string{"code-central", "shell(make test:*)"}, wantDeny: []string{"shell(git push)"},
+			wantAllow: []string{"code-central", "shell(make)", "shell(npm run)"}, wantDeny: []string{"shell(git push)"},
 			wantLeftOut: []string{"shell(npm run build:*)", "shell(make clean)", "shell(rm -rf /)"},
 		},
 		"none": {wantAllow: []string{"code-central"}},
