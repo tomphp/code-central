@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useApi } from "../live";
 import type { ApiError, ModelRow, Models, ProjectRow } from "../api/types";
 import { Select } from "../controls/Select";
-import { CLAUDE_CODE_DEFAULT } from "../format";
+import { harnessDefault, harnessName } from "../harness";
 import {
   CHAT_DEFAULT_MODEL,
   effortOptions,
@@ -58,17 +58,18 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
   };
   const changed = JSON.stringify(draft) !== stored;
   const reported = project.reported_models;
+  const defaultOfHarness = harnessDefault(harnessName(project.factory_status));
   const suggestions = modelSuggestions(reported);
   // A kind's row inherits the Project default as typed; the Project
   // default inherits the Factory's flag, if it reported one, and else
-  // Claude Code's default.
+  // the Harness's default.
   const flags: ModelRow = {
     model: reported.model_flag,
     effort: reported.effort_flag,
   };
   const inherited = (kind: string | undefined, value: keyof ModelRow) => {
     const def = kind !== undefined && draft.default[value].trim();
-    return `Default (${def || (flags[value] ? `Factory flag: ${flags[value]}` : CLAUDE_CODE_DEFAULT)})`;
+    return `Default (${def || (flags[value] ? `Factory flag: ${flags[value]}` : defaultOfHarness)})`;
   };
   // Each row has its kind (none for the Project default and Chat), its
   // name in the pickers' labels, the prefix of its fields in a refusal and
@@ -102,7 +103,7 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
       header: "Chat",
       field: "chat",
       row: draft.chat,
-      placeholders: { model: CHAT_DEFAULT_MODEL, effort: `Default (${CLAUDE_CODE_DEFAULT})` },
+      placeholders: { model: CHAT_DEFAULT_MODEL, effort: `Default (${defaultOfHarness})` },
     },
   ];
   const invalid = (field: string) =>
@@ -117,8 +118,7 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
         The model and effort the Factory&apos;s sessions run with, for each kind
         of work. A Ticket&apos;s model and effort Tags come first, then its
         kind&apos;s row here, then the Project default; what is left at Default
-        falls to the Factory&apos;s --model and --effort, and then to Claude
-        Code&apos;s default. A change applies from each Ticket&apos;s next turn.
+        falls to the Factory&apos;s --model and --effort, and then to {defaultOfHarness}. A change applies from each Ticket&apos;s next turn.
         Chat has a row of its own: neither the Project default nor the
         Factory&apos;s flags reach it, and an empty model there means haiku.
       </p>

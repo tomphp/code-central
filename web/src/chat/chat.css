@@ -15,9 +15,9 @@
 .chat-log > .chat-note { padding: 0; }
 .chat-message p { margin: 0; }
 .chat-human { align-self: flex-end; max-width: 85%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-claude { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
-.chat-claude .markdown > :first-child { margin-top: 0; }
-.chat-claude .markdown > :last-child { margin-bottom: 0; }
+.chat-agent { display: flex; flex-direction: column; gap: 6px; overflow-wrap: anywhere; }
+.chat-agent .markdown > :first-child { margin-top: 0; }
+.chat-agent .markdown > :last-child { margin-bottom: 0; }
 .chat-tool > summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
 .chat-tool code { background: none; padding: 0; }
 .chat-tool pre { margin: 4px 0 0; max-height: 200px; overflow: auto; font-size: 12px; white-space: pre-wrap; }

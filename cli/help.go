@@ -30,6 +30,11 @@ Plain Linux Docker
 Docker Desktop
   Try CODE_CENTRAL_URL=http://host.docker.internal:7733 in the container;
   if it can't connect, use --bind as for plain Linux Docker.
+
+Copilot CLI
+  It doesn't expand CODE_CENTRAL_URL in .mcp.json, so a copilot run in a
+  sandbox takes its config from the CLI, which reads the variable:
+    copilot --additional-mcp-config "$(code-central copilot-mcp)"
 `,
 }
 

@@ -28,16 +28,13 @@ import (
 func (l *lander) moveBase(ctx context.Context, repo *repository, remote, local, theirs string, merged []api.TicketView) bool {
 	base, s := l.repos.baseOf(repo), l.stateOf(repo)
 	heads, err := l.mergeHeads(repo, theirs, merged)
-	cant := ""
 	var r rebuilt
-	if err != nil {
-		cant = err.Error()
-	} else {
-		r, _, cant = l.rebuildOnto(repo, theirs, local, heads)
+	if err == nil {
+		r, err = rebuildOnto(repo, theirs, local, heads)
 	}
-	if cant != "" {
+	if err != nil {
 		if !s.diverged {
-			l.printf("warning: can't move %s onto %s/%s%s: %s", base, remote, base, repo.where(), cant)
+			l.printf("warning: can't move %s onto %s/%s%s: %s", base, remote, base, repo.where(), err)
 		}
 		l.noteBase(ctx, repo, true, local, theirs)
 		return false
@@ -75,50 +72,61 @@ type rebuilt struct {
 // one of heads is remade as a merge of the new tip and that same second
 // parent, keeping its message, and any other non-merge commit is replayed
 // as a cherry-pick. Nothing is moved: the commits are only made. It
-// returns why it can't, or "": a conflict, with the files it conflicts
-// in, or a merge that isn't the Factory's. The base move and a Spec
-// Branch's rebase onto the base under Rebase (rebaseSpecBranch) both
-// rebuild this way.
-func (l *lander) rebuildOnto(repo *repository, onto, from string, heads map[string]bool) (r rebuilt, conflicts []string, why string) {
+// returns a *cantRebuild when it can't: a conflict, with the files it
+// conflicts in, a merge that isn't the Factory's, or one with more than
+// two parents; or the error of a git failure. The base move and a Spec
+// Branch's rebuild onto the base under Rebase (planSpecBranchRebuild)
+// both rebuild this way.
+func rebuildOnto(repo *repository, onto, from string, heads map[string]bool) (rebuilt, error) {
 	g := repo.git
 	chain, err := g.FirstParents(from, onto)
 	if err != nil {
-		return rebuilt{}, nil, err.Error()
+		return rebuilt{}, err
 	}
-	r = rebuilt{tip: onto, rewritten: map[string]string{}}
+	r := rebuilt{tip: onto, rewritten: map[string]string{}}
 	for _, c := range chain {
 		parents, err := g.ParentsOf(c)
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, err
 		}
 		var tree string
+		var conflicts []string
 		switch len(parents) {
 		case 1:
 			tree, conflicts, err = g.ReplayTree(r.tip, c)
 		case 2:
 			if !heads[parents[1]] {
-				return rebuilt{}, nil, fmt.Sprintf("%s is a merge the Factory didn't make, so it can't be rebuilt safely", short(c))
+				return rebuilt{}, &cantRebuild{reason: fmt.Sprintf("%s is a merge the Factory didn't make, so it can't be rebuilt safely", short(c))}
 			}
 			tree, conflicts, err = g.MergeTree(r.tip, parents[1])
 		default:
-			return rebuilt{}, nil, fmt.Sprintf("%s has %d parents, so it can't be rebuilt safely", short(c), len(parents))
+			return rebuilt{}, &cantRebuild{reason: fmt.Sprintf("%s has %d parents, so it can't be rebuilt safely", short(c), len(parents))}
 		}
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, err
 		}
 		if len(conflicts) > 0 {
-			return rebuilt{}, conflicts, fmt.Sprintf("%s conflicts in %s", short(c), strings.Join(conflicts, ", "))
+			return rebuilt{}, &cantRebuild{files: conflicts, reason: fmt.Sprintf("%s conflicts in %s", short(c), strings.Join(conflicts, ", "))}
 		}
 		made, err := g.CommitTreeLike(tree, c, append([]string{r.tip}, parents[1:]...)...)
 		if err != nil {
-			return rebuilt{}, nil, err.Error()
+			return rebuilt{}, err
 		}
 		r.rewritten[c] = made
 		r.tip = made
 		r.count++
 	}
-	return r, nil, ""
+	return r, nil
 }
+
+// cantRebuild is why history can't be rebuilt onto another tip: reason,
+// and the files it conflicts in, when it does.
+type cantRebuild struct {
+	files  []string
+	reason string
+}
+
+func (e *cantRebuild) Error() string { return e.reason }
 
 // mergeHeads is the commits a merge the Factory made into repo's base can
 // have as its second parent: the work there of each Accepted Ticket, and

@@ -101,10 +101,10 @@ func TestTheFactoryRunsClaudeCodeWithOrWithoutTheHarnessFlag(t *testing.T) {
 	}
 }
 
-func TestTheFactoryRefusesAHarnessItDoesNotKnowAndNamesClaude(t *testing.T) {
+func TestTheFactoryRefusesAHarnessItDoesNotKnowAndNamesTheOnesItRuns(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
-	refuses(t, h, h.Repo, `--harness "codex" isn't one this Factory runs: use claude`, "--harness", "codex")
+	refuses(t, h, h.Repo, `--harness "codex" isn't one this Factory runs: use claude, copilot`, "--harness", "codex")
 }
 
 func TestTheFactoryRefusesTheBaseFlagAndPointsToProjectOptions(t *testing.T) {

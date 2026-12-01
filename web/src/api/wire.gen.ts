@@ -385,11 +385,11 @@ export type ChatAvailability = (typeof CHAT_AVAILABILITIES)[number];
 // ChatAuthor is who wrote a Chat Message.
 export const CHAT_AUTHORS = [
   "human",
-  "claude",
+  "agent",
 ] as const;
 export type ChatAuthor = (typeof CHAT_AUTHORS)[number];
 
-// ChatOutcome is how a Claude Chat Message ended.
+// ChatOutcome is how an agent Chat Message ended.
 export const CHAT_OUTCOMES = [
   "done",
   "stopped",
@@ -2710,6 +2710,9 @@ export interface FactoryView {
   // Chat is Chat support: the Factory can run Conversations. Chat is
   // available for the Project while an Online Factory has it.
   chat: boolean;
+  // HarnessName is what the Factory's Harness is called on screen
+  // ("Claude Code"); empty when it reports none.
+  harness_name?: string;
   // ReportsTo is the host of the Factory's Reporting Service, the
   // service its Heartbeats reach, when that is another service sharing
   // the Store; empty when it is this one.

@@ -13,6 +13,7 @@ async function stoppedWorld(over: { working_dir?: string } = {}) {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   await s.project("spare", "Spare"); // a second active Project, so All Projects stays offered
   const id = await s.ticket("acme", { title: "Wire the API" });
   await s.agent(`${s.projectPath("acme")}/claim`, { ticket: id, session_id: "sess-42", factory: "code-central-factory", host: "laptop", ...over });

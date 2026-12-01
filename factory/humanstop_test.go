@@ -171,9 +171,7 @@ func TestASavedStoppedClaimIsHeldNotResumedAfterARestart(t *testing.T) {
 	h.Script(id, factorytest.Wait())
 	r := h.Start()
 	first := h.WantCalls(1)[0]
-	r.Signal(os.Interrupt)
-	r.Signal(os.Interrupt)
-	r.Exited()
+	r.StopKeepingClaims()
 	stop(t, h, id)
 
 	r = h.Start()

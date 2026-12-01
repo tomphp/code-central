@@ -8,7 +8,7 @@ let seq = 0;
 
 export const item = (kind: ChatItem["kind"], text: string, more: Partial<ChatItem> = {}): ChatItem => ({ seq: ++seq, time: T, kind, text, ...more });
 export const human = (text: string): ChatMessage => ({ from: "human", time: T, text });
-export const claude = (items: ChatItem[], more: Partial<ChatMessage> = {}): ChatMessage => ({ from: "claude", time: T, items, ...more });
+export const claude = (items: ChatItem[], more: Partial<ChatMessage> = {}): ChatMessage => ({ from: "agent", time: T, items, ...more });
 
 // conversation is an available haiku Conversation holding messages.
 export const conversation = (messages: ChatMessage[], more: Partial<Conversation> = {}): Conversation => ({

@@ -1,5 +1,5 @@
-// The fakes the test binary runs as: the fake claude following its
-// Script, the fake git, and HoldSession's process.
+// The fakes the test binary runs as: the fake claude and copilot
+// following their Script, the fake git, and HoldSession's process.
 
 package factorytest
 
@@ -26,6 +26,8 @@ func runFake(data string, args []string) int {
 	switch name := strings.TrimSuffix(filepath.Base(args[0]), exeSuffix); name {
 	case "claude":
 		return runFakeClaude(data, args[1:])
+	case "copilot":
+		return runFakeCopilot(data, args[1:])
 	case "git":
 		return runVersionGit(data, args[1:])
 	case holdName:
@@ -71,7 +73,7 @@ func runVersionGit(data string, args []string) int {
 	return 0
 }
 
-// startupCheck answers the Factory's check of its Claude Args, a -p run
+// startupCheck answers the Factory's check of its Harness Args, a -p run
 // with no session flag and no prompt, as real claude does with empty
 // stdin: an unknown option for one a test named with ClaudeRejects, else
 // what ClaudeSays set, else that the input must be provided. It isn't a
@@ -139,16 +141,45 @@ func runFakeClaude(data string, args []string) int {
 	} else if s, ok := c.Flag("--resume"); ok {
 		c.Session = s
 	}
-	// A Chat turn's prompts name no Ticket, so its runs go by Chat.
-	key, steps := c.Ticket, DefaultScript
+	return runScript(data, c, fakeClaude)
+}
+
+// fakeProgram is what a fake Harness program does its own way.
+type fakeProgram struct {
+	name string
+	// script and chatScript are what a run follows with no Script.
+	script, chatScript []Step
+	// started is the line a run prints first.
+	started string
+	// interruptEnds is whether SIGINT ends a Wait step, and interrupted
+	// the lines the run prints before it exits.
+	interruptEnds bool
+	interrupted   []string
+}
+
+var fakeClaude = fakeProgram{
+	name:       "claude",
+	script:     DefaultScript,
+	chatScript: DefaultChatScript,
+	started:    `{"type":"system","subtype":"init","session_id":"{{session}}"}`,
+}
+
+// runScript records the run c of p, then follows its Script: the one
+// for its Ticket, else for Chat when its prompts name none.
+func runScript(data string, c Call, p fakeProgram) int {
+	fail := func(args ...any) int {
+		fmt.Fprintln(os.Stderr, append([]any{"fake " + p.name + ":"}, args...)...)
+		return 70
+	}
+	c.Harness, c.Env = p.name, environ()
+	key, steps := c.Ticket, p.script
 	if key == "" {
-		key, steps = Chat, DefaultChatScript
+		key, steps = Chat, p.chatScript
 	}
 	if b, err := os.ReadFile(filepath.Join(data, "scripts", key+".json")); err == nil {
 		steps = nil
 		if err := json.Unmarshal(b, &steps); err != nil {
-			fmt.Fprintln(os.Stderr, "fake claude:", err)
-			return 70
+			return fail(err)
 		}
 	}
 	// A test stops a waiting run as soon as it sees the call, so take the
@@ -167,8 +198,7 @@ func runFakeClaude(data string, args []string) int {
 		err = os.Rename(tmp, filepath.Join(data, "calls", name))
 	}
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "fake claude:", err)
-		return 70
+		return fail(err)
 	}
 
 	fill := func(s string) string {
@@ -182,27 +212,40 @@ func runFakeClaude(data string, args []string) int {
 		}
 		return filled
 	}
-	fmt.Println(`{"type":"system","subtype":"init","session_id":"` + c.Session + `"}`)
+	fmt.Println(fill(p.started))
 	noted := 0 // the stop signals the run has noted
 	for _, s := range steps {
 		dir, err := stepDir(s, c)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "fake claude:", err)
-			return 70
+			return fail(err)
 		}
 		switch {
 		case s.Exit != nil:
 			return *s.Exit
 		case s.Wait:
-			if code, stop := wait(data, key, sigs, &noted); stop {
+			if code, stop := wait(data, key, sigs, &noted, p.interruptEnds); stop {
+				if code == interruptedExit {
+					for _, l := range p.interrupted {
+						fmt.Println(fill(l))
+					}
+				}
 				return code
 			}
 		case s.Stdout != "":
 			fmt.Println(fill(s.Stdout))
+		case s.Stderr != "":
+			fmt.Fprintln(os.Stderr, fill(s.Stderr))
+		case s.UsageFile != "":
+			path, ok := c.Flag("--usage-output-file")
+			if !ok {
+				return fail("usage file: no --usage-output-file in", strings.Join(c.Args, " "))
+			}
+			if err := os.WriteFile(path, []byte(s.UsageFile), 0o644); err != nil {
+				return fail(err)
+			}
 		case s.Write != nil:
 			if err := os.WriteFile(filepath.Join(dir, s.Write.Name), []byte(fill(s.Write.Content)), 0o644); err != nil {
-				fmt.Fprintln(os.Stderr, "fake claude:", err)
-				return 70
+				return fail(err)
 			}
 		case s.Git != nil:
 			filled := fillAll(s.Git)
@@ -211,20 +254,17 @@ func runFakeClaude(data string, args []string) int {
 				fmt.Fprintln(os.Stderr, out)
 			}
 			if err != nil {
-				fmt.Fprintf(os.Stderr, "fake claude: git %s: %v\n", strings.Join(filled, " "), err)
-				return 70
+				return fail("git", strings.Join(filled, " ")+":", err)
 			}
 		case s.Need != "":
 			if _, err := os.Stat(filepath.Join(dir, s.Need)); err != nil {
-				fmt.Fprintln(os.Stderr, "fake claude: need", s.Need+":", err)
-				return 70
+				return fail("need", s.Need+":", err)
 			}
 		case s.CLI != nil:
 			filled := fillAll(s.CLI)
 			code := cli.Run(context.Background(), filled, cli.Env{Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: os.Stderr, Getenv: os.Getenv})
 			if code != 0 {
-				fmt.Fprintf(os.Stderr, "fake claude: code-central %s exited %d\n", strings.Join(filled, " "), code)
-				return 70
+				return fail("code-central", strings.Join(filled, " "), "exited", code)
 			}
 		}
 	}
@@ -299,7 +339,7 @@ func stepDir(s Step, c Call) (string, error) {
 // waiting/<key> (Settle's), holding noted, and removes it before it
 // leaves: before it takes the continue file, so the marker is gone once
 // Continue returns.
-func wait(data, key string, sigs <-chan os.Signal, noted *int) (code int, stop bool) {
+func wait(data, key string, sigs <-chan os.Signal, noted *int, interruptEnds bool) (code int, stop bool) {
 	note := func(s string) {
 		f, err := os.OpenFile(filepath.Join(data, "signals", key), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 		if err == nil {
@@ -324,12 +364,12 @@ func wait(data, key string, sigs <-chan os.Signal, noted *int) (code int, stop b
 	for {
 		select {
 		case s := <-sigs:
-			name, ends := signalName(s)
+			name, code, ends := signalName(s, interruptEnds)
 			note(name)
 			*noted++
 			if ends {
 				unmark()
-				return 143, true
+				return code, true
 			}
 			mark()
 		case <-time.After(5 * time.Millisecond):

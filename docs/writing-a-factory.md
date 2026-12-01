@@ -2,7 +2,7 @@
 
 A Factory is any program that claims a Project's Tickets and works them, as [`code-central-factory`](running-the-factory.md) does. This guide covers the one thing Code Central asks of it beyond the Tickets: a **Heartbeat**, so the Project's dot in the left pane says whether anything is working it. A Factory that sends none works fine; its Project just shows Offline.
 
-`code-central-factory` runs its Turns with one **Harness**, the coding-agent CLI it starts for each Claim and Chat Message, chosen with `--harness` when it starts. The default is `claude`, Claude Code, which is the only Harness so far. Code Central doesn't see which Harness a Factory runs; a Factory you write picks its own CLI, and sends the Heartbeat below whichever it is.
+`code-central-factory` runs its Turns with one **Harness**, the coding-agent CLI it starts for each Claim and Chat Message, chosen with `--harness` when it starts. The default is `claude`, Claude Code; `copilot` runs [Copilot CLI](working-with-copilot-cli.md). Code Central doesn't see which Harness a Factory runs; a Factory you write picks its own CLI, and sends the Heartbeat below whichever it is.
 
 Code Central never probes a Factory and never guesses one from its other calls. The Factory announces itself, and Code Central forgets every Heartbeat when it restarts, so each Factory's next Heartbeat brings it back.
 
@@ -23,6 +23,7 @@ Content-Type: application/json
 | `note` | Optional. Free text for the human, cut to 200 characters. Code Central never interprets it. |
 | `interval_seconds` | Required. How often the Factory polls, from 1 to 86400. It sets when Code Central gives up on it, below. |
 | `chat` | Optional boolean, `false` when left out. **Chat support**: the Factory can run Conversations for the Project's Chat. Chat is available for the Project while an Online Factory reports it. A change in it counts as a change, so the UI refetches. |
+| `harness_name` | Optional. The **Harness Name**: what the UI calls the agent the Factory runs, such as `Claude Code`. The UI uses it in Chat's "Ask …", the model pickers' "…'s default" and the Resume Command fallback; with none reported, or Factories that disagree, it says "the agent". |
 | `plan_limits` | Optional. The account's **Plan Limits** as the Factory last read them; see [Plan Limits](#plan-limits). |
 | `full` | Optional. Returns the Project in place of the acknowledgement. |
 
@@ -140,7 +141,7 @@ The Factory that took the turn posts the reply as it arrives, as often as it lik
 | --- | --- |
 | `conversation` | Required. The turn's `conversation`. |
 | `factory`, `host` | Required. As in the Heartbeat; they must name the Factory holding the Conversation. |
-| `session_id`, `resume_command` | On the first post: the session, and the command that resumes it in the Factory's worktree. |
+| `session_id`, `resume_command` | On the first post of a new session: the session, and the command that resumes it in the Factory's worktree. A turn that can't resume the Conversation's session, such as one started by another Harness, starts a new one and posts it in their place. |
 | `items` | The reply's new items, in the shape of Session Events (`time`, `kind`, `text`, and for tools `tool`, `tool_use_id`, `is_error`). The pop-up streams them. |
 | `outcome` | On the last post only: `done`, `stopped` or `failed`. Leave it out while the reply runs. |
 | `error` | With `failed`: the text the pop-up shows. |

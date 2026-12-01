@@ -4,6 +4,8 @@
 import { useState } from "react";
 import type { TicketView } from "../../api/types";
 import { Button } from "../../controls/Button";
+import { resumeFallback } from "../../harness";
+import { useHarnessName } from "../../live";
 
 // Session is what a Claim (or a Failure Report's copy of it) records about
 // getting back into its session. Code Central never parses any of it.
@@ -15,9 +17,10 @@ export interface Session {
 
 // composeResume is `cd <dir> && <command>`, leaving out the cd when there
 // is no directory. Without a Resume Command it falls back to
-// `claude --resume <id>`; with neither, there is nothing to run.
-export function composeResume({ sessionId, workingDir, resumeCommand }: Session): string | undefined {
-  const command = resumeCommand || (sessionId ? `claude --resume ${sessionId}` : undefined);
+// `claude --resume <id>` when the Harness is Claude Code; with neither,
+// there is nothing to run.
+export function composeResume({ sessionId, workingDir, resumeCommand }: Session, harness: string): string | undefined {
+  const command = resumeCommand || (sessionId ? resumeFallback(harness, sessionId) : undefined);
   if (!command) return undefined;
   return workingDir ? `cd ${shellQuote(workingDir)} && ${command}` : command;
 }
@@ -40,11 +43,18 @@ export function sessionOf(t: TicketView): Session {
   };
 }
 
-export function ResumeCommand({ copyLabel = "Copy", ...session }: Session & { copyLabel?: string }) {
+export function ResumeCommand({ project, copyLabel = "Copy", ...session }: Session & { project: string; copyLabel?: string }) {
   const [copied, setCopied] = useState(false);
-  const command = composeResume(session);
+  const harness = useHarnessName(project);
+  const command = composeResume(session, harness);
   if (!command) {
-    return <p className="muted small">No session ID is recorded, so there is no session to resume.</p>;
+    return (
+      <p className="muted small">
+        {session.sessionId
+          ? `No Resume Command is recorded, and ${harness} has no known way to resume session ${session.sessionId}.`
+          : "No session ID is recorded, so there is no session to resume."}
+      </p>
+    );
   }
   const copy = async () => {
     try {

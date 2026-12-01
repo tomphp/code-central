@@ -15,9 +15,12 @@ import (
 // claim is one Claim the Factory holds, as the state file keeps it. The
 // worktree path is derived from the Ticket ID, so it isn't stored.
 type claim struct {
-	Ticket       string   `json:"ticket"`
-	ClaimID      string   `json:"claim_id"`
-	SessionID    string   `json:"session_id"`
+	Ticket    string `json:"ticket"`
+	ClaimID   string `json:"claim_id"`
+	SessionID string `json:"session_id"`
+	// Harness is the Name of the Harness that started the session; empty,
+	// in a state file written before it was kept, for claude.
+	Harness      string   `json:"harness,omitempty"`
 	AllowedTools []string `json:"allowed_tools"`
 	// SystemPrompt is what every turn adds to claude's system prompt
 	// (systemPrompt); empty for a Claim started before the Factory added
@@ -65,13 +68,15 @@ type stateFile struct {
 	path   string
 	mu     sync.Mutex
 	claims []claim
+	chat   *chatSession
 }
 
 // errLockHeld means another process holds the lock lockFile tried.
 var errLockHeld = errors.New("the lock is held")
 
 type stateDoc struct {
-	Claims []claim `json:"claims"`
+	Claims []claim      `json:"claims"`
+	Chat   *chatSession `json:"chat,omitempty"`
 }
 
 // lock takes the exclusive lock (lockFile) that makes this the Project's
@@ -112,7 +117,7 @@ func (s *stateFile) load() error {
 	if err := json.Unmarshal(b, &doc); err != nil {
 		return fmt.Errorf("%s: %v", s.path, err)
 	}
-	s.claims = doc.Claims
+	s.claims, s.chat = doc.Claims, doc.Chat
 	return nil
 }
 
@@ -143,7 +148,7 @@ func (f *factory) dropClaim(claimID string) error {
 
 // write replaces the file through a rename, so a reader never sees half.
 func (s *stateFile) write() error {
-	b, err := json.MarshalIndent(stateDoc{Claims: append([]claim{}, s.claims...)}, "", "  ")
+	b, err := json.MarshalIndent(stateDoc{Claims: append([]claim{}, s.claims...), Chat: s.chat}, "", "  ")
 	if err != nil {
 		return err
 	}

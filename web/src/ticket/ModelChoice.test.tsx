@@ -19,6 +19,7 @@ async function seeded() {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   const fix = await s.ticket("acme", { title: "Fix login", state: "Ready" });
   const grill = await s.ticket("acme", { title: "Grill it", state: "Ready", labels: ["stage:grilling"] });
   return { w, s, fix, grill };

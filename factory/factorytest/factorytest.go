@@ -246,6 +246,7 @@ func New(t testing.TB, opts ...Option) *Rig {
 		h.env[k] = v
 	}
 	h.install("claude")
+	h.install("copilot")
 
 	if _, err := h.Server.Client.CreateProject(context.Background(), api.CreateProjectInput{Key: h.Project}); err != nil {
 		t.Fatal(err)
@@ -677,6 +678,9 @@ func (h *Rig) Environ() []string {
 
 // Claude is the fake claude's path, as the Factory finds it on PATH.
 func (h *Rig) Claude() string { return filepath.Join(h.Bin, "claude"+exeSuffix) }
+
+// Copilot is the fake copilot's path, as the Factory finds it on PATH.
+func (h *Rig) Copilot() string { return filepath.Join(h.Bin, "copilot"+exeSuffix) }
 
 // RemoveClaude takes the fake claude off PATH.
 func (h *Rig) RemoveClaude() { must(h.t, os.Remove(h.Claude())) }
@@ -1341,6 +1345,14 @@ func (r *Running) Signal(sig os.Signal) {
 
 // Interrupt is the human's Ctrl-C.
 func (r *Running) Interrupt() { r.Signal(os.Interrupt) }
+
+// StopKeepingClaims stops the Factory as a second Ctrl-C does, which
+// keeps its Claims in the state file, and waits for it to exit.
+func (r *Running) StopKeepingClaims() {
+	r.Interrupt()
+	r.Interrupt()
+	r.Exited()
+}
 
 // Stop stops the Factory and returns its exit code. It keeps moving the
 // clock past each kill grace until the Factory has exited, so a turn that

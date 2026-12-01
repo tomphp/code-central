@@ -33,6 +33,7 @@ async function world(reports: Report[] = [report(1), report(2)]) {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   const id = await s.ticket("acme", { title: "Fix login" });
   for (const [i, r] of reports.entries()) {
     const { session, working_dir, resume_command, ...fields } = r;
