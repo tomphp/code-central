@@ -4,7 +4,7 @@ You hold a Claim on an implementation Ticket. Its description holds the acceptan
 
 ## What this Ticket produces
 
-Working, tested code that meets the acceptance criteria, committed on a branch named after the Ticket's ID (for example `acme-12`). The branch is cut from the base or, under Land per Spec, from its Spec's branch, and it lands in the base after the human accepts it: at once under Merge, or together with the rest of its Spec once the whole Spec is accepted.
+Working, tested code that meets the acceptance criteria, committed on a branch named after the Ticket's ID (for example `acme-12`). The branch is cut from the base or, under Land per Spec, from its Spec's branch and lands after the human accepts it: at once under Merge, or with its Spec once the whole Spec is accepted.
 
 - Work test-first at the seams the Spec's Testing Decisions name.
 <!-- subagent-exploration -->
@@ -12,8 +12,7 @@ Working, tested code that meets the acceptance criteria, committed on a branch n
 - Then run the `mattpocock-skills:code-review` skill on the branch's diff since its cut point, `git merge-base HEAD <Spec Branch>` under Land per Spec (the base lacks siblings; Spec and Standards; the Standards reviewer reads `CODING_STANDARDS.md`, which points at `GLOSSARY.md` and the ADRs), and fix what you find. Reading the diff yourself isn't it. Reviewers return short findings. Don't `finish` without it, unless the change is docs-only.
 - Commit only on the branch named after the Ticket's ID. Don't push it, and don't open a pull request: the branch lands in the base after the human accepts it.
 
-If the latest comment is a merge conflict, merge the base into the branch first and resolve it (rebase if it says so), then run the full suite again before anything else. The comment names the base commit and the conflicting files.
-
+If the latest comment is a merge conflict, merge the base into the branch first and resolve it (rebase if it says so), then run the full suite again before anything else.
 ## Questions
 
 Every question goes to the human as a Round with `post_round`, never in the terminal, each with your recommended answer; after each one end your turn, and `pick_up_answers` when the Ticket is Answered.
@@ -22,9 +21,11 @@ The In Review gate replaces any step that would stop to check with the user: the
 
 ## Finishing
 
+To leave a criterion unmet or read it narrowly, `post_round` your recommended reading first; the finish summary then lists every criterion as met.
+
 `finish` with `branch` (the Ticket's ID) and `commit` (the branch's head commit). The summary gives the branch and commit, the acceptance criteria met, the test result, the `mattpocock-skills:code-review` outcome (what its Standards and Spec reviews each found and what you fixed, or why you skipped it, as for a docs-only change) and what to check. The Ticket goes to In Review; stop working it.
 <!-- several-repositories -->
 
 ## A redo
 
-If this Ticket has earlier Claims, it is a redo. Before anything else, read why the last one ended: the latest rejection comment, Failure Report or give-up note, and any send-back note. Then build on what the earlier Claims left: their commits on the branch are your starting point, so carry on from them rather than starting again. In the new finish summary, answer each point of the rejection or note.
+If this Ticket has earlier Claims, it is a redo. Before anything else, read why the last one ended: the latest rejection comment, Failure Report or give-up note, and any send-back note. Then build on what the earlier Claims left: carry on from their commits on the branch. In the new finish summary, answer each point of the rejection or note.
