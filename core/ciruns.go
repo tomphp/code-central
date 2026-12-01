@@ -75,7 +75,6 @@ type pushedCommitFact struct {
 func (pushedCommitFact) sweeps() bool { return true }
 
 func (f pushedCommitFact) write(c *Core, w store.Writer, key string) (api.Written[api.TicketView], []int, error) {
-	commit := f.commit
 	var sharing []int
 	v, err := c.updateTicketWith(w, key, "report_pushed_commit", f.in.Ticket, f.in.Full, func(r store.Reader, t *domain.Ticket) (bool, error) {
 		if t.State != domain.Accepted && t.State != domain.InReview {
@@ -89,12 +88,12 @@ func (f pushedCommitFact) write(c *Core, w store.Writer, key string) (api.Writte
 		if !landingPolicyIn(p, name).RecordsPushedCommit() {
 			return false, nil
 		}
-		if pc, ok := ci.LatestPushedTo(key, *t, name); ok && pc.Commit == commit {
+		if pc, ok := ci.LatestPushedTo(key, *t, name); ok && pc.Commit == f.commit {
 			return false, nil
 		}
-		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: ci.RecordName(key, name), Commit: commit, Branch: strings.TrimSpace(f.in.Branch), Pushed: c.now()})
-		for _, o := range r.FindTickets(key, pushedCommit(key, name, commit)) {
-			if pushed := ci.PushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == commit {
+		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: ci.RecordName(key, name), Commit: f.commit, Branch: strings.TrimSpace(f.in.Branch), Pushed: c.now()})
+		for _, o := range r.FindTickets(key, pushedCommit(key, name, f.commit)) {
+			if pushed := ci.PushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == f.commit {
 				sharing = append(sharing, o.Number)
 			}
 		}

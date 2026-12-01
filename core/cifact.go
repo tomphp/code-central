@@ -11,7 +11,8 @@ import (
 // report or a CI response (Spec code-central-1307). Recording one is one
 // write: the record change, then a change notice to each Ticket whose
 // view it changed without writing its record, then, for the kinds that
-// can make an item Auto-fix ready, the Auto-fix sweep.
+// can make an item Auto-fix ready, the Auto-fix sweep. It is a write,
+// unlike ci.Facts, which is what a CI view reads.
 type ciFact[R any] interface {
 	// write makes the fact's checks and record change in w, returning its
 	// result and the Tickets to tell. A Ticket the write puts gets its

@@ -76,12 +76,9 @@ func (s ciStory) run(t *testing.T) {
 // it sent them.
 func (f fixture) ticketsTold(t *testing.T, do func()) []string {
 	t.Helper()
-	notices, stop := f.core.Events().Subscribe()
-	defer stop()
-	do()
 	var told []string
-	for len(notices) > 0 {
-		if e := <-notices; e.Type == events.TicketChanged {
+	for _, e := range f.noticesSent(t, do) {
+		if e.Type == events.TicketChanged {
 			told = append(told, e.ID)
 		}
 	}
@@ -127,9 +124,10 @@ func ciRunOn(id int64, commit, ticket string, status domain.CIRunStatus, conclus
 	return func(t *testing.T, f fixture) { f.ciRun(t, id, "ci.yml", commit, ticket, status, conclusion) }
 }
 
-// failedUnswept stores run id failed on commit, tracked against Ticket
-// ticket, without reporting it, so no sweep has seen it.
-func failedUnswept(id int64, commit string, ticket int) func(*testing.T, fixture) {
+// storedFailedRun stores run id failed on commit, tracked against Ticket
+// ticket, straight into the store: reporting it would sweep, and the
+// story needs a failure no sweep has seen yet.
+func storedFailedRun(id int64, commit string, ticket int) func(*testing.T, fixture) {
 	return func(t *testing.T, f fixture) {
 		at := f.clock.Now()
 		err := f.store.Update(func(w store.Writer) error {
