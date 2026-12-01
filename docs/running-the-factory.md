@@ -42,13 +42,14 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
 
    | Flag | What it does |
    | --- | --- |
-   | `--parallel <n>` | The most `claude` turns running at once. The default is 3. |
    | `--model <model>` | The model for every session it starts or resumes, such as `--model opus`, unless the Ticket sets one. The default is Claude Code's own. See [Model and effort](#model-and-effort). |
    | `--effort <level>` | The effort for every session it starts or resumes, such as `--effort high`, unless the Ticket sets one. The default is Claude Code's own. It must be a level `claude --help` lists; see [What `claude` accepts](#what-claude-accepts). |
    | `--harness <name>` | The **Harness**, the coding-agent CLI that runs the turns. The default is `claude`, Claude Code, and it is the only one: any other value stops the Factory at the start, naming `claude`. The Factory prints `harness: claude` as it starts. A Project can run several Factories, each on one Harness. |
    | `--bypass-permissions` | Runs every session in `bypassPermissions` mode, with no permission checks. It prints a warning line at the start. |
    | `--no-chat` | Turns off Chat support. The Factory reports `chat: true` in every Heartbeat by default, saying it can run Conversations for the Project's Chat; with `--no-chat` it reports `chat: false`. |
    | `-- <Claude Args>` | Everything after `--` is `claude` flags the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Claude Args](#claude-args). |
+
+   The most `claude` turns running at once is the Project's **Parallel Turns**, set in the Factories section of Project Options (1 to 20, default 3). The Factory reads it on every poll, so a change applies without a restart. Lowering it stops no running turn, and Chat replies don't count. The old `--parallel` flag is gone: the Factory refuses to start with `--parallel is gone: Parallel Turns is the Project's setting now; set it in Project Options' Factories section`.
 
    Without `--bypass-permissions`, every session runs in auto mode with no permission prompts. Anything auto mode won't allow is denied and the turn carries on without it. If a turn ends on denied calls, the Factory posts a Round asking you about each one, and answering it lets the session try again. Allow rules for the repository go in its committed `.claude/settings.json`.
 
@@ -303,7 +304,7 @@ A Claim with no turn running prints `acme-shop-3: stopped by the human: holding 
 
 ## The Factory Status dot
 
-While `code-central-factory` runs, it sends Code Central a Heartbeat on every poll, and the Project's row in the left pane shows a dot before its name: green for Online, amber for Draining and grey for Offline. Hover or focus the dot to list each Factory as name on host, its status, its last Heartbeat and its note, and whether it has Chat support. Project Options has the same list under **Factories**. Archived Projects show no dot.
+While `code-central-factory` runs, it sends Code Central a Heartbeat on every poll, and the Project's row in the left pane shows a dot before its name: green for Online, amber for Draining and grey for Offline. Hover or focus the dot to list each Factory as name on host, its status, its last Heartbeat and its note, and whether it has Chat support. Project Options has the same list under **Factories**, where the Project's **Parallel Turns** is set too. Archived Projects show no dot.
 
 The notes code-central-factory sends:
 
@@ -411,13 +412,13 @@ Its *What to fix* reads: In Project Options, set the model in the Models row for
 Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Claude Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
 
 ```console
-$ code-central-factory --parallel 1 -- --chrome --add-dir ../shared
+$ code-central-factory -- --chrome --add-dir ../shared
 harness: claude
 base: main
 passing to every claude turn: --chrome --add-dir ../shared
 ```
 
-Any `claude` flag works the same way, written as you would type it to `claude`. A resumed session gets them again, and after a restart it gets the restarted Factory's. They stay on the machine: Code Central never sees them. Parallel sessions share one Chrome, so if browser work collides, try `--parallel 1`.
+Any `claude` flag works the same way, written as you would type it to `claude`. A resumed session gets them again, and after a restart it gets the restarted Factory's. They stay on the machine: Code Central never sees them. Parallel sessions share one Chrome, so if browser work collides, set Parallel Turns to 1 in Project Options' Factories section.
 
 The Factory refuses to start when a Claude Arg is a flag it sets itself, in its `--flag=value` form too, and points at its own flag where it has one:
 
