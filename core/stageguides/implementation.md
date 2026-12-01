@@ -21,7 +21,7 @@ The In Review gate replaces any step that would stop to check with the user: the
 
 ## Finishing
 
-To leave a criterion unmet or read it more narrowly than its words, `post_round` with your recommended reading first; the finish summary then lists every criterion as met.
+To leave a criterion unmet or read it narrowly, `post_round` your recommended reading first; the finish summary then lists every criterion as met.
 
 `finish` with `branch` (the Ticket's ID) and `commit` (the branch's head commit). The summary gives the branch and commit, the acceptance criteria met, the test result, the `code-review` outcome (what its Standards and Spec reviews each found and what you fixed, or why you skipped it, as for a docs-only change) and what to check. The Ticket goes to In Review; stop working it.
 <!-- several-repositories -->
