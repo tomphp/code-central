@@ -27,6 +27,19 @@ func itemWorld(t *testing.T) fixture {
 // itemWorldOn builds itemWorld on f.
 func itemWorldOn(t *testing.T, f fixture) fixture {
 	t.Helper()
+	f = trackedWorldOn(t, f)
+	f.moveTo(t, 5, domain.Accepted)
+	f.clock.Advance(time.Minute)
+	f.moveTo(t, 8, domain.Accepted)
+	f.pushed(t, "acme-5", "abc123")
+	f.pushed(t, "acme-8", "abc123")
+	return f
+}
+
+// trackedWorldOn builds on f landWorld under Merge + Push with CI
+// Tracking, with Spec acme-7 and its Ticket acme-8, Ready.
+func trackedWorldOn(t *testing.T, f fixture) fixture {
+	t.Helper()
 	f = landWorldOn(t, f, false)
 	f.landing(t, domain.Landing{Method: domain.LandingMerge, Push: true, Remote: "origin"})
 	err := f.store.Update(func(w store.Writer) error {
@@ -39,11 +52,6 @@ func itemWorldOn(t *testing.T, f fixture) fixture {
 	}
 	f.spec(t, "acme", "Other")
 	f.ticket(t, "acme", api.CreateTicketInput{Spec: "acme-7", Title: "Third"})
-	f.moveTo(t, 5, domain.Accepted)
-	f.clock.Advance(time.Minute)
-	f.moveTo(t, 8, domain.Accepted)
-	f.pushed(t, "acme-5", "abc123")
-	f.pushed(t, "acme-8", "abc123")
 	return f
 }
 

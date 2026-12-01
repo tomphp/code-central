@@ -59,44 +59,47 @@ func (c *Core) ReportPushedCommit(ctx context.Context, key string, in api.Report
 	if commit == "" {
 		return api.Written[api.TicketView]{}, api.InvalidField("commit", "report_pushed_commit needs the commit the Factory pushed")
 	}
-	// The Tickets already waiting on the commit get a change notice: its
-	// CI item lists one more (code-central-432).
+	return recordCIFact(ctx, c, key, pushedCommitFact{in: in, commit: commit})
+}
+
+// pushedCommitFact is a Pushed commit as a CI fact. It tells every other
+// Ticket whose latest pushed commit in the Repository is the same one:
+// their CI item lists one more (code-central-432). It sweeps whether it
+// recorded anything or not: Tickets riding onto a later commit can make
+// its item Auto-fix ready.
+type pushedCommitFact struct {
+	in     api.ReportPushedCommitInput
+	commit string
+}
+
+func (pushedCommitFact) sweeps() bool { return true }
+
+func (f pushedCommitFact) write(c *Core, w store.Writer, key string) (api.Written[api.TicketView], []int, error) {
 	var sharing []int
-	v, err := c.updateTicketIn(key, "report_pushed_commit", in.Ticket, in.Full, func(r store.Reader, t *domain.Ticket) (bool, error) {
-		sharing = nil
+	v, err := c.updateTicketWith(w, key, "report_pushed_commit", f.in.Ticket, f.in.Full, func(r store.Reader, t *domain.Ticket) (bool, error) {
 		if t.State != domain.Accepted && t.State != domain.InReview {
 			return false, &api.Error{Code: api.ActionNotAllowed, Message: fmt.Sprintf("%s is %s: only an Accepted or In Review Ticket is pushed", domain.DisplayID(key, t.Number), t.State)}
 		}
 		p, _ := r.Project(key)
-		name, err := repositoryOf(p, "repository", in.Repository)
+		name, err := repositoryOf(p, "repository", f.in.Repository)
 		if err != nil {
 			return false, err
 		}
 		if !landingPolicyIn(p, name).RecordsPushedCommit() {
 			return false, nil
 		}
-		if pc, ok := ci.LatestPushedTo(key, *t, name); ok && pc.Commit == commit {
+		if pc, ok := ci.LatestPushedTo(key, *t, name); ok && pc.Commit == f.commit {
 			return false, nil
 		}
-		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: ci.RecordName(key, name), Commit: commit, Branch: strings.TrimSpace(in.Branch), Pushed: c.now()})
-		for _, o := range r.FindTickets(key, pushedCommit(key, name, commit)) {
-			if pushed := ci.PushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == commit {
+		t.PushedCommits = append(t.PushedCommits, domain.PushedCommit{Repository: ci.RecordName(key, name), Commit: f.commit, Branch: strings.TrimSpace(f.in.Branch), Pushed: c.now()})
+		for _, o := range r.FindTickets(key, pushedCommit(key, name, f.commit)) {
+			if pushed := ci.PushedIn(key, o, name); o.Number != t.Number && len(pushed) > 0 && pushed[len(pushed)-1].Commit == f.commit {
 				sharing = append(sharing, o.Number)
 			}
 		}
 		return true, nil
 	})
-	if err != nil {
-		return api.Written[api.TicketView]{}, err
-	}
-	for _, n := range sharing {
-		c.foundation.PublishTicketChanged(key, n)
-	}
-	// Tickets riding onto a later commit can make its item Auto-fix ready.
-	if err := c.sweepAutoFix(ctx, key); err != nil {
-		return api.Written[api.TicketView]{}, err
-	}
-	return v, nil
+	return v, sharing, err
 }
 
 // repositoryOf is the Repository Name given names in p, field: the Home

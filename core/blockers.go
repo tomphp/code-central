@@ -271,30 +271,36 @@ func ticketRefs(r store.Reader, key, op, field string, refs []api.Ref) ([]int, e
 func (c *Core) updateTicketIn(key, op string, ref api.Ref, full bool, fn func(r store.Reader, t *domain.Ticket) (bool, error)) (api.Written[api.TicketView], error) {
 	var v api.Written[api.TicketView]
 	err := c.store.Update(func(w store.Writer) error {
-		if err := foundation.Writable(w, key); err != nil {
-			return err
-		}
-		t, h, err := readForWrite(w, key, op, "ticket", ref, whole)
-		if err != nil {
-			return err
-		}
-		// With full the before view isn't compared, so it isn't built.
-		var before api.TicketView
-		if !full {
-			before = c.ticketView(w, key, t)
-		}
-		changed, err := fn(w, &t)
-		if err != nil {
-			return err
-		}
-		if changed {
-			t.Updated = c.now()
-			if err := h.put(w, key, &t); err != nil {
-				return err
-			}
-		}
-		v, err = acknowledge(before, c.ticketView(w, key, t), full)
+		var err error
+		v, err = c.updateTicketWith(w, key, op, ref, full, fn)
 		return err
 	})
 	return v, err
+}
+
+// updateTicketWith is updateTicketIn inside the store update w.
+func (c *Core) updateTicketWith(w store.Writer, key, op string, ref api.Ref, full bool, fn func(r store.Reader, t *domain.Ticket) (bool, error)) (api.Written[api.TicketView], error) {
+	if err := foundation.Writable(w, key); err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
+	t, h, err := readForWrite(w, key, op, "ticket", ref, whole)
+	if err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
+	// With full the before view isn't compared, so it isn't built.
+	var before api.TicketView
+	if !full {
+		before = c.ticketView(w, key, t)
+	}
+	changed, err := fn(w, &t)
+	if err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
+	if changed {
+		t.Updated = c.now()
+		if err := h.put(w, key, &t); err != nil {
+			return api.Written[api.TicketView]{}, err
+		}
+	}
+	return acknowledge(before, c.ticketView(w, key, t), full)
 }
