@@ -31,7 +31,8 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		f.claimf(c, "%s: get_ticket: %v", c.Ticket, err)
 		return ""
 	}
-	rules, denials := denialsOf(f.runner.harness, out)
+	denials := denialsOf(f.runner.harness, out, t.dir)
+	covered, uncovered := partition(denials)
 	// The Claim may already be dropped by a poll that saw the finish, so
 	// liveness here is read from the Ticket alone.
 	ended, by := claimEnded(tk, c)
@@ -39,7 +40,7 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		// The session ended its turn itself (finish, a Round, give_up):
 		// its denials are for the human to see.
 		if len(denials) > 0 {
-			f.commentDenials(ctx, t, rules, denials)
+			f.commentDenials(ctx, t, denials)
 		}
 		if by == "finish" && f.runner.detectsReview() {
 			f.checkReview(ctx, t, tk, c.Reviewed || out.ReviewCalled)
@@ -61,16 +62,26 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		if f.reportRejectedModel(ctx, t, out.LastText) {
 			return domain.Failed
 		}
-	case len(denials) > 0:
-		if f.postDenials(ctx, t, rules, denials) {
+	case len(covered) > 0:
+		if f.postDenials(ctx, t, covered, uncovered) {
 			return domain.NeedsAnswer
 		}
 	default:
+		if len(uncovered) > 0 {
+			f.commentDenials(ctx, t, uncovered)
+		}
 		if f.reportStuck(ctx, t, out) {
 			return domain.Failed
 		}
 	}
 	return tk.State
+}
+
+// comment posts body on c's Ticket, logging a failure.
+func (f *factory) comment(ctx context.Context, c claim, body string) {
+	if _, err := f.client.Comment(ctx, f.project, api.CommentInput{Ticket: api.Ref(c.Ticket), Body: body}); err != nil {
+		f.claimf(c, "%s: comment: %v", c.Ticket, err)
+	}
 }
 
 // reportStuck files a Failure Report, as the holder, for a turn that

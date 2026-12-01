@@ -70,12 +70,11 @@ type Prompts interface {
 
 // DenialRules is how a Harness allows the calls it denied.
 type DenialRules interface {
-	// Rule is the rule that allows d, in the Harness's own syntax.
-	Rule(d Denial) string
-	// RuleName is what the Harness calls a rule, and RuleExample one
-	// the human could answer with.
-	RuleName() string
-	RuleExample() string
+	// Rule is the Permission Rule that allows d, a call made in the
+	// worktree dir, and whether any does: false for a call no Permission
+	// Rule kind covers. A path in dir is made relative to it; one outside
+	// gives the whole kind.
+	Rule(d Denial, dir string) (domain.PermissionRule, bool)
 }
 
 // JoinArgs joins args with spaces, quoting any that holds a space.

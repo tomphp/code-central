@@ -196,8 +196,8 @@ func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, fresh bool, se
 		Work:     work,
 		StopWork: stopWork,
 	})
-	if rules, denials := denialsOf(f.runner.harness, out); len(denials) > 0 {
-		p.add(denialsItem(rules, denials, f.e.Clock.Now()))
+	if denials := denialsOf(f.runner.harness, out, wt); len(denials) > 0 {
+		p.add(denialsItem(f.harness, denials, f.e.Clock.Now()))
 	}
 	return chatOutcome(f.harness, t, out)
 }
@@ -240,10 +240,9 @@ func chatOutcome(h harness.Harness, t api.ChatTurn, out harness.Outcome) (api.Ch
 	return api.ChatFailed, msg
 }
 
-// denialsItem is the item listing the distinct calls a Chat turn had
-// denied.
-func denialsItem(rules harness.DenialRules, ds []harness.Denial, now time.Time) api.SessionEvent {
-	return api.SessionEvent{Time: now, Kind: api.EventPermissionDenials, Text: "Auto mode denied these calls:\n" + denialList(rules, ds)}
+// denialsItem is the item listing the calls h denied a Chat turn.
+func denialsItem(h harness.Harness, calls []deniedCall, now time.Time) api.SessionEvent {
+	return api.SessionEvent{Time: now, Kind: api.EventPermissionDenials, Text: h.DisplayName() + " denied these calls:\n" + denialList(calls)}
 }
 
 // chatWorktreeAtBase makes r's Chat worktree wt detached at its base's

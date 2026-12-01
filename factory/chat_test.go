@@ -240,8 +240,8 @@ func TestAChatTurnsPermissionDenialsArePostedAsAnItemBeforeTheOutcome(t *testing
 	if r.Outcome != api.ChatDone {
 		t.Errorf("reply ended %q (%q), want done", r.Outcome, r.Error)
 	}
-	if n := len(r.Items); n != 2 || r.Items[1].Kind != "permission_denials" || !strings.Contains(r.Items[1].Text, "Bash(rm -rf build)") {
-		t.Errorf("reply items %q, want the text then a permission_denials item naming Bash(rm -rf build)", itemsOf(r))
+	if n := len(r.Items); n != 2 || r.Items[1].Kind != "permission_denials" || !strings.Contains(r.Items[1].Text, "shell(rm -rf build)") {
+		t.Errorf("reply items %q, want the text then a permission_denials item naming shell(rm -rf build)", itemsOf(r))
 	}
 }
 
