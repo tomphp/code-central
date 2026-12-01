@@ -26,7 +26,7 @@ To learn a Go API, read `go doc ./<pkg> <Name>` before the source.
 
 ## Editing
 
-Change a file with Read (`offset` and `limit`) then Edit; for a change in several places, make several Edit calls in one message. For a merge conflict, `git checkout --ours/--theirs <file>` then Edit.
+Edit every file with the Edit tool, even in auto mode: a hook refuses `sed -i`, `perl -i` and script replaces on one file. Read (`offset` and `limit`) then Edit; for a change in several places, make several Edit calls in one message. For a merge conflict, `git checkout --ours/--theirs <file>` then Edit.
 
 ## Checks
 
