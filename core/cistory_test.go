@@ -141,6 +141,18 @@ func storedFailedRun(id int64, commit string, ticket int) func(*testing.T, fixtu
 	}
 }
 
+func cancel(ticket string) func(*testing.T, fixture) {
+	return func(t *testing.T, f fixture) {
+		if _, err := f.core.Cancel(human, "acme", api.CancelInput{Ticket: api.Ref(ticket)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func autoFixOn(limit int) func(*testing.T, fixture) {
+	return func(t *testing.T, f fixture) { f.autoFixOn(t, limit) }
+}
+
 func landAnyway(ticket string) func(*testing.T, fixture) {
 	return func(t *testing.T, f fixture) {
 		if _, err := f.core.LandAnyway(human, "acme", api.CIResponseInput{Ticket: api.Ref(ticket)}); err != nil {

@@ -67,6 +67,20 @@ func TestCIStories(t *testing.T) {
 					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
 					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
 		}},
+		{name: "cancelling an auto Fix Ticket hands its failure back and opens no new one", autoFix: 3, steps: []ciStep{
+			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+			{name: "fails unswept", do: storedFailedRun(1, "abc123", 5)},
+			{name: "opens a fix", do: push("acme-5", "abc123"), told: []string{"acme-10", "acme-5", "acme-5"}},
+			{name: "cancel", do: cancel("acme-10"), told: []string{"acme-10"}, results: map[string]api.CIResult{"acme-5": api.CIFailed}},
+		}},
+		{name: "turning Auto-fix on opens a Fix Ticket for an item already waiting", steps: []ciStep{
+			{name: "push", do: push("acme-5", "abc123"), told: []string{"acme-5"}},
+			{name: "fails", do: ciRunOn(1, "abc123", "acme-5", domain.CICompleted, domain.CIFailure), told: []string{"acme-5"}},
+			{name: "on", do: autoFixOn(3), told: []string{"acme-10", "acme-5", "acme-5"},
+				opened: &openedFix{id: "acme-10", spec: "acme-9", title: "Fix the CI failure of acme-5: First", failed: "acme-5",
+					mark:    &api.AutoFixMarkView{Attempt: 1, Commit: "abc123", Covers: []string{"acme-5"}},
+					comment: "New fix Ticket: acme-10 fixes this CI failure forward; acme-5 stays Accepted and lands when a later commit passes CI."}},
+		}},
 	} {
 		t.Run(s.name, s.run)
 	}
