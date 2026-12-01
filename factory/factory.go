@@ -110,8 +110,8 @@ type Env struct {
 	// EventBatchEvery is how often waiting Session Events and token usage
 	// are posted; zero means postEvery.
 	EventBatchEvery time.Duration
-	// EventPostTimeout bounds each post of Session Events and token
-	// usage; zero means postTimeout. It is on real time, as postTimeout
+	// EventPostTimeout bounds each post of Session Events, token usage
+	// and Heartbeats; zero means postTimeout. It is on real time, as postTimeout
 	// is.
 	EventPostTimeout time.Duration
 	// Signals is the stop signals the Factory gets: the first Ctrl-C
@@ -539,11 +539,11 @@ func start(e Env, o options) (*factory, error) {
 		every = postEvery
 	}
 	f.host = hostname()
-	f.heartbeats = newFactoryHeartbeater(f)
 	timeout := e.EventPostTimeout
 	if timeout <= 0 {
 		timeout = postTimeout
 	}
+	f.heartbeats = newFactoryHeartbeater(f, timeout)
 	f.events = newSender(f.client.PostSessionEvents, e.Clock, every, timeout, f.work, "Session Events")
 	f.usage = newSender(f.client.PostUsage, e.Clock, every, timeout, f.work, "token usage")
 	f.lander = newLander(f.repos, f.client, project, f.harness.MCPConfig(), f.work, f.printf, f.hooks())
