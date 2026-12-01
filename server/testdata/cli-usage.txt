@@ -11,6 +11,7 @@ Commands:
   cancel <id> <replacement-id>... [--reason <text> | --file <path|->] [--full]
   claim [--spec <id> | --ticket <id>] [--session <id>] [--working-dir <dir>] [--resume-command <command>]
   comment <id> [--body <md> | --file <path|->] [--full]
+  copilot-mcp [--project <key>]  print the MCP config for copilot --additional-mcp-config "$(code-central copilot-mcp)"
   create-spec --title <t> [--body <md> | --file <path|->] [--full]
   create-ticket --spec <id> --title <t> [--state Draft|Ready] [--label <l>]... [--blocked-by <id>]... [--tag <key>=<value>]... [--description <md> | --file <path|->] [--full]
   defer <id> [--reason <text> | --file <path|->] [--full]

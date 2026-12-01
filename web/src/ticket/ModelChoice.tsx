@@ -4,12 +4,12 @@
 // Tags.
 import { useId, useState, type FormEvent } from "react";
 import { EFFORT_LEVELS, type ChoiceValue, type ReportedModels, type TicketView } from "../api/types";
-import { CLAUDE_CODE_DEFAULT } from "../format";
+import { harnessDefault } from "../harness";
 import { effortOptions, modelSuggestions, ModelSuggestions } from "../modelPickers";
 import { useAct } from "./useAct";
 import { Button } from "../controls/Button";
 import { Select } from "../controls/Select";
-import { useApi } from "../live";
+import { useApi, useHarnessName } from "../live";
 
 // NO_REPORT stands in for the Reported Models until the Project is read:
 // the seeded levels, nothing to suggest and no Factory flags.
@@ -17,8 +17,8 @@ const NO_REPORT: ReportedModels = { effort_levels: EFFORT_LEVELS, aliases: [], m
 
 // applied is what a value's line says: the value and its source. A value
 // Code Central leaves unset falls to the Factory's flag, if it reported
-// one, and else to Claude Code's default.
-function applied(v: ChoiceValue, flag: string): string {
+// one, and else to the Harness's default.
+function applied(v: ChoiceValue, flag: string, harness: string): string {
   switch (v.source) {
     case "ticket_tag":
       return `${v.value} (Ticket Tag)`;
@@ -27,7 +27,7 @@ function applied(v: ChoiceValue, flag: string): string {
     case "project_default":
       return `${v.value} (Project default)`;
     case "none":
-      return flag ? `${flag} (Factory flag)` : CLAUDE_CODE_DEFAULT;
+      return flag ? `${flag} (Factory flag)` : harnessDefault(harness);
   }
 }
 
@@ -45,6 +45,7 @@ export interface ModelChoiceProps {
 // so the Ticket goes back to its Project's settings.
 export function ModelChoice({ project, ticket: t, reported = NO_REPORT }: ModelChoiceProps) {
   const api = useApi();
+  const harness = useHarnessName(project);
   const mc = t.model_choice;
   const id = useId();
   const { busy, error, run } = useAct();
@@ -72,7 +73,7 @@ export function ModelChoice({ project, ticket: t, reported = NO_REPORT }: ModelC
         />
         <ModelSuggestions id={`${id}-models`} suggestions={suggestions} />
         <span className="muted">
-          Using <span data-testid="model-applies">{applied(mc.model, reported.model_flag)}</span>
+          Using <span data-testid="model-applies">{applied(mc.model, reported.model_flag, harness)}</span>
         </span>
       </div>
       <div className="model-choice-row">
@@ -88,7 +89,7 @@ export function ModelChoice({ project, ticket: t, reported = NO_REPORT }: ModelC
           />
         </span>
         <span className="muted">
-          Using <span data-testid="effort-applies">{applied(mc.effort, reported.effort_flag)}</span>
+          Using <span data-testid="effort-applies">{applied(mc.effort, reported.effort_flag, harness)}</span>
         </span>
       </div>
       {error && (

@@ -42,12 +42,12 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
 
    | Flag | What it does |
    | --- | --- |
-   | `--model <model>` | The model for every session it starts or resumes, such as `--model opus`, unless the Ticket sets one. The default is Claude Code's own. See [Model and effort](#model-and-effort). |
-   | `--effort <level>` | The effort for every session it starts or resumes, such as `--effort high`, unless the Ticket sets one. The default is Claude Code's own. It must be a level `claude --help` lists; see [What `claude` accepts](#what-claude-accepts). |
-   | `--harness <name>` | The **Harness**, the coding-agent CLI that runs the turns. The default is `claude`, Claude Code, and it is the only one: any other value stops the Factory at the start, naming `claude`. The Factory prints `harness: claude` as it starts. A Project can run several Factories, each on one Harness. |
+   | `--model <model>` | The model for every session it starts or resumes, such as `--model opus`, unless the Ticket sets one. The default is the Harness's own (Claude Code's, or Copilot's under `--harness copilot`: see its [Model Aliases](working-with-copilot-cli.md#model-aliases)). See [Model and effort](#model-and-effort). |
+   | `--effort <level>` | The effort for every session it starts or resumes, such as `--effort high`, unless the Ticket sets one. The default is the Harness's own. Under `claude` it must be a level `claude --help` lists ([Copilot CLI](working-with-copilot-cli.md#model-aliases) takes `low` to `max`); see [What `claude` accepts](#what-claude-accepts). |
+   | `--harness <name>` | The **Harness**, the coding-agent CLI that runs the turns. The default is `claude`, Claude Code; `--harness copilot` runs GitHub Copilot CLI ([Working with Copilot CLI](working-with-copilot-cli.md)). Any other value stops the Factory at the start, naming `claude, copilot`. The Factory prints `harness: claude` as it starts. A Project can run several Factories, each on one Harness. |
    | `--bypass-permissions` | Runs every session in `bypassPermissions` mode, with no permission checks. It prints a warning line at the start. |
    | `--no-chat` | Turns off Chat support. The Factory reports `chat: true` in every Heartbeat by default, saying it can run Conversations for the Project's Chat; with `--no-chat` it reports `chat: false`. |
-   | `-- <Claude Args>` | Everything after `--` is `claude` flags the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Claude Args](#claude-args). |
+   | `-- <Harness Args>` | Everything after `--` is The Harness's flags (`claude`'s, or `copilot`'s under `--harness copilot`) the Factory passes, as given, to every start and resume, such as `-- --chrome`. See [Harness Args](#harness-args). |
 
    The most `claude` turns running at once is the Project's **Parallel Turns**, set in the Factories section of Project Options (1 to 20, default 3). The Factory reads it on every poll, so a change applies without a restart. Lowering it stops no running turn, and Chat replies don't count. The old `--parallel` flag is gone: the Factory refuses to start with `--parallel is gone: Parallel Turns is the Project's setting now; set it in Project Options' Factories section`.
 
@@ -350,7 +350,7 @@ Before every turn, a first turn or a resume after answers, after a cut-off or af
 2. the Project's Models row for the Ticket's kind of work, its Stage Guide name;
 3. the Project's default Models row;
 4. the Factory's `--model` or `--effort` flag;
-5. Claude Code's own default: the Factory passes no flag.
+5. The Harness's own default (Claude Code's; [Copilot CLI's](working-with-copilot-cli.md#model-aliases) is `sonnet`): the Factory passes no flag.
 
 Set tiers 2 and 3 in the [Models section of Project Options](setting-up-a-project.md#choosing-models-for-each-kind-of-work): a Project default row, and a row for each kind of work. A Ticket's kind of work comes from its Labels: `grilling`, `spec` or `tickets` for a Stage, `map-chart`, `map-grilling`, `map-research` or `map-task` for a Map Ticket, `prototype` for a Prototype, `retro` for a Retro, and `implementation` for any other Ticket. Override them for one Ticket with its Tags, from the Ticket panel, from an agent with `set_tags`, or by hand:
 
@@ -364,7 +364,7 @@ The Ticket panel shows the model and effort the Ticket's next turn runs with, ea
 
 ### What `claude` accepts
 
-When it starts, the Factory runs `claude --help` and reads the effort levels from the `--effort` option's list, `(low, medium, high, xhigh, max)` in Claude Code 2.1.311, and the model aliases from the names quoted in the `--model` option's text, such as `'fable'`, `'opus'` and `'sonnet'`. It reports them to Code Central with its own `--model` and `--effort` flags. Code Central keeps them as the Project's Reported Models: from then on the valid effort levels are the reported ones, and the [Models section](setting-up-a-project.md#choosing-models-for-each-kind-of-work) offers them. A row or Tag already set to a level a later report drops is kept as it is. If the Project can't be read when the Factory starts, it reports on the first poll that can read it. As each session's usage arrives, Code Central also adds to the Reported Models any model ID it names that they don't have yet, such as `claude-opus-5-5`; model IDs are never removed.
+(Under `--harness copilot` there is nothing to read: the Factory reports the [Model Aliases](working-with-copilot-cli.md#model-aliases) and the levels `low` to `max`.) When it starts, the Factory runs `claude --help` and reads the effort levels from the `--effort` option's list, `(low, medium, high, xhigh, max)` in Claude Code 2.1.311, and the model aliases from the names quoted in the `--model` option's text, such as `'fable'`, `'opus'` and `'sonnet'`. It reports them to Code Central with its own `--model` and `--effort` flags. Code Central keeps them as the Project's Reported Models: from then on the valid effort levels are the reported ones, and the [Models section](setting-up-a-project.md#choosing-models-for-each-kind-of-work) offers them. A row or Tag already set to a level a later report drops is kept as it is. If the Project can't be read when the Factory starts, it reports on the first poll that can read it. As each session's usage arrives, Code Central also adds to the Reported Models any model ID it names that they don't have yet, such as `claude-opus-5-5`; model IDs are never removed.
 
 An `--effort` that isn't one of the levels `claude --help` lists stops the Factory at the start:
 
@@ -407,9 +407,9 @@ acme-shop-5: Failed: claude rejected the model `opus-9`, set by the Project's Mo
 
 Its *What to fix* reads: In Project Options, set the model in the Models row for implementation to one that claude accepts, or to Default, then send the Ticket back. Its *Why* quotes what `claude` said.
 
-## Claude Args
+## Harness Args
 
-Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Claude Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
+Factory sessions can't turn on the Chrome extension with an interactive `/chrome`, and Claude Code only enables it with `--chrome`. Everything after `--` on the Factory's command line is **Harness Args**: `claude` flags the Factory passes, as given, to every start and resume of every Claim, so agents can use the browser to see a UI change in the running app:
 
 ```console
 $ code-central-factory -- --chrome --add-dir ../shared
@@ -420,23 +420,25 @@ passing to every claude turn: --chrome --add-dir ../shared
 
 Any `claude` flag works the same way, written as you would type it to `claude`. A resumed session gets them again, and after a restart it gets the restarted Factory's. They stay on the machine: Code Central never sees them. Parallel sessions share one Chrome, so if browser work collides, set Parallel Turns to 1 in Project Options' Factories section.
 
-The Factory refuses to start when a Claude Arg is a flag it sets itself, in its `--flag=value` form too, and points at its own flag where it has one:
+Under `--harness copilot` they are `copilot` flags, and `copilot` isn't run once to check them: a typo fails the first turn instead. See [Working with Copilot CLI](working-with-copilot-cli.md#setting-up).
+
+The Factory refuses to start when a Harness Arg is a flag it sets itself, in its `--flag=value` form too, and points at its own flag where it has one:
 
 ```console
 $ code-central-factory -- --model=opus
-code-central-factory: --model=opus can't be a Claude Arg: use the Factory's --model
+code-central-factory: --model=opus can't be a Harness Arg: use the Factory's --model
 ```
 
 Those are `--model` and `--effort` (use the Factory's), `--permission-mode`, `--permission-prompts` and `--dangerously-skip-permissions` (use `--bypass-permissions`), and the ones the Factory sets itself: `-p`/`--print`, `--session-id`, `-r`/`--resume`, `-c`/`--continue`, `--output-format`, `--input-format`, `--allowedTools`/`--allowed-tools`, `--append-system-prompt`, `--system-prompt`, `--system-prompt-file`, `--no-session-persistence` and `--bare`. A bare `--` among them is refused too.
 
-With Claude Args, the Factory also checks at startup that `claude` accepts them, by running `claude -p` with them once, with no prompt and empty input. That makes no model call and leaves no session behind. A typo stops the Factory:
+With Harness Args, the Factory also checks at startup that `claude` accepts them, by running `claude -p` with them once, with no prompt and empty input. That makes no model call and leaves no session behind. A typo stops the Factory:
 
 ```console
 $ code-central-factory -- --chrom
-code-central-factory: refusing to start: claude doesn't accept the Claude Args: error: unknown option '--chrom'
+code-central-factory: refusing to start: claude doesn't accept the Harness Args: error: unknown option '--chrom'
 ```
 
-If `claude` answers in a way the Factory doesn't recognise, it prints a warning with the output and carries on. The check doesn't prove Chrome is connected; `--chrome` only makes the browser tools available. When a turn exits with no result message, its Failure Report's *What to fix* also lists the Claude Args the turn started with, so you suspect them if `claude` rejected one.
+If `claude` answers in a way the Factory doesn't recognise, it prints a warning with the output and carries on. The check doesn't prove Chrome is connected; `--chrome` only makes the browser tools available. When a turn exits with no result message, its Failure Report's *What to fix* also lists the Harness Args the turn started with, so you suspect them if `claude` rejected one.
 
 ## Map Tickets and Prototypes
 

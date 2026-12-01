@@ -38,6 +38,13 @@ func TestTheClaudeHarnessIsCalledClaude(t *testing.T) {
 	}
 }
 
+func TestTheClaudeHarnessIsNamedClaudeCodeForTheUI(t *testing.T) {
+	t.Parallel()
+	if got := newTurnTest(t, options{}).harness.DisplayName(); got != "Claude Code" {
+		t.Errorf("Harness Name %q, want Claude Code", got)
+	}
+}
+
 func TestDiscoverReadsTheEffortLevelsAndAliasesOfReWrappedAndReorderedHelp(t *testing.T) {
 	t.Parallel()
 	for name, help := range map[string]string{
@@ -114,7 +121,7 @@ func TestCheckArgsRefusesTheFlagsTheFactorySetsItself(t *testing.T) {
 		"--bare":                         "the Factory sets --bare itself",
 		"--":                             "ends the flags itself",
 	} {
-		err := claude.CheckArgs([]string{"--chrome", arg})
+		err := claude.New(claude.Options{}).CheckArgs([]string{"--chrome", arg})
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want a refusal saying %q", arg, err, want)
 		}
@@ -123,7 +130,7 @@ func TestCheckArgsRefusesTheFlagsTheFactorySetsItself(t *testing.T) {
 
 func TestCheckArgsTakesFlagsAndValuesItDoesntSet(t *testing.T) {
 	t.Parallel()
-	if err := claude.CheckArgs([]string{"--chrome", "--add-dir", "a", "b", "--append-dir=x"}); err != nil {
+	if err := claude.New(claude.Options{}).CheckArgs([]string{"--chrome", "--add-dir", "a", "b", "--append-dir=x"}); err != nil {
 		t.Error(err)
 	}
 }
@@ -141,7 +148,7 @@ func TestVerifyArgsRefusesAnArgClaudeNamesUnknown(t *testing.T) {
 	tt := newTurnTest(t, options{})
 	tt.h.ClaudeRejects("--chrom")
 	_, err := verify(t, tt, "--chrom")
-	if err == nil || !strings.Contains(err.Error(), "claude doesn't accept the Claude Args: error: unknown option '--chrom'") {
+	if err == nil || !strings.Contains(err.Error(), "claude doesn't accept the Harness Args: error: unknown option '--chrom'") {
 		t.Errorf("got %v, want claude refused for the unknown option", err)
 	}
 }
@@ -151,7 +158,7 @@ func TestVerifyArgsWarnsAndCarriesOnWhenClaudesAnswerIsNotUnderstood(t *testing.
 	tt := newTurnTest(t, options{})
 	tt.h.ClaudeSays("something new")
 	w, err := verify(t, tt, "--chrome", "--add-dir", "my dir")
-	if err != nil || !w.has("can't tell whether claude accepts the Claude Args") {
+	if err != nil || !w.has("can't tell whether claude accepts the Harness Args") {
 		t.Errorf("got %v, warned %q; want no error and a warning", err, w)
 	}
 }

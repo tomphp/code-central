@@ -333,7 +333,7 @@ func TestATurnWhoseExecCantStartItFailsSayingWhy(t *testing.T) {
 	}
 }
 
-func TestATurnPassesItsFlagsThenTheChoiceThenTheClaudeArgsThenThePrompt(t *testing.T) {
+func TestATurnPassesItsFlagsThenTheChoiceThenTheHarnessArgsThenThePrompt(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
 		resume     bool

@@ -124,12 +124,13 @@ func (f *factory) chatLoop(ctx context.Context, s *stint) {
 func (f *factory) runChatTurn(ctx context.Context, t api.ChatTurn, work *stint, stopWork handoff) {
 	ws := f.chatWorktrees(t.First)
 	session := t.SessionID
-	if t.First {
-		session = newSessionID()
+	fresh := t.First || f.chatSessionStartedBy(session) != f.harness.Name()
+	if fresh {
+		session = f.newChatSession(t)
 	}
-	p := f.newChatPoster(t, session, f.chatResumeCommand(ws.home().path, session, ws.addDirs()))
+	p := f.newChatPoster(t, fresh, session, f.chatResumeCommand(ws.home().path, session, ws.addDirs()))
 	p.start()
-	outcome, msg := f.answerChat(ctx, t, session, ws, p, work, stopWork)
+	outcome, msg := f.answerChat(ctx, t, fresh, session, ws, p, work, stopWork)
 	if outcome == api.ChatFailed {
 		f.printf("chat: the reply failed: %s", firstLine(msg))
 	}
@@ -154,10 +155,10 @@ func (f *factory) chatWorktrees(first bool) worktreeSet {
 }
 
 // answerChat runs t's claude turn in the Chat worktrees ws, as session,
-// from the Home Repository's, and says how the reply ended, with the
-// error text of a failed one. A first turn moves each Chat worktree to
-// its base's tip first.
-func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, session string, ws worktreeSet, p *chatPoster, work *stint, stopWork handoff) (api.ChatOutcome, string) {
+// a fresh one or one to resume, from the Home Repository's, and says how
+// the reply ended, with the error text of a failed one. A first turn
+// moves each Chat worktree to its base's tip first.
+func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, fresh bool, session string, ws worktreeSet, p *chatPoster, work *stint, stopWork handoff) (api.ChatOutcome, string) {
 	if t.First {
 		for _, w := range ws {
 			if err := f.chatWorktreeAtBase(w.r, w.path); err != nil {
@@ -179,7 +180,7 @@ func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, session string
 			Dir:          wt,
 			AddDirs:      ws.addDirs(),
 			Session:      session,
-			Resume:       !t.First,
+			Resume:       !fresh,
 			SystemPrompt: chatPrompt(f.project, wt) + chatRepositories(ws),
 			Prompt:       t.Text,
 			UsageKind:    kindChat,
@@ -196,14 +197,15 @@ func (f *factory) answerChat(ctx context.Context, t api.ChatTurn, session string
 	if rules, denials := denialsOf(f.runner.harness, out); len(denials) > 0 {
 		p.add(denialsItem(rules, denials, f.e.Clock.Now()))
 	}
-	return chatOutcome(f.harness.Name(), t, out)
+	return chatOutcome(f.harness, t, out)
 }
 
 // chatOutcome is how a Chat turn ended: done, stopped, or failed with the
 // Factory's error text, naming the cause when it was a rejected model or
 // effort, an Outage or an expired login. Chat never retries, pauses or
 // stops the Factory for any of them.
-func chatOutcome(name string, t api.ChatTurn, out harness.Outcome) (api.ChatOutcome, string) {
+func chatOutcome(h harness.Harness, t api.ChatTurn, out harness.Outcome) (api.ChatOutcome, string) {
+	name := h.Name()
 	const pick = "Pick another in New conversation, or set the Chat row's in Project Options → Models."
 	switch out.Kind {
 	case harness.Stopped:
@@ -221,7 +223,7 @@ func chatOutcome(name string, t api.ChatTurn, out harness.Outcome) (api.ChatOutc
 	case harness.Outage:
 		return api.ChatFailed, fmt.Sprintf("%s hit an Outage (`%s`): a usage or rate limit, overload, or a server or network error cut off the reply. Send the message again later.", name, out.ErrorClass)
 	case harness.LoginFailed:
-		return api.ChatFailed, name + "'s login has expired or is missing (authentication_failed): log in with `claude /login` on the Factory's host, then send the message again."
+		return api.ChatFailed, fmt.Sprintf("%s's login has expired or is missing (authentication_failed): log in with %s on the Factory's host, then send the message again.", name, h.LoginCommand())
 	}
 	if out.StartErr != nil {
 		return api.ChatFailed, fmt.Sprintf("The Factory couldn't start %s: %v", name, out.StartErr)
@@ -318,11 +320,11 @@ type chatPoster struct {
 	done  chan struct{}
 }
 
-func (f *factory) newChatPoster(t api.ChatTurn, session, resume string) *chatPoster {
+func (f *factory) newChatPoster(t api.ChatTurn, fresh bool, session, resume string) *chatPoster {
 	return &chatPoster{
 		f:       f,
 		base:    api.PostChatEventsInput{Conversation: t.Conversation, Factory: factoryName, Host: f.host},
-		session: session, sessionUnposted: t.First, resumeCommand: resume,
+		session: session, sessionUnposted: fresh, resumeCommand: resume,
 		ended: make(chan chatEnd), done: make(chan struct{}),
 	}
 }

@@ -175,7 +175,7 @@ func hostname() string {
 }
 
 func newFactoryHeartbeater(f *factory) *heartbeater {
-	base := api.ReportHeartbeatInput{Factory: factoryName, Host: f.host, IntervalSeconds: max(1, int(f.o.poll/time.Second)), Chat: !f.o.noChat}
+	base := api.ReportHeartbeatInput{Factory: factoryName, Host: f.host, IntervalSeconds: max(1, int(f.o.poll/time.Second)), Chat: !f.o.noChat, HarnessName: f.harness.DisplayName()}
 	return newHeartbeater(func(ctx context.Context, in api.ReportHeartbeatInput) error {
 		_, err := f.client.ReportHeartbeat(ctx, f.project, in)
 		return err

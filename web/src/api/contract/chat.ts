@@ -36,7 +36,7 @@ export function chatContract(driver: () => Driver) {
     });
     try {
       await expect.poll(() => heard, { timeout: 5000 }).toEqual(["conversation"]);
-      expect(opening).toMatchObject({ availability: "available", running: true, messages: [{ from: "human", text: "What is acme?" }, { from: "claude", items: [{ text: "one" }] }] });
+      expect(opening).toMatchObject({ availability: "available", running: true, messages: [{ from: "human", text: "What is acme?" }, { from: "agent", items: [{ text: "one" }] }] });
 
       await d.postChatEvents("acme", "code-central-factory", conversation, ["two"]);
       await expect.poll(() => heard.length, { timeout: 5000 }).toBe(2);
@@ -50,7 +50,7 @@ export function chatContract(driver: () => Driver) {
       // A second message streams as the human's, then the reply's.
       await d.sendChatMessage("acme", "And?");
       await expect.poll(() => heard.length, { timeout: 5000 }).toBe(6);
-      expect(heard.slice(4)).toEqual(["message from human", "message from claude"]);
+      expect(heard.slice(4)).toEqual(["message from human", "message from agent"]);
     } finally {
       stop();
     }
@@ -82,7 +82,7 @@ export function chatContract(driver: () => Driver) {
       await d.dropTranscriptStreams();
       await d.sendChatMessage("acme", "Again");
       await expect.poll(() => heard.length, { timeout: 5000 }).toBe(5);
-      expect(heard.slice(3)).toEqual(["message from human", "message from claude"]);
+      expect(heard.slice(3)).toEqual(["message from human", "message from agent"]);
       expect(heard.filter((h) => h === "replaced")).toHaveLength(1);
     } finally {
       stop();
@@ -98,7 +98,7 @@ export function chatContract(driver: () => Driver) {
 
     await d.api.setModels("acme", { default: { model: "", effort: "" }, chat: { model: "sonnet", effort: "low" }, kinds: [] });
     const sent = await d.api.sendChatMessage("acme", "Hello");
-    expect(sent).toMatchObject({ availability: "available", model: "sonnet", effort: "low", running: true, messages: [{ from: "human", text: "Hello" }, { from: "claude" }] });
+    expect(sent).toMatchObject({ availability: "available", model: "sonnet", effort: "low", running: true, messages: [{ from: "human", text: "Hello" }, { from: "agent" }] });
     expect(await d.api.getChat("acme")).toEqual(sent);
   });
 
@@ -129,7 +129,7 @@ export function chatContract(driver: () => Driver) {
 
     // No Factory has taken the turn, so Stop ends the reply at once.
     const stopped = await d.api.stopChatReply("acme");
-    expect(stopped).toMatchObject({ running: false, messages: [{ from: "human" }, { from: "claude", outcome: "stopped" }] });
+    expect(stopped).toMatchObject({ running: false, messages: [{ from: "human" }, { from: "agent", outcome: "stopped" }] });
     expect((await d.api.stopChatReply("acme")).running).toBe(false);
   });
 }

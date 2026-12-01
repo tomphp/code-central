@@ -17,9 +17,13 @@ func (h reportingHarness) Capabilities() harness.Capabilities { return h.caps }
 
 func (reportingHarness) Name() string { return "reporting" }
 
+func (reportingHarness) DisplayName() string { return "Reporting" }
+
 func (reportingHarness) Discover(string, func(string, ...any)) harness.Accepts {
 	return harness.Accepts{}
 }
+
+func (reportingHarness) CheckArgs([]string) error { return nil }
 
 func (reportingHarness) VerifyArgs(string, func(string, ...any)) error { return nil }
 
@@ -28,6 +32,8 @@ func (reportingHarness) SkillPrompt(skill, args string) string { return skill + 
 func (reportingHarness) ToolLoadingNote() string { return "" }
 
 func (reportingHarness) MCPConfig() string { return "" }
+
+func (reportingHarness) LoginCommand() string { return "" }
 
 func (reportingHarness) ResumeCommand(string, []string) string { return "" }
 

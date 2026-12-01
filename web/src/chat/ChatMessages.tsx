@@ -49,7 +49,7 @@ function Message({ message: m }: { message: ChatMessage }) {
   const calls = new Set(items.filter((i) => i.kind === "tool_call" && i.tool_use_id).map((i) => i.tool_use_id));
   const results = new Map(items.filter((i) => i.kind === "tool_result" && i.tool_use_id).map((i) => [i.tool_use_id, i]));
   return (
-    <div className="chat-message chat-claude" aria-busy={!m.outcome}>
+    <div className="chat-message chat-agent" aria-busy={!m.outcome}>
       {items.map((item) => {
         if (item.kind === "tool_result" && item.tool_use_id && calls.has(item.tool_use_id)) return null;
         return <Item key={item.seq} item={item} result={item.tool_use_id ? results.get(item.tool_use_id) : undefined} />;

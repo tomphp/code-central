@@ -82,6 +82,22 @@ func TestPingMarksActivityFromTheFlagOrTheHooksJSON(t *testing.T) {
 	}
 }
 
+func TestPingUnderCopilotMarksTheStdinSessionNotAnInheritedOne(t *testing.T) {
+	t.Parallel()
+	srv, env := claimable(t)
+	decode[api.ClaimResult](t, run(t, env, "", "claim", "--session", "copilot-1"))
+	env["CLAUDE_CODE_SESSION_ID"] = "claude-outer"
+
+	srv.Clock.Advance(40 * time.Minute)
+	hook := `{"hook_event_name":"PostToolUse","session_id":"copilot-1","cwd":"/work/acme","tool_name":"code-central-get_ticket","tool_input":{"ticket":"acme-2"}}`
+	if r := run(t, env, hook, "ping"); r.code != 0 {
+		t.Fatalf("ping: %+v", r)
+	}
+	if s := silentAfter(t, srv, 29*time.Minute); s != nil {
+		t.Fatalf("pinged from Copilot's hook 29 minutes ago, but Silent since %v", s)
+	}
+}
+
 func TestPingAlwaysExitsZero(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
@@ -159,7 +175,12 @@ func TestPingGivesUpAfter300Milliseconds(t *testing.T) {
 // is empty when the hook leaves the call alone.
 func hookOutput(t *testing.T, stdin string) string {
 	t.Helper()
-	r := run(t, nil, stdin, "hook", "session-id")
+	return hookOutputIn(t, nil, stdin)
+}
+
+func hookOutputIn(t *testing.T, env map[string]string, stdin string) string {
+	t.Helper()
+	r := run(t, env, stdin, "hook", "session-id")
 	if r.code != 0 {
 		t.Fatalf("exit %d: %s", r.code, r.stderr)
 	}
@@ -171,6 +192,11 @@ func hookOutput(t *testing.T, stdin string) string {
 // the normal permission flow applies.
 func hookUpdatedInput(t *testing.T, stdin string) map[string]any {
 	t.Helper()
+	return hookUpdatedInputIn(t, nil, stdin)
+}
+
+func hookUpdatedInputIn(t *testing.T, env map[string]string, stdin string) map[string]any {
+	t.Helper()
 	var out struct {
 		HookSpecificOutput struct {
 			HookEventName      string         `json:"hookEventName"`
@@ -178,7 +204,7 @@ func hookUpdatedInput(t *testing.T, stdin string) map[string]any {
 			PermissionDecision *string        `json:"permissionDecision"`
 		} `json:"hookSpecificOutput"`
 	}
-	stdout := hookOutput(t, stdin)
+	stdout := hookOutputIn(t, env, stdin)
 	dec := json.NewDecoder(strings.NewReader(stdout))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&out); err != nil {
@@ -248,6 +274,45 @@ func TestHookSessionIDWithNothingToAddPrintsNothing(t *testing.T) {
 	}
 }
 
+// copilotCall is the PreToolUse stdin Copilot CLI sends: Claude Code's field
+// names with Copilot's tool names (docs/research/copilot-cli/hook-pre-tool-use.json).
+func copilotCall(tool, input string) string {
+	return `{"hook_event_name":"PreToolUse","session_id":"copilot-1","timestamp":"2026-11-30T20:57:12.444Z",` +
+		`"cwd":"/work/acme","tool_use_id":"toolu_1","tool_name":"code-central-` + tool + `","tool_input":` + input + `}`
+}
+
+func TestHookSessionIDAnswersCopilotWithItsStdinSession(t *testing.T) {
+	t.Parallel()
+	inherited := map[string]string{"CLAUDE_CODE_SESSION_ID": "claude-outer"}
+	for _, tool := range []string{"claim", "set_session"} {
+		got := hookUpdatedInputIn(t, inherited, copilotCall(tool, `{"ticket":"acme-2"}`))
+		want := map[string]any{"ticket": "acme-2", "session_id": "copilot-1", "working_dir": "/work/acme", "client_version": cli.Version}
+		if b, w := mustJSON(got), mustJSON(want); !bytes.Equal(b, w) {
+			t.Fatalf("%s updatedInput\n got %s\nwant %s", tool, b, w)
+		}
+	}
+	complete := `{"ticket":"acme-2","session_id":"mine","working_dir":"/elsewhere"}`
+	if out := hookOutputIn(t, inherited, copilotCall("claim", complete)); out != "" {
+		t.Fatalf("hook changed a complete Copilot call: %s", out)
+	}
+	if out := hookOutputIn(t, inherited, copilotCall("post_round", `{"ticket":"acme-2"}`)); out != "" {
+		t.Fatalf("hook changed Copilot's post_round: %s", out)
+	}
+}
+
+func TestHookSessionIDCompletesTheCapturedCopilotCall(t *testing.T) {
+	t.Parallel()
+	captured, err := os.ReadFile("../docs/research/copilot-cli/hook-pre-tool-use.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := hookUpdatedInput(t, string(captured))
+	want := map[string]any{"ticket": "scratch-2", "session_id": "aaf9a21e-3401-46c8-be0d-fe3be2f9b0af", "working_dir": "/tmp/scratch/repo", "client_version": cli.Version}
+	if b, w := mustJSON(got), mustJSON(want); !bytes.Equal(b, w) {
+		t.Fatalf("updatedInput\n got %s\nwant %s", b, w)
+	}
+}
+
 func TestHookSessionIDNeverBlocks(t *testing.T) {
 	t.Parallel()
 	for name, stdin := range map[string]string{
@@ -308,7 +373,7 @@ func TestInitWritesTheHooks(t *testing.T) {
 	ok(t, runIn(t, dir, map[string]string{"CODE_CENTRAL_URL": srv.URL}, "\ny\n", "init"))
 	doc := settings(t, dir)
 	want := map[string]map[string][]string{
-		"PreToolUse":  {"mcp__code-central__claim|mcp__code-central__set_session": {"code-central hook session-id"}},
+		"PreToolUse":  {wantSessionHookMatcher: {"code-central hook session-id"}},
 		"PostToolUse": {"Write": {"gofmt -w"}, "*": {"code-central ping"}},
 	}
 	got := hookCommands(doc)
@@ -336,11 +401,13 @@ func TestInitReplacesAnOlderSessionHookMatcherThatNamedPostRound(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, ".claude", "settings.json"), []byte(old), 0o644)
 
 	ok(t, runIn(t, dir, map[string]string{"CODE_CENTRAL_URL": srv.URL}, "\ny\n", "init"))
-	want := map[string][]string{"mcp__code-central__claim|mcp__code-central__set_session": {"code-central hook session-id"}}
+	want := map[string][]string{wantSessionHookMatcher: {"code-central hook session-id"}}
 	if b, w := mustJSON(hookCommands(settings(t, dir))["PreToolUse"]), mustJSON(want); !bytes.Equal(b, w) {
 		t.Fatalf("PreToolUse\n got %s\nwant %s", b, w)
 	}
 }
+
+const wantSessionHookMatcher = "mcp__code-central__claim|mcp__code-central__set_session|code-central-claim|code-central-set_session"
 
 func mustJSON(v any) []byte {
 	b, _ := json.Marshal(v)

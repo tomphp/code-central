@@ -5,7 +5,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, type Conversation } from "../api/types";
+import { ApiError, type ChatMessage, type Conversation } from "../api/types";
 import { options, suggested } from "../testPickers";
 import { claude, conversation, human, item, noConversation } from "./chatFixtures";
 import { ChatPopup, NO_CHAT_FACTORY, type ChatPopupProps } from "./ChatPopup";
@@ -15,6 +15,7 @@ function renderPopup(c: Conversation | undefined, props: Partial<ChatPopupProps>
   render(
     <ChatPopup
       project="Acme"
+      harnessName="Claude Code"
       conversation={c}
       chatAvailable
       chatRow={{ model: "", effort: "" }}
@@ -37,6 +38,13 @@ describe("the Chat pop-up's messages", () => {
     expect(within(log()).getByText("What is **acme**?")).toBeInTheDocument();
     expect(within(log()).getByText("a project").tagName).toBe("STRONG");
     expect(within(log()).getByText("code").tagName).toBe("CODE");
+  });
+
+  it("shows a stored claude message and an agent message alike", () => {
+    const stored = { ...claude([item("text", "Old **reply**")], { outcome: "done" }), from: "claude" } as unknown as ChatMessage;
+    renderPopup(conversation([human("hi"), stored, claude([item("text", "New **reply**")], { outcome: "done" })]));
+
+    expect(within(log()).getAllByText("reply", { selector: "strong" })).toHaveLength(2);
   });
 
   it("shows each tool call as one collapsed line that opens to its result", async () => {

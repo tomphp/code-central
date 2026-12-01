@@ -4,11 +4,12 @@ package claude
 
 import (
 	"encoding/json"
-	"strings"
+
+	"github.com/tomoram/code-central/factory/harness"
 )
 
 // calledReview reports whether a tool call is the Skill tool running the
-// code-review skill, under any plugin prefix (mattpocock-skills:code-review).
+// code-review skill.
 func calledReview(tool string, input json.RawMessage) bool {
 	if tool != "Skill" {
 		return false
@@ -19,9 +20,5 @@ func calledReview(tool string, input json.RawMessage) bool {
 	if json.Unmarshal(input, &in) != nil {
 		return false
 	}
-	name := in.Skill
-	if i := strings.LastIndex(name, ":"); i >= 0 {
-		name = name[i+1:]
-	}
-	return name == "code-review"
+	return harness.IsReviewSkill(in.Skill)
 }

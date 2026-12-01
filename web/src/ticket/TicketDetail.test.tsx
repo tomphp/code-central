@@ -16,6 +16,7 @@ async function acme() {
   const w = await newWorld();
   const s = scenario(w);
   await s.project("acme", "Acme");
+  await s.harness("acme");
   return { w, s };
 }
 

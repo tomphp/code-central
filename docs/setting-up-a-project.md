@@ -23,7 +23,7 @@ This guide sets a repository up as a Project, so that agents can reach its Specs
    $ claude plugin install mattpocock-skills@claude-plugins-official
    ```
 
-   Or run `/plugin` in a Claude Code session and install it from there. These are the skills an agent runs on each Stage's Ticket and on implementation Tickets, as the Factory starts them:
+   Or run `/plugin` in a Claude Code session and install it from there. To run the Factory on Copilot CLI instead, install it there too, once per user: `copilot plugin install mattpocock/skills`. See [Working with Copilot CLI](working-with-copilot-cli.md#setting-up). These are the skills an agent runs on each Stage's Ticket and on implementation Tickets, as the Factory starts them:
 
    | Ticket | Skill |
    | --- | --- |
@@ -606,7 +606,7 @@ In the Azure Boards section of Project Options, **Work Item States** has three f
 
 ## Choosing models for each kind of work
 
-The Factory runs every session with Claude Code's own default model and effort unless something says otherwise. To choose them per Project, open the **Models** section of the Project Options page, below GitHub Issues. It has a row for the **Project default**, then one for each kind of work, the Stage Guide a Ticket runs under:
+The Factory runs every session with its Harness's own default model and effort (Claude Code's, or [Copilot CLI's](working-with-copilot-cli.md#model-aliases)) unless something says otherwise. To choose them per Project, open the **Models** section of the Project Options page, below GitHub Issues. It has a row for the **Project default**, then one for each kind of work, the Stage Guide a Ticket runs under:
 
 | Kind of work | Tickets |
 | --- | --- |

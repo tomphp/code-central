@@ -24,7 +24,7 @@ function Stopped({ project, ticket: t, now }: PanelProps) {
         </Button>
       </p>
       {error && <p className="warning">{error}</p>}
-      <ResumeCommand {...sessionOf(t)} copyLabel="Copy resume command" />
+      <ResumeCommand project={project} {...sessionOf(t)} copyLabel="Copy resume command" />
       <Release project={project} ticket={t} />
     </section>
   );
