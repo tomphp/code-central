@@ -85,14 +85,8 @@ type lander struct {
 	// saidLocalOnly is the Repositories said to be local-only under Pull
 	// Request, and not put right since.
 	saidLocalOnly map[string]bool
-	// saidOnCI is "<ticket>@<pushed commit>@<CI result>" of Tickets the
-	// CI gate holds, already said.
-	saidOnCI map[string]bool
-	// unreported is, by "<ticket>@<Repository Name>", the commit a push
-	// under Merge + Push left that Repository's remote base holding, whose
-	// report as the Ticket's pushed commit there failed, to report next
-	// poll.
-	unreported map[string]string
+	// atBase lands Tickets at a Base, for every route that does.
+	atBase *baseLanding
 	// pushedSpecBranches is "<Repository Name>@<Spec Branch>" of the Spec
 	// Branches this run pushed, so one whose report as the Tickets'
 	// pushed commit failed isn't taken for a branch it didn't push.
@@ -103,7 +97,9 @@ type lander struct {
 // repos, reporting through c, with nothing found out yet: start sets the
 // MCP config state it finds, in the file mcpConfig names.
 func newLander(repos *repositories, c *client.Client, project, mcpConfig string, w work, printf func(format string, args ...any), h landerHooks) *lander {
-	return &lander{repos: repos, client: c, project: project, mcpConfig: mcpConfig, work: w, printf: printf, hooks: h, warned: map[string]bool{}, warnedMerged: map[string]bool{}, leftOnBranch: map[string]bool{}, saidHeld: map[string]bool{}, bases: map[string]*baseState{}, saidLocalOnly: map[string]bool{}, saidOnCI: map[string]bool{}, unreported: map[string]string{}, pushedSpecBranches: map[string]bool{}}
+	l := &lander{repos: repos, client: c, project: project, mcpConfig: mcpConfig, work: w, printf: printf, hooks: h, warned: map[string]bool{}, warnedMerged: map[string]bool{}, leftOnBranch: map[string]bool{}, saidHeld: map[string]bool{}, bases: map[string]*baseState{}, saidLocalOnly: map[string]bool{}, pushedSpecBranches: map[string]bool{}}
+	l.atBase = newBaseLanding(l)
+	return l
 }
 
 // poll is a poll's landing: it reads the Landing Method and the

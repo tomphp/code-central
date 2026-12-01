@@ -4,12 +4,13 @@ A map for lookups one grep can't answer. Read it before opening `factory/land.go
 
 ## Landing files (`factory/`)
 
-All landing code is methods of `*lander` (Spec code-central-934). The session code (`factory.go` and the rest) reaches it only through `lander.poll`, `claimingHeld` and `landerHooks`.
+All landing code is methods of `*lander` (Spec code-central-934), or of the `*baseLanding` it holds as `atBase`. The session code (`factory.go` and the rest) reaches it only through `lander.poll`, `claimingHeld` and `landerHooks`.
 
 | File | What is in it |
 |---|---|
 | `lander.go` | The lander's type, `poll` (the per-poll order of everything below) and `claimingHeld`. Start here to see what runs when. |
-| `land.go` | Routing and planning for Merge, Branch and Push: `landEach` switches on `domain.LandingPolicy.Route` (`RouteMerge`, `RouteSpecBranch`, `RoutePullRequest`, `RouteBranch`); then `planMerge`, `mergeAndLand`, `landPushed`, `landOnCI` (the CI gate), `pushBranch`, `detectHandMerges`, and `push`, the one push helper, whose force flag (`--force-with-lease`, Spec Branch and Ticket branch pushes under Rebase only) it refuses for a base. It also holds the "can't land yet" comments (`cantLandIn`, `cantPushIn`, `commentOnce`), the conflict send-back (`sendBack`) and the base advance (`advanceBase`, `setBaseTo`). |
+| `land.go` | Routing and planning for Merge, Branch and Push: `landEach` switches on `domain.LandingPolicy.Route` (`RouteMerge`, `RouteSpecBranch`, `RoutePullRequest`, `RouteBranch`); then `planMerge`, `mergeAndLand`, `pushBranch`, `detectHandMerges`, and `push`, the one push helper, whose force flag (`--force-with-lease`, Spec Branch and Ticket branch pushes under Rebase only) it refuses for a base. It also holds the "can't land yet" comments (`cantLandIn`, `cantPushIn`, `commentOnce`), the conflict send-back (`sendBack`) and the base advance (`advanceBase`, `setBaseTo`). |
+| `landatbase.go` | Landing at a Base (Spec code-central-1301): `baseLanding`, which every route calls for each Ticket once its work is in the Base. `landTicket` pushes the Base, holds the Ticket at the CI gate (`landOnCI`), reports the Push, remembering one whose report failed, and lands it; `landAt` is the one land call. |
 | `pullrequest.go` | Pull Request landing for one Ticket: `landPullRequest`, `landMerged`, `detectMergedPullRequests`, and keeping the local base level with the Push remote's (`syncBase`, `reportBase`). |
 | `pullrequests.go` | The same per Repository (Spec code-central-848): `landPullRequestIn`, `landMergedIn`, `landIn`, `detectMergedPullRequestsIn`. Under Rebase, a Ticket's branch about to be pushed is rebased onto the fetched base first: `planPushRebases` (which `land.go`'s `landEach` calls with `planMerges`, before anything moves) and `rebaseForPush`. |
 | `specbranch.go` | Land per Spec: `specBranch` (`spec/<id>`), merging Tickets into it (`mergeIntoSpecBranch`), pushing it (`planSpecPush`, and `pushSpecBranch`, which won't push over a branch of that name it didn't push, `foreignSpecBranch`), `landSpecs`/`landSpec`/`mergeSpec`, Spec conflicts, and sweeping finished Spec Branches. |
