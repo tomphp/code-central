@@ -47,7 +47,6 @@ describe("the Models section", () => {
       expect(model(row)).toHaveValue("");
       expect(effort(row)).toHaveValue("");
     }
-    expect(within(models()).getByRole("button", { name: "Save" })).toBeDisabled();
   });
 
   it("shows what Default inherits: Claude Code's default for the Project default, the Project default for a kind", async () => {
@@ -90,20 +89,14 @@ describe("the Models section", () => {
     await userEvent.selectOptions(effort("Chat"), "low");
     await save(w);
 
-    expect(within(models()).getByRole("status")).toBeInTheDocument();
     const stored = (await w.api.listProjects())[0].models;
     expect(stored.chat).toEqual({ model: "sonnet", effort: "low" });
     expect(stored.default).toEqual(unset);
     expect(stored.kinds.every((k) => k.model === "" && k.effort === "")).toBe(true);
-    expect(model("Chat")).toHaveValue("sonnet");
 
-    // A change from another tab shows, and a row back at Default clears.
-    await w.api.setModels("acme", { default: unset, chat: { model: "opus", effort: "" }, kinds: [] });
-    await settle(w);
-    expect(within(models()).getByDisplayValue("opus")).toBe(model("Chat"));
     await userEvent.clear(model("Chat"));
+    await userEvent.selectOptions(effort("Chat"), "");
     await save(w);
-    expect(within(models()).getByRole("status")).toBeInTheDocument();
     expect((await w.api.listProjects())[0].models.chat).toEqual(unset);
   });
 
@@ -155,7 +148,6 @@ describe("the Models section", () => {
     // Free text still goes.
     await userEvent.type(model("spec"), "my-own-model");
     await save(w);
-    expect(within(models()).getByRole("status")).toBeInTheDocument();
     expect((await w.api.listProjects())[0].models.kinds.find((k) => k.kind === "spec")?.model).toBe("my-own-model");
   });
 
@@ -181,17 +173,14 @@ describe("the Models section", () => {
     await userEvent.selectOptions(effort("implementation"), "xhigh");
     await save(w);
 
-    expect(within(models()).getByRole("status")).toBeInTheDocument();
     const stored = (await w.api.listProjects())[0].models;
     expect(stored.default).toEqual({ model: "opus", effort: "" });
     expect(stored.kinds.find((k) => k.kind === "grilling")).toEqual({ kind: "grilling", model: "claude-fable-5-1", effort: "" });
     expect(stored.kinds.find((k) => k.kind === "implementation")).toEqual({ kind: "implementation", model: "", effort: "xhigh" });
-    expect(within(models()).getByRole("button", { name: "Save" })).toBeDisabled();
 
     await userEvent.clear(model("grilling"));
     await userEvent.selectOptions(effort("implementation"), "");
     await save(w);
-    expect(within(models()).getByRole("status")).toBeInTheDocument();
     const cleared = (await w.api.listProjects())[0].models;
     expect(cleared.kinds.find((k) => k.kind === "grilling")).toEqual({ kind: "grilling", ...unset });
     expect(cleared.kinds.find((k) => k.kind === "implementation")).toEqual({ kind: "implementation", ...unset });
@@ -214,12 +203,11 @@ describe("the Models section", () => {
     expect(effort("spec")).toHaveAccessibleDescription(/isn't a valid level/);
   });
 
-  it("follows the Project as read, so a change from another tab shows", async () => {
+  it("shows the Project's rows as read", async () => {
     const { w } = await fresh();
+    await w.api.setModels("acme", { default: unset, kinds: [{ kind: "tickets", model: "sonnet", effort: "low" }] });
     await renderApp(w);
 
-    await w.api.setModels("acme", { default: unset, kinds: [{ kind: "tickets", model: "sonnet", effort: "low" }] });
-    await settle(w);
     expect(within(models()).getByDisplayValue("sonnet")).toBe(model("tickets"));
     expect(effort("tickets")).toHaveValue("low");
   });

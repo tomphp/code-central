@@ -1,14 +1,9 @@
-import {
-  useEffect,
-  useId,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useId, type ReactNode } from "react";
 import { useApi } from "../live";
-import type { ApiError, ProjectRow } from "../api/types";
+import type { ProjectRow, ProjectView } from "../api/types";
 import { Button } from "../controls/Button";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 
 // StageGuidesSection is the Project's Stage Guides settings (Specs
 // code-central-441 and code-central-464): the Subagent Exploration and Model
@@ -21,8 +16,9 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
       <legend>Stage Guides</legend>
       <StageGuideCheckbox
         label="Subagent Exploration"
-        stored={project.stage_guides.subagent_exploration}
-        save={(on) => api.setSubagentExploration(project.key, on).then((v) => v.stage_guides.subagent_exploration)}
+        project={project}
+        stored={(p) => p.stage_guides.subagent_exploration}
+        save={(on) => api.setSubagentExploration(project.key, on)}
       >
         While on, the implementation guide tells the agent to ask an Explore
         subagent when understanding existing code means reading across several
@@ -33,8 +29,9 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
       </StageGuideCheckbox>
       <StageGuideCheckbox
         label="Model Assignment"
-        stored={project.stage_guides.model_assignment}
-        save={(on) => api.setModelAssignment(project.key, on).then((v) => v.stage_guides.model_assignment)}
+        project={project}
+        stored={(p) => p.stage_guides.model_assignment}
+        save={(on) => api.setModelAssignment(project.key, on)}
       >
         While on, the tickets Stage gives each Ticket it creates a model and
         effort, chosen from the Project&apos;s Reported Models. A change applies
@@ -45,48 +42,36 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
 }
 
 // StageGuideCheckbox is one Stage Guides checkbox with its hint and its own
-// Save; save resolves to the value the Project now stores.
+// Save; stored reads its value from the Project and save resolves to the
+// Project as it now stands.
 function StageGuideCheckbox({
   label,
+  project,
   stored,
-  save: persist,
+  save,
   children,
 }: {
   label: string;
-  stored: boolean;
-  save: (on: boolean) => Promise<boolean>;
+  project: ProjectRow;
+  stored: (project: ProjectView) => boolean;
+  save: (on: boolean) => Promise<ProjectView>;
   children: ReactNode;
 }) {
-  const [draft, setDraft] = useState(stored);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
+  const { draft, edit, dirty, saved, error, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => ({ on: stored(p) }),
+    toInput: (d) => d.on,
+    save,
+  });
   const id = useId();
-  useEffect(() => setDraft(stored), [stored]);
-
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    persist(draft).then(
-      (on) => {
-        setDraft(on);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed = draft !== stored;
 
   return (
-    <form onSubmit={save} className="stage-guide-row">
+    <form onSubmit={submit} className="stage-guide-row">
       <label>
         <input
           type="checkbox"
-          checked={draft}
-          onChange={(e) => {
-            setDraft(e.target.checked);
-            setError(undefined);
-            setSaved(false);
-          }}
+          checked={draft.on}
+          onChange={(e) => edit({ on: e.target.checked })}
           aria-describedby={`${id}-hint`}
         />{" "}
         {label}
@@ -94,12 +79,12 @@ function StageGuideCheckbox({
       <p id={`${id}-hint`} className="project-options-hint">
         {children}
       </p>
-      {error && <Refusal id={`${id}-error`} error={error} />}
+      {error && <Refusal id={errorId} error={error} />}
       <div className="project-options-actions">
-        <Button type="submit" variant="primary" disabled={!changed}>
+        <Button type="submit" variant="primary" disabled={!dirty}>
           Save
         </Button>
-        {saved && !changed && (
+        {saved && (
           <span role="status" className="muted">
             Saved
           </span>

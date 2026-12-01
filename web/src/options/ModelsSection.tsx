@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import type { ApiError, ModelRow, Models, ProjectRow } from "../api/types";
+import type { ModelRow, ProjectRow } from "../api/types";
 import { Select } from "../controls/Select";
 import { harnessDefault, harnessName } from "../harness";
 import {
@@ -11,6 +11,7 @@ import {
 } from "../modelPickers";
 import { Button } from "../controls/Button";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 
 // ModelsSection is the Project's Models (Spec code-central-301): the
 // model and effort for the Project default, then for each kind of work,
@@ -21,17 +22,18 @@ import { Refusal } from "./Refusal";
 // the rows whole. Like the other sections it follows the Project as read.
 export function ModelsSection({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = JSON.stringify(project.models);
-  const [draft, setDraft] = useState<Models>(project.models);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
   const id = useId();
-  useEffect(() => setDraft(JSON.parse(stored) as Models), [stored]);
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => p.models,
+    toInput: (models) => models,
+    save: (models) => api.setModels(project.key, models),
+  });
 
-  // edit patches the row whose field prefix is given: "default", "chat",
+  // editRow patches the row whose field prefix is given: "default", "chat",
   // or "kinds.<kind>".
-  const edit = (field: string, patch: Partial<ModelRow>) => {
-    setDraft((d) =>
+  const editRow = (field: string, patch: Partial<ModelRow>) =>
+    edit((d) =>
       // landing: a Models row's field prefix, not a Landing
       field === "default" || field === "chat"
         ? { ...d, [field]: { ...d[field], ...patch } }
@@ -42,21 +44,6 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
             ),
           },
     );
-    setError(undefined);
-    setSaved(false);
-  };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api.setModels(project.key, draft).then(
-      (v) => {
-        setDraft(v.models);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed = JSON.stringify(draft) !== stored;
   const reported = project.reported_models;
   const defaultOfHarness = harnessDefault(harnessName(project.factory_status));
   const suggestions = modelSuggestions(reported);
@@ -106,10 +93,6 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
       placeholders: { model: CHAT_DEFAULT_MODEL, effort: `Default (${defaultOfHarness})` },
     },
   ];
-  const invalid = (field: string) =>
-    error?.field === field
-      ? { "aria-invalid": true, "aria-describedby": `${id}-error` }
-      : undefined;
 
   return (
     <fieldset id="project-options-models" className="project-options-section" disabled={project.archived}>
@@ -122,7 +105,7 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
         Chat has a row of its own: neither the Project default nor the
         Factory&apos;s flags reach it, and an empty model there means haiku.
       </p>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <table className="project-options-models">
           <thead>
             <tr>
@@ -143,7 +126,7 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
                       aria-label={`Model for ${name}`}
                       value={row.model}
                       placeholder={placeholders.model}
-                      onChange={(e) => edit(field, { model: e.target.value })}
+                      onChange={(e) => editRow(field, { model: e.target.value })}
                       {...invalid(`${field}.model`)}
                     />
                   </td>
@@ -151,7 +134,7 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
                     <Select
                       aria-label={`Effort for ${name}`}
                       value={row.effort}
-                      onChange={(v) => edit(field, { effort: v })}
+                      onChange={(v) => editRow(field,{ effort: v })}
                       placeholder={placeholders.effort}
                       options={levels.map((l) => ({ value: l }))}
                       {...invalid(`${field}.effort`)}
@@ -163,12 +146,12 @@ export function ModelsSection({ project }: { project: ProjectRow }) {
           </tbody>
         </table>
         <ModelSuggestions id={`${id}-models`} suggestions={suggestions} />
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>
