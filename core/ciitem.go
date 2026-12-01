@@ -6,7 +6,6 @@ import (
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
-	"github.com/tomoram/code-central/store"
 )
 
 // CI items (code-central-432): CI failed, CI cancelled and CI unavailable
@@ -31,7 +30,7 @@ func itemLabel(p domain.Project, it ci.Item) string {
 // their options are offered.
 func (e *evaluation) ciItemView(it ci.Item) *api.CIItemView {
 	p := e.p
-	v := &api.CIItemView{Reason: it.Reason, Commit: it.Commit, Tickets: []api.CIItemTicket{}, Options: ciItemOptions(e.r, p, it)}
+	v := &api.CIItemView{Reason: it.Reason, Commit: it.Commit, Tickets: []api.CIItemTicket{}, Options: e.itemOptions(it.Tickets[0], it).Offered()}
 	if severalRepositories(p) {
 		v.Repository = it.Repository
 	}
@@ -48,42 +47,21 @@ func (e *evaluation) ciItemView(it ci.Item) *api.CIItemView {
 	return v
 }
 
-// ciItemOptions are the failure options the human may choose on it,
-// empty while CI unavailable: Re-run failed jobs under every Landing
-// Method; Land anyway under the Merge + Push of its Repository's Landing
-// Policy only, since under Branch and Pull Request the human's merge
-// decides, and a local-only Repository lands once merged; Send back to
-// fix only when it lists exactly one Ticket and that Ticket's work in the
-// item's Repository doesn't land with its Spec's (landsWithSpecIn); and for a
-// failure New fix Ticket, since a cancelled run has nothing to fix
-// forward.
-func ciItemOptions(r store.Reader, p domain.Project, it ci.Item) []api.CIFailureOption {
-	options := []api.CIFailureOption{}
-	if it.Reason == api.ReasonCIUnavailable {
-		return options
+// ciOptions are t's failure options in the Repository name, as the CI
+// item listing it there, if any, has them.
+func (e *evaluation) ciOptions(t domain.Ticket, name string) ci.Options {
+	if it, ok := e.itemIn(t, name); ok {
+		return e.itemOptions(t, it)
 	}
-	options = append(options, api.OptionRerunCI)
-	if landingPolicyIn(p, it.Repository).OffersLandAnyway() {
-		options = append(options, api.OptionLandAnyway)
-	}
-	if len(it.Tickets) == 1 && !landsWithSpecIn(r, p, it.Tickets[0], it.Repository) {
-		options = append(options, api.OptionSendBack)
-	}
-	if it.Reason == api.ReasonCIFailed {
-		options = append(options, api.OptionNewFixTicket)
-	}
-	return options
+	return e.projectCI().Options(t, name, nil, false)
 }
 
-// failureOptions are the failure options the human may choose on t's CI
-// item in the Repository name while t is CI failed or CI cancelled there,
-// nil otherwise; see ciItemOptions.
-func (e *evaluation) failureOptions(t domain.Ticket, name string) []api.CIFailureOption {
-	it, ok := e.itemIn(t, name)
-	if !ok || it.Reason == api.ReasonCIUnavailable {
-		return nil
-	}
-	return ciItemOptions(e.r, e.p, it)
+// itemOptions are the failure options of it, the CI item listing t.
+func (e *evaluation) itemOptions(t domain.Ticket, it ci.Item) ci.Options {
+	// Only Send back to fix asks, of an item listing t alone, and asking
+	// reads t's Spec.
+	landsWithSpec := len(it.Tickets) == 1 && landsWithSpecIn(e.r, e.p, t, it.Repository)
+	return e.projectCI().Options(t, it.Repository, &it, landsWithSpec)
 }
 
 // ciItemRow is it's Needs Me row: one per Repository and commit, with no
