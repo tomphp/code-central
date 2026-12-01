@@ -1,7 +1,6 @@
-import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent } from "react";
 import { useApi } from "../live";
 import type {
-  ApiError,
   GitHubIssuesChange,
   GitHubIssuesSettings,
   IssueWatcherStatus,
@@ -12,6 +11,7 @@ import { ErrorBanner } from "../controls/ErrorBanner";
 import { Field } from "../controls/Field";
 import { githubRepository } from "./githubRepository";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 import { WatcherStatus } from "./WatcherStatus";
 
 // issuesDraft is the form for GitHub Issues as stored, its repositories
@@ -29,13 +29,21 @@ function issuesDraft(
   };
 }
 
-const sameList = (a: string[], b: string[]) =>
-  a.length === b.length && a.every((r, i) => r === b[i]);
-
 // listed reports whether repository is among repositories, as GitHub
 // compares names: whatever their case.
 const listed = (repositories: string[], repository: string) =>
   repositories.some((r) => r.toLowerCase() === repository.toLowerCase());
+
+// toChange is what Save sends: the repository typed but not yet added
+// counts as added, and the label has no padding.
+function toChange({ adding, ...change }: GitHubIssuesChange & { adding: string }): GitHubIssuesChange {
+  const pending = adding.trim();
+  return {
+    ...change,
+    repositories: pending && !listed(change.repositories, pending) ? [...change.repositories, pending] : change.repositories,
+    label: change.label.trim(),
+  };
+}
 
 // repositoryStatus is what the Issue Watcher last said of repository: its
 // own problem and fix while it is among those it can't watch, or Watching
@@ -75,36 +83,27 @@ export function GitHubIssuesSection({ project }: { project: ProjectRow }) {
   const prefilled =
     project.github_issues.repositories.length === 0 &&
     stored.repositories.length > 0;
-  const [draft, setDraft] = useState<GitHubIssuesChange>(stored);
-  const [adding, setAdding] = useState("");
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => ({ ...issuesDraft(p.github_issues, p.ci.push_remote_url), adding: "" }),
+    toInput: toChange,
+    save: (change) => api.setGitHubIssues(project.key, change),
+  });
   const id = useId();
-  const { on, repositories, label, new_issues_need_me } = stored;
-  // The list as one string, so the effect below re-runs only when the
-  // stored list changes, not on every read's new array.
-  const storedRepositories = repositories.join("\n");
-  useEffect(
-    () => setDraft({ on, repositories: storedRepositories ? storedRepositories.split("\n") : [], label, new_issues_need_me }),
-    [on, storedRepositories, label, new_issues_need_me],
-  );
+  const { on, repositories } = stored;
+  const fieldProps = (field: string, hint: string) => ({
+    ...invalid(field),
+    "aria-describedby": error?.field === field ? `${hint} ${errorId}` : hint,
+  });
 
-  // pending is the repository typed but not yet added: saving adds it too.
-  const pending = adding.trim();
-  const wanted =
-    pending && !listed(draft.repositories, pending)
-      ? [...draft.repositories, pending]
-      : draft.repositories;
-  const edit = (patch: Partial<GitHubIssuesChange>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setError(undefined);
-    setSaved(false);
-  };
+  const pending = draft.adding.trim();
+  const wanted = toChange(draft).repositories;
   const add = (repository: string) => {
-    if (repository && !listed(draft.repositories, repository)) {
-      edit({ repositories: [...draft.repositories, repository] });
-    }
-    setAdding("");
+    edit((d) => ({
+      ...d,
+      adding: "",
+      repositories: repository && !listed(d.repositories, repository) ? [...d.repositories, repository] : d.repositories,
+    }));
   };
   const onAddKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
@@ -112,26 +111,6 @@ export function GitHubIssuesSection({ project }: { project: ProjectRow }) {
       add(pending);
     }
   };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api.setGitHubIssues(project.key, { ...draft, repositories: wanted }).then(
-      (v) => {
-        setDraft(issuesDraft(v.github_issues, v.ci.push_remote_url));
-        setAdding("");
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed =
-    draft.on !== on ||
-    !sameList(wanted, repositories) ||
-    draft.label.trim() !== label ||
-    draft.new_issues_need_me !== new_issues_need_me;
-  const describedBy = (field: string, hint: string) =>
-    error?.field === field ? `${hint} ${id}-error` : hint;
-  const invalid = (field: string) => error?.field === field || undefined;
   const spec = project.github_issues.spec;
   const several = repositories.length > 1;
   // suggestions are each Repository's GitHub remote that isn't listed yet.
@@ -146,15 +125,14 @@ export function GitHubIssuesSection({ project }: { project: ProjectRow }) {
   return (
     <fieldset id="project-options-github-issues" className="project-options-section" disabled={project.archived}>
       <legend>GitHub Issues</legend>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <div className="project-options-choice">
           <label>
             <input
               type="checkbox"
               checked={draft.on}
               onChange={(e) => edit({ on: e.target.checked })}
-              aria-describedby={describedBy("on", `${id}-on`)}
-              aria-invalid={invalid("on")}
+              {...fieldProps("on", `${id}-on`)}
             />{" "}
             GitHub Issues
           </label>
@@ -207,16 +185,11 @@ export function GitHubIssuesSection({ project }: { project: ProjectRow }) {
         <div className="project-options-add">
           <Field label="GitHub repository">
             <input
-              value={adding}
+              value={draft.adding}
               placeholder="owner/name"
-              onChange={(e) => {
-                setAdding(e.target.value);
-                setError(undefined);
-                setSaved(false);
-              }}
+              onChange={(e) => edit({ adding: e.target.value })}
               onKeyDown={onAddKey}
-              aria-describedby={describedBy("repositories", `${id}-repository`)}
-              aria-invalid={invalid("repositories")}
+              {...fieldProps("repositories", `${id}-repository`)}
             />
           </Field>
           <Button type="button" disabled={pending === ""} onClick={() => add(pending)}>
@@ -282,12 +255,12 @@ export function GitHubIssuesSection({ project }: { project: ProjectRow }) {
           issues come in yet.
         </p>
         {spec && <p className="muted">Incoming Issues arrive on {spec}.</p>}
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>

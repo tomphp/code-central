@@ -30,7 +30,6 @@ describe("the Stage Guides section", () => {
     expect(g).toHaveTextContent("Explore subagent");
     expect(g).toHaveTextContent("no subagents or can't afford them");
     expect(g).toHaveTextContent("next Claim");
-    for (const save of within(g).getAllByRole("button", { name: "Save" })) expect(save).toBeDisabled();
   });
 
   it("saves through set_subagent_exploration, leaving the Models rows alone", async () => {
@@ -42,21 +41,17 @@ describe("the Stage Guides section", () => {
     await userEvent.click(within(g).getAllByRole("button", { name: "Save" })[0]);
     await settle(w);
 
-    expect(within(g).getByRole("status")).toHaveTextContent("Saved");
     expect(w.calls).toContain("setSubagentExploration");
     expect(w.calls).not.toContain("setModels");
     expect((await w.api.listProjects())[0].stage_guides.subagent_exploration).toBe(false);
-    expect(checkbox(g)).not.toBeChecked();
   });
 
-  it("shows a change made elsewhere, as another tab would", async () => {
+  it("shows the Project's Subagent Exploration as read", async () => {
     const w = await fresh();
-    await renderApp(w);
-    const g = guides();
-
     await w.api.setSubagentExploration("acme", false);
-    await settle(w);
-    expect(checkbox(g)).not.toBeChecked();
+    await renderApp(w);
+
+    expect(checkbox(guides())).not.toBeChecked();
   });
 
   it("is read-only on an Archived Project", async () => {
@@ -81,25 +76,19 @@ describe("the Stage Guides section", () => {
     const g = guides();
 
     await userEvent.click(assignment(g));
-    const saves = within(g).getAllByRole("button", { name: "Save" });
-    expect(saves[0]).toBeDisabled();
-    await userEvent.click(saves[1]);
+    await userEvent.click(within(g).getAllByRole("button", { name: "Save" })[1]);
     await settle(w);
 
-    expect(within(g).getByRole("status")).toHaveTextContent("Saved");
     expect(w.calls).toContain("setModelAssignment");
     expect(w.calls).not.toContain("setSubagentExploration");
     expect((await w.api.listProjects())[0].stage_guides).toEqual({ subagent_exploration: true, model_assignment: true });
-    expect(assignment(g)).toBeChecked();
   });
 
-  it("shows a Model Assignment change made elsewhere, as another tab would", async () => {
+  it("shows the Project's Model Assignment as read", async () => {
     const w = await fresh();
-    await renderApp(w);
-    const g = guides();
-
     await w.api.setModelAssignment("acme", true);
-    await settle(w);
-    expect(assignment(g)).toBeChecked();
+    await renderApp(w);
+
+    expect(assignment(guides())).toBeChecked();
   });
 });

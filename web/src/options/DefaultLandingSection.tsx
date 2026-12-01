@@ -1,13 +1,9 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import type {
-  ApiError,
-  Landing,
-  LandingMethod,
-  ProjectRow,
-} from "../api/types";
+import type { LandingMethod, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 import { WatcherStatus } from "./WatcherStatus";
 
 const METHODS: { method: LandingMethod; label: string; hint: string }[] = [
@@ -30,9 +26,6 @@ const METHODS: { method: LandingMethod; label: string; hint: string }[] = [
 
 const CODE_HOST_NAMES = { github: "GitHub", azure_repos: "Azure Repos" };
 
-// SETTINGS are the Default Landing's fields the human edits and saves.
-const SETTINGS = ["method", "push", "remote", "land_per_spec", "rebase", "pat_env", "base"] as const;
-
 // DefaultLandingSection is the Project's Default Landing (Spec
 // code-central-890): how accepted work lands in every Repository with no
 // Own Landing, and the Project-wide Land per Spec, Rebase, PAT variable
@@ -41,42 +34,27 @@ const SETTINGS = ["method", "push", "remote", "land_per_spec", "rebase", "pat_en
 // capabilities the service says for it (ADR 0063).
 export function DefaultLandingSection({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const { method, push, remote, land_per_spec, rebase, pat_env, base, code_host, repository } = project.landing;
-  const [draft, setDraft] = useState<Landing>(project.landing);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
+  const { code_host, repository } = project.landing;
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: ({ landing: { method, push, remote, land_per_spec, rebase, pat_env, base } }) => ({
+      method,
+      push,
+      remote,
+      land_per_spec,
+      rebase,
+      pat_env,
+      base,
+    }),
+    toInput: (settings) => settings,
+    save: (settings) => api.setLandingMethod(project.key, settings),
+  });
   const id = useId();
-  useEffect(
-    () => setDraft((d) => ({ ...d, method, push, remote, land_per_spec, rebase, pat_env, base })),
-    [method, push, remote, land_per_spec, rebase, pat_env, base],
-  );
-
-  const edit = (patch: Partial<Landing>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setError(undefined);
-    setSaved(false);
-  };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    // The draft becomes what was stored: the service may tidy it into no change.
-    const { method, push, remote, land_per_spec, rebase, pat_env, base } = draft;
-    api.setLandingMethod(project.key, { method, push, remote, land_per_spec, rebase, pat_env, base }).then(
-      (v) => {
-        setDraft(v.landing);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed = SETTINGS.some((k) => draft[k] !== project.landing[k]);
-  const remoteError = error?.field === "remote";
-  const baseError = error?.field === "base";
   const offers = project.landing.methods[draft.method];
   const pushRemoteURL = project.ci.push_remote_url;
 
   return (
-    <form onSubmit={save}>
+    <form onSubmit={submit}>
       <fieldset id="project-options-default-landing" className="project-options-section" disabled={project.archived}>
         <legend>Default Landing</legend>
         {project.archived && (
@@ -90,8 +68,7 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
             type="text"
             value={draft.base}
             onChange={(e) => edit({ base: e.target.value })}
-            aria-invalid={baseError || undefined}
-            aria-describedby={baseError ? `${id}-error` : undefined}
+            {...invalid("base")}
           />
         </label>
         {METHODS.map((m) => (
@@ -173,8 +150,8 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
           <input
             value={draft.remote}
             onChange={(e) => edit({ remote: e.target.value })}
-            aria-invalid={remoteError || undefined}
-            aria-describedby={remoteError ? `${id}-error ${id}-remote` : `${id}-remote`}
+            {...invalid("remote")}
+            aria-describedby={error?.field === "remote" ? `${errorId} ${id}-remote` : `${id}-remote`}
           />
         </label>
         <p className="project-options-hint" id={`${id}-remote`}>
@@ -196,16 +173,16 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
             <input
               value={draft.pat_env}
               onChange={(e) => edit({ pat_env: e.target.value })}
-              aria-invalid={error?.field === "pat_env" || undefined}
+              {...invalid("pat_env")}
             />
           </label>
         )}
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>

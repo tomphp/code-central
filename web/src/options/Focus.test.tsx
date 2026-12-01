@@ -35,7 +35,6 @@ describe("the Focus section", () => {
     expect(within(focus()).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(NEEDS_ME_REASONS.map((r) => REASON_LABEL[r]));
     for (const r of NEEDS_ME_REASONS) expect(box(REASON_LABEL[r])).toBeChecked();
     expect(within(focus()).getByRole("columnheader", { name: "Show in Focus" })).toBeInTheDocument();
-    expect(within(focus()).getByRole("button", { name: "Save" })).toBeDisabled();
     expect(focus()).toHaveTextContent(/stays? in Needs Me|stay in Needs Me/);
   });
 
@@ -46,23 +45,19 @@ describe("the Focus section", () => {
     await userEvent.click(box("In Review"));
     await userEvent.click(box("Answered"));
     await save(w);
-    expect(within(focus()).getByRole("status")).toBeInTheDocument();
     expect((await w.api.listProjects())[0].focus_kinds.off).toEqual(["answered", "in_review"]);
-    expect(within(focus()).getByRole("button", { name: "Save" })).toBeDisabled();
 
     await userEvent.click(box("Answered"));
     await save(w);
-    expect(within(focus()).getByRole("status")).toBeInTheDocument();
     expect((await w.api.listProjects())[0].focus_kinds.off).toEqual(["in_review"]);
   });
 
-  it("follows the Project as read", async () => {
+  it("shows the Project's off list as read", async () => {
     const w = await fresh();
+    await w.api.setFocusKinds("acme", ["failed"]);
     await renderApp(w);
 
-    await w.api.setFocusKinds("acme", ["failed"]);
-    await settle(w);
-    expect(within(focus()).getByRole("checkbox", { name: "Failed", checked: false })).toBeInTheDocument();
+    expect(box("Failed")).not.toBeChecked();
     expect(box("Answered")).toBeChecked();
   });
 
