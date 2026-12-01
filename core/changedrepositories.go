@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
@@ -222,9 +223,9 @@ func dropsRepositories(home string, t domain.Ticket, was []string) bool {
 
 // changedRepositoryViews is t's Changed Repositories as t's view in p
 // shows them: each with its landed commit, latest pushed commit, pull
-// request, and from ci, p's CI state, its CI result there.
-func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api.ChangedRepositoryView {
-	ci := s.ticket(t)
+// request, and from d, p's CI, its CI result there.
+func changedRepositoryViews(p domain.Project, t domain.Ticket, d *ci.Derivation) []api.ChangedRepositoryView {
+	a := d.Ticket(t)
 	rs := slices.Clone(changedRepositories(p.Key, t))
 	inLandingOrder(p, rs, repositoryName)
 	out := []api.ChangedRepositoryView{}
@@ -233,8 +234,8 @@ func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api
 		if r.Landed != nil {
 			rv.Landed = &api.LandedView{Commit: r.Landed.Commit, Time: r.Landed.Time}
 		}
-		if rc := ci.in(r.Name); rc != nil {
-			rv.CIResult, rv.CICommit, rv.LandAnyway = rc.result, rc.commit, s.landAnyway(rc)
+		if rc := a.In(r.Name); rc != nil {
+			rv.CIResult, rv.CICommit, rv.LandAnyway = rc.Result, rc.Commit, d.LandAnyway(rc)
 		} else if landingPolicies(p).RunsCIWatcher() && !watchesCI(p, r.Name) {
 			rv.CINotWatched = true
 		}
@@ -249,20 +250,11 @@ func changedRepositoryViews(p domain.Project, t domain.Ticket, s *ciState) []api
 	return out
 }
 
-// recordRepository is the Repository Name a record names, home for one
-// naming none, as one written before Repositories existed.
-func recordRepository(home, name string) string {
-	if name == "" {
-		return home
-	}
-	return name
-}
-
 // latestPushedIn is the latest commit the Factory pushed for t in the
 // Repository name; nil when it pushed none there.
 func latestPushedIn(home string, t domain.Ticket, name string) *api.PushedCommitView {
 	for i := len(t.PushedCommits) - 1; i >= 0; i-- {
-		if pc := t.PushedCommits[i]; recordRepository(home, pc.Repository) == name {
+		if pc := t.PushedCommits[i]; ci.RecordRepository(home, pc.Repository) == name {
 			return &api.PushedCommitView{Commit: pc.Commit, Pushed: pc.Pushed}
 		}
 	}

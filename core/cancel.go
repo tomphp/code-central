@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
@@ -109,7 +110,7 @@ func refuseCancelOfMerged(r store.Reader, key string, t domain.Ticket) error {
 	p, _ := r.Project(key)
 	for _, pr := range t.PullRequests {
 		if pr.State == domain.PRMerged {
-			merged = append(merged, recordRepository(key, pr.Repository))
+			merged = append(merged, ci.RecordRepository(key, pr.Repository))
 		}
 	}
 	if len(merged) == 0 {

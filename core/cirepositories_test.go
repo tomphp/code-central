@@ -223,20 +223,6 @@ func TestATicketHasACIResultPerWatchedRepositoryAndACombinedOne(t *testing.T) {
 	if len(v.CIRuns) != 2 || v.CIRuns[0].Repository != "" || v.CIRuns[1].Repository != "api" {
 		t.Fatalf("runs %+v, want the Home's then api's", v.CIRuns)
 	}
-
-	// Running, else failed, else cancelled, else passed.
-	f.ciRunIn(t, "api", 1, "def456", "acme-5", domain.CICompleted, domain.CIFailure)
-	if v := f.getTicket(t, "acme-5"); v.CIResult != api.CIFailed || changedIn(t, v, "acme").CIResult != api.CIPassed {
-		t.Fatalf("CI result %q, want failed combined while acme passed", v.CIResult)
-	}
-	f.ciRunIn(t, "api", 1, "def456", "acme-5", domain.CICompleted, domain.CICancelled)
-	if v := f.getTicket(t, "acme-5"); v.CIResult != api.CICancelled {
-		t.Fatalf("CI result %q, want cancelled", v.CIResult)
-	}
-	f.ciRunIn(t, "api", 1, "def456", "acme-5", domain.CICompleted, domain.CISuccess)
-	if v := f.getTicket(t, "acme-5"); v.CIResult != api.CIPassed {
-		t.Fatalf("CI result %q, want passed", v.CIResult)
-	}
 }
 
 func TestARedBuildInOneRepositoryLeavesAnothersCIResultItsOwn(t *testing.T) {

@@ -107,3 +107,15 @@ func TestOnlyTheCompositionPackagesImportAnArea(t *testing.T) {
 		}
 	}
 }
+
+// The CI area derives CI from plain facts, so it never reads the store
+// (ADR 0078): it imports only the model, the wire types and the
+// foundation.
+func TestTheCIAreaImportsOnlyDomainApiAndFoundation(t *testing.T) {
+	allowed := []string{module + "/domain", module + "/api", foundationPkg}
+	for _, imp := range imports(t)[corePkg+"/ci"] {
+		if strings.HasPrefix(imp, module+"/") && !slices.Contains(allowed, imp) {
+			t.Errorf("the CI area imports %s; it may import only %s", imp, strings.Join(allowed, ", "))
+		}
+	}
+}

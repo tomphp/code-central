@@ -7,6 +7,7 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/azdourl"
+	"github.com/tomoram/code-central/core/ci"
 	"github.com/tomoram/code-central/core/foundation"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
@@ -118,51 +119,10 @@ func ciProviders(p domain.Project) []domain.CIProvider {
 	return out
 }
 
-// recordName is the Repository Name name as records keep it: "" for the
-// Home Repository, named key. recordRepository is its inverse.
-func recordName(key, name string) string {
-	if name == key {
-		return ""
-	}
-	return name
-}
-
-// pushedIn are the commits t pushed in the Repository name, oldest first.
-func pushedIn(key string, t domain.Ticket, name string) []domain.PushedCommit {
-	var out []domain.PushedCommit
-	for _, pc := range t.PushedCommits {
-		if recordRepository(key, pc.Repository) == name {
-			out = append(out, pc)
-		}
-	}
-	return out
-}
-
 // pushedCommit picks the Tickets that pushed commit in the Repository
-// name: those with commit among pushedIn's.
+// name: those with commit among ci.PushedIn's.
 func pushedCommit(key, name, commit string) store.TicketFilter {
-	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: recordName(key, name), Commit: commit}}
-}
-
-// runsIn are the Ticket-tracked runs, in the Repository record names, of
-// pushed, whichever Ticket they were tracked against: Tickets sharing a
-// pushed commit share its runs. Runs tracked against a CI Rule are left
-// out.
-func runsIn(runs []domain.CIRun, record string, pushed []domain.PushedCommit) []domain.CIRun {
-	var mine []domain.CIRun
-	for _, run := range runs {
-		if run.Ticket != 0 && run.Repository == record && slices.ContainsFunc(pushed, func(p domain.PushedCommit) bool { return p.Commit == run.Commit }) {
-			mine = append(mine, run)
-		}
-	}
-	return mine
-}
-
-// landedIn reports whether t's work has landed in the Repository name
-// while other Repositories still wait: a Partly landed Ticket's landed
-// Repositories.
-func landedIn(t domain.Ticket, name string) bool {
-	return slices.ContainsFunc(t.Repositories, func(r domain.ChangedRepository) bool { return r.Name == name && r.Landed != nil })
+	return store.TicketFilter{PushedCommit: &store.PushedCommitFilter{Repository: ci.RecordName(key, name), Commit: commit}}
 }
 
 // ciEntry is in as the CI entry of the Repository name, checked: a

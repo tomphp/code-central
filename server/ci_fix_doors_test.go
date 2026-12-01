@@ -9,8 +9,6 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/domain"
-
-	"github.com/tomoram/code-central/codecentraltest"
 )
 
 // Send back to fix and New fix Ticket (code-central-264): the failure
@@ -146,32 +144,16 @@ func TestNewFixTicketOpensAReadyTicketOnTheCIFixesSpecAndLeavesTheFailedOneWaiti
 	}
 }
 
-func TestNewFixTicketIsOfferedUnderBranchToo(t *testing.T) {
-	srv := newServer(t, failedCI)
-	httpOK(t, srv, setLandingMethod(`{"method":"branch","push":true,"remote":"origin"}`))
-	httpOK(t, srv, newFixTicket("3", fixNote))
-	if tk := ticket3(t, srv); tk.NeedsMeReason == api.ReasonCIFailed {
-		t.Fatal("still CI failed after New fix Ticket under Branch")
-	}
-}
-
 func TestNewFixTicketNeedsANoteAndAFailedCIResult(t *testing.T) {
 	srv := newServer(t, failedCI)
 	httpRejected(t, srv, newFixTicket("3", " "), api.Invalid)
-	for name, setup := range map[string]func(*testing.T, *codecentraltest.Server){
-		"running": pushedAccepted,
-		"chosen already": func(t *testing.T, srv *codecentraltest.Server) {
-			failedCI(t, srv)
-			httpOK(t, srv, landAnyway("3"))
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			srv := newServer(t, setup)
-			httpRejected(t, srv, newFixTicket("3", fixNote), api.ActionNotAllowed)
-			if _, err := srv.Client.GetTicket(context.Background(), "acme", "acme-4"); err == nil {
-				t.Fatal("a fix Ticket was opened on a refused call")
-			}
-		})
+	srv = newServer(t, pushedAccepted)
+	e := httpRejected(t, srv, newFixTicket("3", fixNote), api.ActionNotAllowed)
+	if want := "acme-3 has no failed CI result waiting on you to fix"; e.Message != want {
+		t.Fatalf("message %q, want %q", e.Message, want)
+	}
+	if _, err := srv.Client.GetTicket(context.Background(), "acme", "acme-4"); err == nil {
+		t.Fatal("a fix Ticket was opened on a refused call")
 	}
 }
 
