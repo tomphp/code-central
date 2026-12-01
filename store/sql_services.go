@@ -50,8 +50,10 @@ func (v sqlServices) Register(r Registration) error {
 }
 
 func (v sqlServices) Deregister(id string) error {
-	if err := v.exec(`DELETE FROM watcher_leases WHERE holder = ?`, id); err != nil {
-		return fmt.Errorf("%s: deregistering: %w", v.s.path, err)
+	for _, q := range []string{`DELETE FROM watcher_leases WHERE holder = ?`, `DELETE FROM factory_leases WHERE holder = ?`} {
+		if err := v.exec(q, id); err != nil {
+			return fmt.Errorf("%s: deregistering: %w", v.s.path, err)
+		}
 	}
 	if err := v.exec(`DELETE FROM registrations WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("%s: deregistering: %w", v.s.path, err)

@@ -42,8 +42,9 @@ type Registration struct {
 // live is whether r is still live at now.
 func (r Registration) live(now time.Time) bool { return now.Before(r.Renewed.Add(ServiceLife)) }
 
-// Lease is a Project's Watcher Lease: the service that holds it, and so
-// runs the Project's Watchers, and when it lapses unless renewed.
+// Lease is a Project's Watcher Lease or Factory Lease: the service that
+// holds it, and so runs the Project's Watchers or its Managed Factory, and
+// when it lapses unless renewed.
 type Lease struct {
 	Project string
 	// Holder is the holding service's ID, and Host the machine its
@@ -71,8 +72,8 @@ type Services interface {
 	// must stop writing.
 	Register(r Registration) error
 	// Deregister deletes the service id's Registration and lets go of
-	// every Watcher Lease it holds, so another service can take them at
-	// once.
+	// every Watcher Lease and Factory Lease it holds, so another service
+	// can take them at once.
 	Deregister(id string) error
 	// Registrations is every Registration live at now, in host, then ID,
 	// order.
@@ -82,6 +83,12 @@ type Services interface {
 	// service holds it unexpired. It returns the Lease as it then is:
 	// id's, or the other holder's.
 	HoldLease(project, id string, now time.Time) (Lease, error)
+	// HoldFactoryLease is HoldLease for the project's Factory Lease, which
+	// id takes only while its Registration names host, the Managed
+	// Factory's Host: its holder renews it whatever host is, so it keeps
+	// it until its Factory has exited and it stops renewing. It returns
+	// the Lease as it then is, with no Holder when none was ever taken.
+	HoldFactoryLease(project, id, host string, now time.Time) (Lease, error)
 
 	// PutHeartbeat writes h, replacing the Heartbeat of the same
 	// Factory: the newest wins, whichever service it reached.
@@ -110,6 +117,16 @@ type Services interface {
 	TranscriptHolder(project string, ticket, claim int) (TranscriptHolder, bool, error)
 	// PruneTranscriptHolders deletes the holders written before before.
 	PruneTranscriptHolders(before time.Time) error
+	// PutManagedFactoryRun writes r, replacing its Project's.
+	PutManagedFactoryRun(r ManagedFactoryRun) error
+	// ManagedFactoryRuns is every Managed Factory's status row, in Project
+	// order.
+	ManagedFactoryRuns() ([]ManagedFactoryRun, error)
+	// DeleteManagedFactoryRun deletes project's status row while service
+	// is the one running it.
+	DeleteManagedFactoryRun(project, service string) error
+	// PruneManagedFactoryRuns deletes the status rows expired at now.
+	PruneManagedFactoryRuns(now time.Time) error
 }
 
 // The runtime state every service sharing a Store sees (Spec
@@ -210,16 +227,18 @@ type memoryServices struct {
 	format        int
 	registrations map[string]Registration
 	leases        map[string]Lease
+	factoryLeases map[string]Lease
 	heartbeats    map[heartbeatKey]Heartbeat
 	reports       map[string]FactoryReports
 	pings         map[string]Ping
 	holders       map[holderKey]TranscriptHolder
+	runs          map[string]ManagedFactoryRun
 }
 
 func newMemoryServices(format int) *memoryServices {
 	return &memoryServices{format: format, registrations: map[string]Registration{}, leases: map[string]Lease{},
-		heartbeats: map[heartbeatKey]Heartbeat{}, reports: map[string]FactoryReports{},
-		pings: map[string]Ping{}, holders: map[holderKey]TranscriptHolder{}}
+		factoryLeases: map[string]Lease{}, heartbeats: map[heartbeatKey]Heartbeat{}, reports: map[string]FactoryReports{},
+		pings: map[string]Ping{}, holders: map[holderKey]TranscriptHolder{}, runs: map[string]ManagedFactoryRun{}}
 }
 
 func (m *memoryServices) Register(r Registration) error {
@@ -236,11 +255,9 @@ func (m *memoryServices) Deregister(id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.registrations, id)
-	for project, l := range m.leases {
-		if l.Holder == id {
-			delete(m.leases, project)
-		}
-	}
+	heldByID := func(_ string, l Lease) bool { return l.Holder == id }
+	maps.DeleteFunc(m.leases, heldByID)
+	maps.DeleteFunc(m.factoryLeases, heldByID)
 	return nil
 }
 

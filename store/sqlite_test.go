@@ -104,6 +104,16 @@ func mustUseTheServicesTables(t *testing.T, s store.Store) {
 	if _, ok, err := v.TranscriptHolder("acme", 2, 1); err != nil || !ok {
 		t.Fatalf("transcript holder: %v, %v", ok, err)
 	}
+	if l, err := v.HoldFactoryLease("acme", "a", "laptop", t0); err != nil || l.Holder != "a" {
+		t.Fatalf("hold acme's Factory Lease: %+v, %v", l, err)
+	}
+	started := domain.ManagedFactorySettings{Host: "laptop", Path: "/src/acme", Harness: domain.HarnessClaude, Poll: domain.DefaultManagedFactoryPoll}
+	if err := v.PutManagedFactoryRun(store.ManagedFactoryRun{Project: "acme", Service: "a", ServiceHost: "laptop", Started: started, Expires: t0}); err != nil {
+		t.Fatalf("put a managed factory run: %v", err)
+	}
+	if rs, err := v.ManagedFactoryRuns(); err != nil || len(rs) != 1 {
+		t.Fatalf("managed factory runs: %+v, %v", rs, err)
+	}
 }
 
 // A SQLite Store is its database file, and its size is the file and its
