@@ -157,6 +157,10 @@ var all = []binding{
 	// HTTP only.
 	bind(ops.SetCheckCommand, (*core.Core).SetCheckCommand),
 	bind(ops.SetParallelTurns, (*core.Core).SetParallelTurns),
+	// Permissions (Spec code-central-1357): over HTTP only, the human's
+	// to set and the Factory's to add one allow rule to.
+	bind(ops.SetPermissions, (*core.Core).SetPermissions),
+	bind(ops.AllowPermissionRule, (*core.Core).AllowPermissionRule),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	bind(ops.AddRepository, (*core.Core).AddRepository),

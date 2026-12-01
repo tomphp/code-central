@@ -4,6 +4,7 @@ add_blocker	POST	/api/p/{key}/tickets/{n}/add_blocker
 add_ci_rule	POST	/api/p/{key}/add_ci_rule
 add_labels	POST	/api/p/{key}/add_labels
 add_repository	POST	/api/p/{key}/add_repository
+allow_permission_rule	POST	/api/p/{key}/allow_permission_rule
 answer	POST	/api/p/{key}/tickets/{n}/answer
 approve	POST	/api/p/{key}/tickets/{n}/approve
 archive_project	POST	/api/p/{key}/archive_project
@@ -100,6 +101,7 @@ set_model_assignment	POST	/api/p/{key}/set_model_assignment
 set_models	POST	/api/p/{key}/set_models
 set_options	POST	/api/set_options
 set_parallel_turns	POST	/api/p/{key}/set_parallel_turns
+set_permissions	POST	/api/p/{key}/set_permissions
 set_project_mode	POST	/api/projects/{key}/set_project_mode
 set_repository_ci	POST	/api/p/{key}/set_repository_ci
 set_session	POST	/api/p/{key}/tickets/{n}/set_session

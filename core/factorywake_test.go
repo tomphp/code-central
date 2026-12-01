@@ -422,6 +422,14 @@ func TestChangingAProjectSettingTheFactoryReadsWakesIt(t *testing.T) {
 			_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
 			return err
 		},
+		"Permissions": func(f fixture) error {
+			_, err := f.core.SetPermissions(human, "acme", api.SetPermissionsInput{Allow: []string{"read"}})
+			return err
+		},
+		"Permissions' allow rule": func(f fixture) error {
+			_, err := f.core.AllowPermissionRule(ctx, "acme", api.AllowPermissionRuleInput{Rule: "url(go.dev)"})
+			return err
+		},
 		"Archived": func(f fixture) error {
 			_, err := f.core.ArchiveProject(human, "acme")
 			return err
