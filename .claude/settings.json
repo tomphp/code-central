@@ -1,5 +1,33 @@
 {
   "autoCompactWindow": 150000,
+  "permissions": {
+    "allow": [
+      "mcp__code-central__add_blocker",
+      "mcp__code-central__add_labels",
+      "mcp__code-central__claim",
+      "mcp__code-central__comment",
+      "mcp__code-central__create_spec",
+      "mcp__code-central__create_ticket",
+      "mcp__code-central__edit_spec",
+      "mcp__code-central__edit_ticket",
+      "mcp__code-central__finish",
+      "mcp__code-central__give_up",
+      "mcp__code-central__import",
+      "mcp__code-central__pick_up_answers",
+      "mcp__code-central__post_round",
+      "mcp__code-central__remove_blocker",
+      "mcp__code-central__remove_labels",
+      "mcp__code-central__remove_tags",
+      "mcp__code-central__report_failure",
+      "mcp__code-central__set_session",
+      "mcp__code-central__set_tags",
+      "mcp__code-central__submit_map",
+      "mcp__code-central__submit_prototype",
+      "mcp__code-central__submit_requirement",
+      "mcp__code-central__submit_retro",
+      "mcp__code-central__submit_small_change"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {

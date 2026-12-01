@@ -9,6 +9,7 @@ it refuses a replacement that matches nothing. A command that rewrites
 several files, as a rename does, is let through.
 """
 import json
+import os
 import re
 import shlex
 import sys
@@ -110,6 +111,10 @@ def perl_operands(shell):
     return []
 
 
+def names_one_file(operands):
+    return len({os.path.normpath(w) for w in operands}) <= 1 and not any("*" in w for w in operands)
+
+
 def edits_one_file(command):
     shell, bodies = split_heredocs(command)
     if CAT_APPEND.fullmatch(shell.strip()):
@@ -125,11 +130,9 @@ def edits_one_file(command):
     if re.search(r"\bxargs\b|\bfind\b|\bfor\b", unquoted):
         return False
     if SED_INPLACE.search(shell):
-        operands = sed_operands(shell)
-        return len(operands) <= 1 and not any("*" in w for w in operands)
+        return names_one_file(sed_operands(shell))
     if PERL_INPLACE.search(shell):
-        operands = perl_operands(shell)
-        return len(operands) <= 1 and not any("*" in w for w in operands)
+        return names_one_file(perl_operands(shell))
     if len(set(SOURCE.findall(shell))) > 1 or "*" in unquoted:
         return False
     # Without a same-path rewrite, a body that loops or globs is a many-file rename.
