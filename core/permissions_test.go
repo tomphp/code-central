@@ -3,7 +3,6 @@ package core_test
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/tomoram/code-central/api"
@@ -53,10 +52,7 @@ func TestSetPermissionsRefusesTheFirstBadRuleByNameAndKeepsWhatWasSaved(t *testi
 	f := newFixture(t)
 	f.project(t, "acme")
 	err := f.setPermissions(api.SetPermissionsInput{Allow: []string{"write"}, Deny: []string{"url", "write(/etc)", "nope"}})
-	var e *api.Error
-	if !errors.As(err, &e) || e.Code != api.Invalid || e.Field != "deny" || !strings.Contains(e.Message, `"write(/etc)"`) || !strings.Contains(e.Message, "absolute") {
-		t.Fatalf("%v, want invalid on deny naming write(/etc) as absolute", err)
-	}
+	wantInvalid(t, err, "deny", `Permission Rule "write(/etc)" in the deny list names an absolute path; give one relative to the worktree`)
 	assertPermissions(t, f.projectView(t, "acme").Permissions, defaultAllow, defaultDeny, true)
 }
 
@@ -86,10 +82,16 @@ func TestGoingBackToTheDefaultsWakesTheFactory(t *testing.T) {
 func TestUseDefaultsTakesNoRules(t *testing.T) {
 	f := newFixture(t)
 	f.project(t, "acme")
-	var e *api.Error
-	if err := f.setPermissions(api.SetPermissionsInput{UseDefaults: true, Deny: []string{"url"}}); !errors.As(err, &e) || e.Code != api.Invalid || e.Field != "use_defaults" {
-		t.Fatalf("%v, want invalid on use_defaults", err)
+	wantCode(t, f.setPermissions(api.SetPermissionsInput{UseDefaults: true, Deny: []string{"url"}}), api.Invalid, "use_defaults")
+}
+
+func TestSavingBothListsEmptyIsNotTheDefaults(t *testing.T) {
+	f := newFixture(t)
+	f.project(t, "acme")
+	if err := f.setPermissions(api.SetPermissionsInput{}); err != nil {
+		t.Fatal(err)
 	}
+	assertPermissions(t, f.projectView(t, "acme").Permissions, []string{}, []string{}, false)
 }
 
 func TestSetPermissionsIsTheHumansAlone(t *testing.T) {
@@ -132,10 +134,7 @@ func TestAllowingARuleAlreadyInTheAllowListChangesNothing(t *testing.T) {
 func TestAllowingARuleRefusesOneThatDoesNotParse(t *testing.T) {
 	f := newFixture(t)
 	f.project(t, "acme")
-	var e *api.Error
-	if err := f.allowPermissionRule("edit(src)"); !errors.As(err, &e) || e.Code != api.Invalid || e.Field != "rule" || !strings.Contains(e.Message, `"edit(src)"`) {
-		t.Fatalf("%v, want invalid on rule naming edit(src)", err)
-	}
+	wantInvalid(t, f.allowPermissionRule("edit(src)"), "rule", `Permission Rule "edit(src)" has an unknown kind; the kinds are write, read, shell, url and mcp`)
 }
 
 func TestSavingTheSamePermissionsDoesNotWakeTheFactory(t *testing.T) {

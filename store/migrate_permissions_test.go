@@ -40,6 +40,21 @@ func TestAProjectKeepsItsPermissionsAcrossAReopen(t *testing.T) {
 	})
 }
 
+func TestAProjectKeepsEmptyPermissionsApartFromTheDefaults(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "code-central")
+	writeFile(t, filepath.Join(dir, "store.yaml"), "format: 62\n")
+	writeFile(t, filepath.Join(dir, "projects/acme/project.yaml"), "key: acme\ndisplay_name: Acme\ncreated: 2026-01-02T03:04:05Z\nmode: committed\npermissions: {}\n")
+
+	s := openFile(t, dir)
+	s.View(func(r store.Reader) error {
+		p, _ := r.Project("acme")
+		if p.Permissions == nil || len(p.Permissions.Allow)+len(p.Permissions.Deny) != 0 {
+			t.Errorf("Permissions = %+v, want saved and empty", p.Permissions)
+		}
+		return nil
+	})
+}
+
 func TestAStoredPermissionRuleThatDoesNotParseFailsTheLoadNamingIt(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "code-central")
 	writeFile(t, filepath.Join(dir, "store.yaml"), "format: 62\n")
