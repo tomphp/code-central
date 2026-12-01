@@ -1,7 +1,6 @@
 package factory
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -177,12 +176,12 @@ func hostname() string {
 	return host
 }
 
-func newFactoryHeartbeater(f *factory) *heartbeater {
+func newFactoryHeartbeater(f *factory, timeout time.Duration) *heartbeater {
 	base := api.ReportHeartbeatInput{Factory: factoryName, Host: f.host, IntervalSeconds: max(1, int(f.o.poll/time.Second)), Chat: !f.o.noChat, HarnessName: f.harness.DisplayName()}
 	return newHeartbeater(func(ctx context.Context, in api.ReportHeartbeatInput) error {
 		_, err := f.client.ReportHeartbeat(ctx, f.project, in)
 		return err
 	}, base, f.planLimits.get, func(err error) {
 		f.printf("warning: can't send a Heartbeat to Code Central: %v", err)
-	}, f.work, cmp.Or(f.e.EventPostTimeout, postTimeout))
+	}, f.work, timeout)
 }

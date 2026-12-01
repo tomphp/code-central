@@ -539,11 +539,11 @@ func start(e Env, o options) (*factory, error) {
 		every = postEvery
 	}
 	f.host = hostname()
-	f.heartbeats = newFactoryHeartbeater(f)
 	timeout := e.EventPostTimeout
 	if timeout <= 0 {
 		timeout = postTimeout
 	}
+	f.heartbeats = newFactoryHeartbeater(f, timeout)
 	f.events = newSender(f.client.PostSessionEvents, e.Clock, every, timeout, f.work, "Session Events")
 	f.usage = newSender(f.client.PostUsage, e.Clock, every, timeout, f.work, "token usage")
 	f.lander = newLander(f.repos, f.client, project, f.harness.MCPConfig(), f.work, f.printf, f.hooks())
