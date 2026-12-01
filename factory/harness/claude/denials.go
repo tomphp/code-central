@@ -28,7 +28,7 @@ func (denialRules) Rule(d harness.Denial, dir string) (domain.PermissionRule, bo
 	_ = json.Unmarshal(d.Input, &in)
 	switch d.Tool {
 	case "Bash":
-		return domain.PermissionRule{Kind: domain.PermissionShell, Argument: in.Command}, true
+		return shellRule(in.Command), true
 	case "Edit", "Write", "NotebookEdit":
 		return pathRule(domain.PermissionWrite, in.FilePath+in.NotebookPath, dir), true
 	case "Read":
@@ -44,6 +44,23 @@ func (denialRules) Rule(d harness.Denial, dir string) (domain.PermissionRule, bo
 		return domain.PermissionRule{Kind: domain.PermissionMCP, Argument: strings.Replace(name, "__", "/", 1)}, true
 	}
 	return domain.PermissionRule{}, false
+}
+
+// shellRule is shell on command exactly or, where the rule can't name it
+// exactly, on its first word, or else the whole kind.
+func shellRule(command string) domain.PermissionRule {
+	first, _, _ := strings.Cut(strings.TrimSpace(command), " ")
+	candidates := []string{first + ":*"}
+	if !strings.HasSuffix(command, ":*") {
+		candidates = append([]string{command}, candidates...)
+	}
+	for _, arg := range candidates {
+		r, err := domain.ParsePermissionRule(domain.PermissionRule{Kind: domain.PermissionShell, Argument: arg}.String())
+		if err == nil {
+			return r
+		}
+	}
+	return domain.PermissionRule{Kind: domain.PermissionShell}
 }
 
 // pathRule is kind on path relative to dir, or the whole kind for a path

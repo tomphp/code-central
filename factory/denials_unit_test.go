@@ -37,3 +37,14 @@ func TestADeniedCallIsAskedAboutOnceWithThePermissionRuleThatAllowsIt(t *testing
 		t.Errorf("the Glob call has the rule %v, want none", calls[1].rule)
 	}
 }
+
+func TestDistinctCallsWithOneRuleAreEachAskedAbout(t *testing.T) {
+	edit := func(path string) harness.Denial {
+		return harness.Denial{Tool: "Edit", Input: json.RawMessage(`{"file_path":"` + path + `"}`)}
+	}
+	out := harness.Outcome{Denials: []harness.Denial{edit("/etc/hosts"), edit("/home/x/.netrc")}}
+	calls := denialsOf(claude.New(claude.Options{}), out, "/work")
+	if len(calls) != 2 || calls[0].rule.String() != "write" || calls[1].rule.String() != "write" {
+		t.Errorf("denied calls %v, want both calls with the rule write", calls)
+	}
+}

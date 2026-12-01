@@ -16,6 +16,9 @@ func TestADeniedCallBecomesThePermissionRuleThatAllowsIt(t *testing.T) {
 	for _, c := range []struct{ tool, input, want string }{
 		{"Bash", `{"command":"npm install"}`, "shell(npm install)"},
 		{"Bash", `{}`, "shell"},
+		{"Bash", `{"command":"echo \"(\""}`, "shell(echo:*)"},
+		{"Bash", `{"command":"echo a:*"}`, "shell(echo:*)"},
+		{"Bash", `{"command":"(cd x && make"}`, "shell"},
 		{"Edit", pathInput("file_path", wt, "src/b.go"), "write(src/b.go)"},
 		{"Write", pathInput("file_path", wt, "c.go"), "write(c.go)"},
 		{"NotebookEdit", pathInput("notebook_path", wt, "n.ipynb"), "write(n.ipynb)"},
