@@ -3,6 +3,7 @@ package factory
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/tomoram/code-central/api"
@@ -31,7 +32,7 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		f.claimf(c, "%s: get_ticket: %v", c.Ticket, err)
 		return ""
 	}
-	rules, denials := denialsOf(f.runner.harness, out)
+	denials := denialsOf(f.runner.harness, out, t.dir)
 	// The Claim may already be dropped by a poll that saw the finish, so
 	// liveness here is read from the Ticket alone.
 	ended, by := claimEnded(tk, c)
@@ -39,7 +40,7 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		// The session ended its turn itself (finish, a Round, give_up):
 		// its denials are for the human to see.
 		if len(denials) > 0 {
-			f.commentDenials(ctx, t, rules, denials)
+			f.commentDenials(ctx, t, denials)
 		}
 		if by == "finish" && f.runner.detectsReview() {
 			f.checkReview(ctx, t, tk, c.Reviewed || out.ReviewCalled)
@@ -61,11 +62,14 @@ func (f *factory) afterTurn(ctx context.Context, t *turn, out harness.Outcome) d
 		if f.reportRejectedModel(ctx, t, out.LastText) {
 			return domain.Failed
 		}
-	case len(denials) > 0:
-		if f.postDenials(ctx, t, rules, denials) {
+	case slices.ContainsFunc(denials, deniedCall.isCovered):
+		if f.postDenials(ctx, t, denials) {
 			return domain.NeedsAnswer
 		}
 	default:
+		if len(denials) > 0 {
+			f.commentDenials(ctx, t, denials)
+		}
 		if f.reportStuck(ctx, t, out) {
 			return domain.Failed
 		}

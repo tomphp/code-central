@@ -3,37 +3,70 @@ package claude
 import (
 	"encoding/json"
 	"net/url"
+	"path/filepath"
+	"strings"
 
+	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/factory/harness"
 )
 
 type denialRules struct{}
 
-// Denials is how claude's denied calls become --allowedTools rules.
+// Denials is how claude's denied calls become Permission Rules.
 func (*Harness) Denials() harness.DenialRules { return denialRules{} }
 
-// Rule is the --allowedTools rule that allows the call: a Bash command
-// exactly, a file tool on its path, WebFetch on its domain, and any other
-// tool by name.
-func (denialRules) Rule(d harness.Denial) string {
+// Rule is the Permission Rule that allows the call: a Bash command
+// exactly, a file tool on its path in dir, WebFetch on its domain and an
+// MCP tool by its server and name.
+func (denialRules) Rule(d harness.Denial, dir string) (domain.PermissionRule, bool) {
 	var in struct {
-		Command  string `json:"command"`
-		FilePath string `json:"file_path"`
-		URL      string `json:"url"`
+		Command      string `json:"command"`
+		FilePath     string `json:"file_path"`
+		NotebookPath string `json:"notebook_path"`
+		URL          string `json:"url"`
 	}
 	_ = json.Unmarshal(d.Input, &in)
-	switch {
-	case d.Tool == "Bash" && in.Command != "":
-		return "Bash(" + in.Command + ")"
-	case in.FilePath != "":
-		return d.Tool + "(" + in.FilePath + ")"
-	case d.Tool == "WebFetch" && in.URL != "":
-		if u, err := url.Parse(in.URL); err == nil && u.Host != "" {
-			return "WebFetch(domain:" + u.Hostname() + ")"
+	switch d.Tool {
+	case "Bash":
+		return domain.PermissionRule{Kind: domain.PermissionShell, Argument: in.Command}, true
+	case "Edit", "Write", "NotebookEdit":
+		return pathRule(domain.PermissionWrite, in.FilePath+in.NotebookPath, dir), true
+	case "Read":
+		return pathRule(domain.PermissionRead, in.FilePath, dir), true
+	case "WebFetch":
+		r := domain.PermissionRule{Kind: domain.PermissionURL}
+		if u, err := url.Parse(in.URL); err == nil {
+			r.Argument = u.Hostname()
 		}
+		return r, true
 	}
-	return d.Tool
+	if name, ok := strings.CutPrefix(d.Tool, "mcp__"); ok {
+		return domain.PermissionRule{Kind: domain.PermissionMCP, Argument: strings.Replace(name, "__", "/", 1)}, true
+	}
+	return domain.PermissionRule{}, false
 }
 
-func (denialRules) RuleName() string    { return "--allowedTools rule" }
-func (denialRules) RuleExample() string { return "Bash(npm test:*)" }
+// pathRule is kind on path relative to dir, or the whole kind for a path
+// outside dir or one the rule can't name.
+func pathRule(kind domain.PermissionKind, path, dir string) domain.PermissionRule {
+	whole := domain.PermissionRule{Kind: kind}
+	if path == "" {
+		return whole
+	}
+	if filepath.IsAbs(path) {
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return whole
+		}
+		path = rel
+	}
+	path = filepath.ToSlash(filepath.Clean(path))
+	if path == "." || path == ".." || strings.HasPrefix(path, "../") {
+		return whole
+	}
+	r, err := domain.ParsePermissionRule(domain.PermissionRule{Kind: kind, Argument: path}.String())
+	if err != nil {
+		return whole
+	}
+	return r
+}

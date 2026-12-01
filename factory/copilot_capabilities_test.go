@@ -36,9 +36,9 @@ func TestACopilotTurnThatEndsWithDeniedCallsGetsARoundAskingForEachAllowToolRule
 	if len(qs) != 2 {
 		t.Fatalf("%d Questions, want one per distinct denied call: %+v", len(qs), qs)
 	}
-	for i, rule := range []string{"shell(npm:*)", "github"} {
+	for i, rule := range []string{"shell(npm:*)", "mcp(github)"} {
 		q := qs[i]
-		if !strings.Contains(q.Title, rule) || !strings.Contains(q.Body, "allow `"+rule+"`") || !strings.Contains(q.Body, "--allow-tool rule") {
+		if !strings.Contains(q.Title, rule) || !strings.Contains(q.Body, "allow `"+rule+"`") || !strings.Contains(q.Body, "Copilot CLI denied this call") {
 			t.Errorf("Question %d = %q / %q; want it to offer the rule %s", i+1, q.Title, q.Body, rule)
 		}
 	}

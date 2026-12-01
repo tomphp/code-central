@@ -59,10 +59,11 @@ func (c claim) allowedRules() []domain.PermissionRule {
 }
 
 // denialRound is a Round of the Factory's own: one Question per distinct
-// denied call, in order, each with the pattern a bare "allow" allows.
+// denied call a Permission Rule covers, in order, each with the rule a
+// bare "allow" allows.
 type denialRound struct {
-	Round    int      `json:"round"`
-	Patterns []string `json:"patterns"`
+	Round int      `json:"round"`
+	Rules []string `json:"rules"`
 }
 
 // updateClaim applies change to the held Claim claimID and saves.

@@ -723,7 +723,7 @@ func (f *factory) resumeAnswered(ctx context.Context, c claim) {
 		after = " " + afterStop
 	}
 	f.claimf(c, "%s resumed %s%s with the answers to Round %d", c.Ticket, f.about(c), after, res.Round.Number)
-	c, decided := f.takeDenialAnswers(c, res)
+	c, decided := f.takeDenialAnswers(ctx, c, res)
 	prompt := answeredPrompt(c, res)
 	if decided != "" {
 		prompt += "\n" + decided + "\n"

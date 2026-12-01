@@ -300,6 +300,10 @@ func severalSystemPrompt(h harness.Prompts, c claim, stage string, ws worktreeSe
 
 // claimIntro starts a Claim's system prompt: its Ticket and Claim, and
 // how the Factory runs it in its worktree wt.
+// onDeniedCall is how the claim intro has an agent leave a denied call to
+// the Factory's denial Round.
+const onDeniedCall = "If a tool call is denied for lack of permission, end your Turn at once: don't call `finish`, `give_up` or `report_failure`, and don't post a Round about it. Code Central asks the human and resumes you with their answer."
+
 func claimIntro(h harness.Prompts, c claim, stage, wt string) string {
 	var b strings.Builder
 	sk := stageSkills[stage]
@@ -325,6 +329,7 @@ func claimIntro(h harness.Prompts, c claim, stage, wt string) string {
 			b.WriteString("\n\n" + sessionLogs)
 		}
 	}
+	b.WriteString("\n\n" + onDeniedCall)
 	fmt.Fprintf(&b, "\n\nYour first call is `get_ticket` with `ticket: %s`.", c.Ticket)
 	if note := h.ToolLoadingNote(); note != "" {
 		fmt.Fprintf(&b, " %s, and pass `ticket` on the writes that take it.", note)
