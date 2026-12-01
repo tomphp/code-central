@@ -3,9 +3,7 @@
 package store
 
 import (
-	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -26,18 +24,7 @@ func (v sqlServices) HoldFactoryLease(project, id, host string, now time.Time) (
 		project, id, unixNanos(now.Add(ServiceLife)), id, host, project, id, unixNanos(now)); err != nil {
 		return Lease{}, fmt.Errorf("%s: holding %s's factory lease: %w", v.s.path, project, err)
 	}
-	l := Lease{Project: project}
-	var expires int64
-	err := v.s.db.QueryRowContext(context.Background(), v.s.d.rebind(`SELECT l.holder, COALESCE(r.host, ''), l.expires
-		FROM factory_leases l LEFT JOIN registrations r ON r.id = l.holder WHERE l.project = ?`), project).Scan(&l.Holder, &l.Host, &expires)
-	switch {
-	case errors.Is(err, sql.ErrNoRows):
-		return l, nil
-	case err != nil:
-		return Lease{}, fmt.Errorf("%s: reading %s's factory lease: %w", v.s.path, project, err)
-	}
-	l.Expires = fromUnixNanos(expires)
-	return l, nil
+	return v.readLease("factory_leases", project)
 }
 
 // The settings a Managed Factory started with are kept as the JSON
@@ -92,13 +79,4 @@ func (v sqlServices) PruneManagedFactoryRuns(now time.Time) error {
 		return fmt.Errorf("%s: pruning the managed factory runs: %w", v.s.path, err)
 	}
 	return nil
-}
-
-// timeOrZero is the time a column unixNanos wrote holds, the zero time
-// for 0.
-func timeOrZero(n int64) time.Time {
-	if n == 0 {
-		return time.Time{}
-	}
-	return fromUnixNanos(n)
 }
