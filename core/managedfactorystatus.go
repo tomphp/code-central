@@ -12,47 +12,58 @@ import (
 // from the Project's record, Running and Restarting from the status row the
 // service running it writes, as read on the Factory Status tick.
 
-// setManagedFactoryStatus sets v's status from m and the status row of the
-// Project key.
+// setManagedFactoryStatus sets v's status, and what the status row of the
+// Project key reports while it is live: the service's host, the settings
+// it started with, its Heartbeat's Factory Status and its restarts.
 func (c *Core) setManagedFactoryStatus(v *api.ManagedFactoryView, key string, m *domain.ManagedFactory) {
-	run, running := c.factories.ManagedFactoryRun(key, c.now())
-	if running {
+	run, live := c.factories.ManagedFactoryRun(key, c.now())
+	if live {
 		v.ServiceHost = run.ServiceHost
 		v.Started = startedView(run.Started)
 		v.RestartNeeded = !run.Started.StartsLike(m.ManagedFactorySettings)
+		v.FactoryStatus = c.managedHeartbeat(key, run)
+		if run.Restarting() {
+			v.Restarting = &api.ManagedFactoryRestartingView{Restarts: run.Restarts, LastLine: run.LastLine, NextStart: run.NextStart}
+		}
 	}
+	v.Status = c.managedFactoryStatus(m, v, run, live)
+}
+
+// managedFactoryStatus is where m stands: the Project's Failure and Stop
+// mark first, then its live status row, then whether it should run and a
+// service on its host can.
+func (c *Core) managedFactoryStatus(m *domain.ManagedFactory, v *api.ManagedFactoryView, run store.ManagedFactoryRun, live bool) api.ManagedFactoryStatus {
 	switch {
 	case m.Failure != nil:
-		v.Status = api.ManagedFactoryFailed
-	case running && run.Service != c.foundation.Service().ID:
-		v.Status = api.ManagedFactoryElsewhere
-	case running && run.Restarting():
-		v.Status = api.ManagedFactoryRestarting
-		v.Restarting = &api.ManagedFactoryRestartingView{Restarts: run.Restarts, LastLine: run.LastLine, NextStart: run.NextStart}
-	case running:
-		v.Status = api.ManagedFactoryStarting
-		if status, ok := c.managedHeartbeat(key, run); ok {
-			v.Status, v.FactoryStatus = api.ManagedFactoryRunning, status
-		}
+		return api.ManagedFactoryFailed
+	case m.Stop != nil:
+		return api.ManagedFactoryStopped
+	case live && run.Service != c.foundation.Service().ID:
+		return api.ManagedFactoryElsewhere
+	case live && run.Restarting():
+		return api.ManagedFactoryRestarting
+	case live && v.FactoryStatus != "":
+		return api.ManagedFactoryRunning
+	case live:
+		return api.ManagedFactoryStarting
 	case !v.ShouldRun:
-		v.Status = api.ManagedFactoryStopped
-	default:
-		v.Status = api.ManagedFactoryStarting
-		if _, ok := c.serviceOn(m.Host); !ok {
-			v.Status = api.ManagedFactoryWaiting
-		}
+		return api.ManagedFactoryStopped
 	}
+	if _, ok := c.serviceOn(m.Host); !ok {
+		return api.ManagedFactoryWaiting
+	}
+	return api.ManagedFactoryStarting
 }
 
 // managedHeartbeat is the Factory Status of the Managed Factory run's
-// Heartbeat, unless it is Offline or has none.
-func (c *Core) managedHeartbeat(key string, run store.ManagedFactoryRun) (api.FactoryStatusName, bool) {
+// Heartbeat, or "" while it is Offline or has none.
+func (c *Core) managedHeartbeat(key string, run store.ManagedFactoryRun) api.FactoryStatusName {
 	for _, f := range c.factories.FactoryStatus(key, c.now()).Factories {
 		if f.Managed && f.Host == run.ServiceHost && f.Status != api.FactoryOffline {
-			return f.Status, true
+			return f.Status
 		}
 	}
-	return "", false
+	return ""
 }
 
 // managedFactoryFailedRows is p's Managed Factory failed row while its
@@ -66,6 +77,7 @@ func managedFactoryFailedRows(p domain.Project) []api.NeedsMeRow {
 		ManagedFactoryFailed: &api.ManagedFactoryFailedView{Reason: m.Failure.Reason, Host: m.Host, Action: "start_managed_factory"}}}
 }
 
+// startedView is the Path and options s starts a Factory with.
 func startedView(s domain.ManagedFactorySettings) *api.ManagedFactoryStartedView {
 	return &api.ManagedFactoryStartedView{Path: s.Path, Harness: string(s.Harness), Model: s.Model, Effort: s.Effort, BypassPermissions: s.BypassPermissions,
 		NoChat: s.NoChat, PollSeconds: int(s.Poll / time.Second), Verbose: s.Verbose, HarnessArgs: orEmpty(s.HarnessArgs)}

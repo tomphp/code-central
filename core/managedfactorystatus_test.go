@@ -125,6 +125,19 @@ func TestARunningManagedFactoryCarriesItsHeartbeatsFactoryStatus(t *testing.T) {
 	}
 }
 
+func TestADrainingManagedFactoryTheHumanDrainedIsStoppedWhileItsRowIsLive(t *testing.T) {
+	f, tick := watching(t, laptopClone)
+	f.runs(t, "a", "laptop", nil)
+	f.managedBeat(t, "laptop", api.HeartbeatDraining)
+	if _, err := f.core.DrainManagedFactory(human, "acme", api.ManagedFactoryInput{}); err != nil {
+		t.Fatal(err)
+	}
+	tick()
+	if m := f.managedFactory(t); m.Status != api.ManagedFactoryStopped || m.FactoryStatus != api.FactoryDraining || m.ServiceHost != "laptop" {
+		t.Fatalf("Managed Factory = %+v, want stopped, still draining on laptop", m)
+	}
+}
+
 func TestAHandStartedFactoryDoesNotMakeTheManagedFactoryRunning(t *testing.T) {
 	f, tick := watching(t, laptopClone)
 	f.runs(t, "a", "laptop", nil)
