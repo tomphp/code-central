@@ -234,17 +234,36 @@ func TestConcurrentReportsOfTheSameFailureOpenOneFixTicket(t *testing.T) {
 	}
 }
 
+func TestConcurrentSweepsAndNewFixTicketOpenOneFixTicket(t *testing.T) {
+	f := itemWorld(t)
+	f.autoFixOn(t, 3)
+	storedFailedRun(1, "abc123", 5)(t, f)
+	var wg sync.WaitGroup
+	for range 5 {
+		wg.Go(func() {
+			if _, err := f.core.ReportPushedCommit(ctx, "acme", api.ReportPushedCommitInput{Ticket: "acme-5", Commit: "abc123"}); err != nil {
+				t.Error(err)
+			}
+		})
+		wg.Go(func() {
+			if _, err := f.core.NewFixTicket(human, "acme", api.NewFixTicketInput{Ticket: "acme-8", Note: "ci.yml failed"}); err != nil && !isCode(err, api.ActionNotAllowed) {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	f.getTicket(t, "acme-10")
+	f.noTicket(t, "acme-11")
+	if n := len(f.getTicket(t, "acme-5").Comments) + len(f.getTicket(t, "acme-8").Comments); n != 1 {
+		t.Fatalf("acme-5 and acme-8 have %d comments, want one", n)
+	}
+}
+
 func TestAnAutoFixTicketLeftUnrecordedByACrashIsRecordedNotOpenedAgain(t *testing.T) {
 	f := itemWorld(t)
 	// A crash between the fix Ticket's write and its response's leaves
 	// acme-9, marked for abc123, that no response names.
-	err := f.store.Update(func(w store.Writer) error {
-		return w.PutTicket("acme", domain.Ticket{Number: w.NextNumber("acme"), Title: "Fix the CI failure of acme-5: First", State: domain.Ready, Spec: 1,
-			Created: f.clock.Now(), Updated: f.clock.Now(), AutoFix: &domain.AutoFixMark{Attempt: 1, Commit: "abc123", Covers: []int{5, 8}}})
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	storedFixTicket(1, "Fix the CI failure of acme-5: First", domain.AutoFixMark{Attempt: 1, Commit: "abc123", Covers: []int{5, 8}})(t, f)
 	f.ciRun(t, 1, "ci.yml", "abc123", "acme-5", domain.CICompleted, domain.CIFailure)
 	f.autoFixOn(t, 3)
 

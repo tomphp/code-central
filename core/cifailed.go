@@ -70,56 +70,63 @@ func itemRepository(e *evaluation, t domain.Ticket, given string) (string, error
 // every Ticket the item lists, each of which gets a change notice, and on
 // that Repository only. The value, the item and the answers are the
 // Project's evaluation's before the response.
-func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseInput, record func(p *domain.Project, rc *ci.RepositoryAnswers)) (api.Written[api.TicketView], error) {
-	var v api.Written[api.TicketView]
-	var listed []int
-	err := c.store.Update(func(w store.Writer) error {
-		listed = nil
-		if err := foundation.Writable(w, key); err != nil {
-			return err
-		}
-		// Its view is the result, so it is read whole.
-		t, err := foundation.ResolveTicket(w, key, string(op), "ticket", in.Ticket, whole...)
-		if err != nil {
-			return err
-		}
-		p, _ := w.Project(key)
-		// With full the before view isn't compared, so it isn't built.
-		var before api.TicketView
-		if !in.Full {
-			before = c.ticketView(w, key, t)
-		}
-		e := c.evaluate(w, p)
-		name, err := itemRepository(e, t, in.Repository)
-		if err != nil {
-			return err
-		}
-		option := e.ciOptions(t, name)[op]
-		if option.Chosen && t.State == domain.Accepted {
-			v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
-			return err
-		}
-		if !option.Offered {
-			return &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
-		}
-		it, _ := e.itemIn(t, name)
-		for _, o := range it.Tickets {
-			listed = append(listed, o.Number)
-		}
-		record(&p, e.projectCI().Ticket(t).In(name))
-		if err := w.PutProject(p); err != nil {
-			return err
-		}
-		v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
-		return err
-	})
+func (c *Core) respondCI(ctx context.Context, key string, op api.CIFailureOption, in api.CIResponseInput, record func(p *domain.Project, rc *ci.RepositoryAnswers)) (api.Written[api.TicketView], error) {
+	return recordCIFact(ctx, c, key, ciResponseFact{op: op, in: in, record: record})
+}
+
+// ciResponseFact is a CI response as a CI fact. It tells every Ticket the
+// CI item lists, the named Ticket included: only the Project is written.
+// It doesn't sweep: it runs under the Project's Auto-fix lock, which the
+// sweep takes, and Land anyway, a Re-run request and a recorded Fix
+// Ticket each leave the item out of Auto-fix.
+type ciResponseFact struct {
+	op     api.CIFailureOption
+	in     api.CIResponseInput
+	record func(p *domain.Project, rc *ci.RepositoryAnswers)
+}
+
+func (ciResponseFact) sweeps() bool { return false }
+
+func (f ciResponseFact) write(c *Core, w store.Writer, key string) (api.Written[api.TicketView], []int, error) {
+	none := api.Written[api.TicketView]{}
+	if err := foundation.Writable(w, key); err != nil {
+		return none, nil, err
+	}
+	// Its view is the result, so it is read whole.
+	t, err := foundation.ResolveTicket(w, key, string(f.op), "ticket", f.in.Ticket, whole...)
 	if err != nil {
-		return api.Written[api.TicketView]{}, err
+		return none, nil, err
 	}
-	for _, n := range listed {
-		c.foundation.PublishTicketChanged(key, n)
+	p, _ := w.Project(key)
+	// With full the before view isn't compared, so it isn't built.
+	var before api.TicketView
+	if !f.in.Full {
+		before = c.ticketView(w, key, t)
 	}
-	return v, nil
+	e := c.evaluate(w, p)
+	name, err := itemRepository(e, t, f.in.Repository)
+	if err != nil {
+		return none, nil, err
+	}
+	option := e.ciOptions(t, name)[f.op]
+	if option.Chosen && t.State == domain.Accepted {
+		v, err := acknowledge(before, c.ticketView(w, key, t), f.in.Full)
+		return v, nil, err
+	}
+	if !option.Offered {
+		return none, nil, &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
+	}
+	it, _ := e.itemIn(t, name)
+	var listed []int
+	for _, o := range it.Tickets {
+		listed = append(listed, o.Number)
+	}
+	f.record(&p, e.projectCI().Ticket(t).In(name))
+	if err := w.PutProject(p); err != nil {
+		return none, nil, err
+	}
+	v, err := acknowledge(before, c.ticketView(w, key, t), f.in.Full)
+	return v, listed, err
 }
 
 // inRepository is " in <name>" while p has more than one Repository, for
@@ -143,7 +150,7 @@ func (c *Core) LandAnyway(ctx context.Context, key string, in api.CIResponseInpu
 	}
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
-	return c.respondCI(key, api.OptionLandAnyway, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+	return c.respondCI(ctx, key, api.OptionLandAnyway, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
 		acceptFailedCI(p, rc.Record, rc.Latest.Commit, c.now())
 	})
 }
@@ -162,7 +169,7 @@ func (c *Core) RerunCI(ctx context.Context, key string, in api.CIResponseInput) 
 	}
 	// Not between an Auto-fix sweep's read and its fix Ticket's response.
 	defer c.lockAutoFix(key)()
-	return c.respondCI(key, api.OptionRerunCI, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+	return c.respondCI(ctx, key, api.OptionRerunCI, in, func(p *domain.Project, rc *ci.RepositoryAnswers) {
 		requestRerun(p, rc.Record, rc.Latest.Commit, rc.Runs, c.now())
 	})
 }
@@ -190,10 +197,8 @@ func requestRerun(p *domain.Project, record, commit string, runs []domain.CIRun,
 // Ticket is neither Done nor Cancelled, and returns if it is Cancelled
 // while the commit is still failing. A comment on the named Ticket names
 // the fix Ticket. Under Merge + Push the failed work is already on the
-// remote's base, so the fix Ticket fixes it forward. An update writes one
-// record, so the Spec, the fix Ticket and the response are written in
-// that order: nothing names what doesn't exist. Its result is the fix
-// Ticket's create Acknowledgement.
+// remote's base, so the fix Ticket fixes it forward. Its result is the
+// fix Ticket's create Acknowledgement.
 func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicketInput) (api.Written[api.TicketView], error) {
 	if err := foundation.HumanOnly(ctx, "new_fix_ticket"); err != nil {
 		return api.Written[api.TicketView]{}, err
@@ -208,9 +213,7 @@ func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicket
 	// between this check and the response.
 	defer c.lockAutoFix(key)()
 	var failed domain.Ticket
-	// name is the failed item's Repository, which where names in the fix
-	// Ticket's title while the Project has more than one.
-	var name, where string
+	var repository string
 	err := c.store.View(func(r store.Reader) error {
 		if err := foundation.Writable(r, key); err != nil {
 			return err
@@ -221,19 +224,19 @@ func (c *Core) NewFixTicket(ctx context.Context, key string, in api.NewFixTicket
 		}
 		p, _ := r.Project(key)
 		e := c.evaluate(r, p)
-		if name, err = itemRepository(e, t, in.Repository); err != nil {
+		if repository, err = itemRepository(e, t, in.Repository); err != nil {
 			return err
 		}
-		if option := e.ciOptions(t, name)[api.OptionNewFixTicket]; !option.Offered {
+		if option := e.ciOptions(t, repository)[api.OptionNewFixTicket]; !option.Offered {
 			return &api.Error{Code: api.ActionNotAllowed, Message: option.Refusal}
 		}
-		failed, where = t, inRepository(p, name)
+		failed = t
 		return nil
 	})
 	if err != nil {
 		return api.Written[api.TicketView]{}, err
 	}
-	return c.openFixTicket(ctx, key, failed, name, where, in.Note, nil, in.Full)
+	return c.openFixTicket(ctx, key, fixOpening{failed: failed, name: repository, body: in.Note, full: in.Full})
 }
 
 // fixTicketDescription is a fix Ticket's description: the header naming
@@ -243,18 +246,68 @@ func fixTicketDescription(id, where, body string) string {
 	return fmt.Sprintf("%s's CI failed%s: fix the failure forward, on top of its work in the base. It stays Accepted, and lands when a later commit passes CI.\n\n%s", id, where, body)
 }
 
-// openFixTicket is the path New fix Ticket takes, shared with Auto-fix:
-// it creates the Project's CI Fixes Spec on first use, opens the Ready fix
-// Ticket on it with description as the body after the header and mark, nil
-// for a manual fix Ticket, stores it on the response of failed's pushed
-// commit in the Repository name, and comments on failed as ctx's Actor. An
-// update writes one record, so they are written in that order: nothing
-// names what doesn't exist. Its result is the fix Ticket's create
-// Acknowledgement.
-func (c *Core) openFixTicket(ctx context.Context, key string, failed domain.Ticket, name, where, body string, mark *domain.AutoFixMark, full bool) (api.Written[api.TicketView], error) {
-	spec, err := c.projectSpecNumber(key, ciFixesSpec)
+// fixOpening is what openFixTicket takes: the failed Ticket, its CI item's
+// Repository name, the Fix Ticket's body and, when Auto-fix opens it, its
+// mark. opened is a Fix Ticket already opened, 0 for none.
+type fixOpening struct {
+	failed domain.Ticket
+	name   string
+	body   string
+	mark   *domain.AutoFixMark
+	opened int
+	full   bool
+}
+
+// openFixTicket opens a Fix Ticket for o's CI failure, for New fix Ticket
+// and Auto-fix alike, in four writes:
+//
+//  1. the Project's CI Fixes Spec, created as a Long-lived Spec on first
+//     use;
+//  2. the Ready Fix Ticket on it, its description o's body after the
+//     header, carrying o's mark;
+//  3. the Fix Ticket recorded on the response of the failed Ticket's
+//     pushed commit in o's Repository, a CI response fact, so every
+//     Ticket the item lists is told;
+//  4. a comment on the failed Ticket naming the Fix Ticket, as ctx's
+//     Actor.
+//
+// A store update writes one record, so they are written in that order:
+// nothing names a record that doesn't exist yet. Given o.opened, it starts
+// at step 3: Auto-fix's recovery of a Fix Ticket a crash left unrecorded.
+// Its result is the Fix Ticket's create Acknowledgement, none when it
+// starts at step 3.
+func (c *Core) openFixTicket(ctx context.Context, key string, o fixOpening) (api.Written[api.TicketView], error) {
+	var v api.Written[api.TicketView]
+	fix := o.opened
+	if fix == 0 {
+		var err error
+		if v, fix, err = c.putFixTicket(key, o); err != nil {
+			return api.Written[api.TicketView]{}, err
+		}
+	}
+	ref := api.Ref(domain.DisplayID(key, o.failed.Number))
+	_, err := c.respondCI(ctx, key, api.OptionNewFixTicket, api.CIResponseInput{Ticket: ref, Repository: o.name, Full: true}, func(p *domain.Project, rc *ci.RepositoryAnswers) {
+		ci.Respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
+	})
 	if err != nil {
 		return api.Written[api.TicketView]{}, err
+	}
+	_, err = c.updateTicketIn(key, "new_fix_ticket", ref, true, func(_ store.Reader, t *domain.Ticket) (bool, error) {
+		addComment(t, api.ActorOf(ctx), c.now(), 0, fmt.Sprintf("New fix Ticket: %s fixes this CI failure forward; %s stays Accepted and lands when a later commit passes CI.", domain.DisplayID(key, fix), domain.DisplayID(key, t.Number)))
+		return true, nil
+	})
+	if err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
+	return v, nil
+}
+
+// putFixTicket writes the CI Fixes Spec, on first use, then the Ready Fix
+// Ticket for o on it, returning its create Acknowledgement and number.
+func (c *Core) putFixTicket(key string, o fixOpening) (api.Written[api.TicketView], int, error) {
+	spec, err := c.projectSpecNumber(key, ciFixesSpec)
+	if err != nil {
+		return api.Written[api.TicketView]{}, 0, err
 	}
 	var v api.Written[api.TicketView]
 	var fix int
@@ -262,45 +315,21 @@ func (c *Core) openFixTicket(ctx context.Context, key string, failed domain.Tick
 		if err := foundation.Writable(w, key); err != nil {
 			return err
 		}
-		now := c.now()
-		id := domain.DisplayID(key, failed.Number)
+		p, _ := w.Project(key)
+		now, id, where := c.now(), domain.DisplayID(key, o.failed.Number), inRepository(p, o.name)
 		f := domain.Ticket{
-			Number: w.NextNumber(key), Title: fmt.Sprintf("Fix the CI failure of %s%s: %s", id, where, failed.Title), State: domain.Ready, Spec: spec,
+			Number: w.NextNumber(key), Title: fmt.Sprintf("Fix the CI failure of %s%s: %s", id, where, o.failed.Title), State: domain.Ready, Spec: spec,
 			Created: now, Updated: now,
-			Description: fixTicketDescription(id, where, body), AutoFix: mark,
+			Description: fixTicketDescription(id, where, o.body), AutoFix: o.mark,
 		}
 		if err := whole.put(w, key, &f); err != nil {
 			return err
 		}
 		fix = f.Number
-		v, err = acknowledgeCreate(c.ticketView(w, key, domain.Ticket{}), c.ticketView(w, key, f), full)
+		v, err = acknowledgeCreate(c.ticketView(w, key, domain.Ticket{}), c.ticketView(w, key, f), o.full)
 		return err
 	})
-	if err != nil {
-		return api.Written[api.TicketView]{}, err
-	}
-	if err := c.recordFixTicket(ctx, key, failed, name, fix); err != nil {
-		return api.Written[api.TicketView]{}, err
-	}
-	return v, nil
-}
-
-// recordFixTicket ends openFixTicket once the fix Ticket fix exists: it
-// stores fix on the response of failed's pushed commit in the Repository
-// name, then comments on failed, naming fix, as ctx's Actor.
-func (c *Core) recordFixTicket(ctx context.Context, key string, failed domain.Ticket, name string, fix int) error {
-	ref := api.Ref(domain.DisplayID(key, failed.Number))
-	_, err := c.respondCI(key, api.OptionNewFixTicket, api.CIResponseInput{Ticket: ref, Repository: name, Full: true}, func(p *domain.Project, rc *ci.RepositoryAnswers) {
-		ci.Respond(p, rc.Record, rc.Latest.Commit, func(res *domain.CIResponse) { res.FixTicket = fix })
-	})
-	if err != nil {
-		return err
-	}
-	_, err = c.updateTicketIn(key, "new_fix_ticket", ref, true, func(_ store.Reader, t *domain.Ticket) (bool, error) {
-		addComment(t, api.ActorOf(ctx), c.now(), 0, fmt.Sprintf("New fix Ticket: %s fixes this CI failure forward; %s stays Accepted and lands when a later commit passes CI.", domain.DisplayID(key, fix), domain.DisplayID(key, t.Number)))
-		return true, nil
-	})
-	return err
+	return v, fix, err
 }
 
 // ciFixesSpecBody is the CI Fixes Spec's body.

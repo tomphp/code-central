@@ -46,7 +46,7 @@ func (c *Core) SetAutoFix(ctx context.Context, key string, in api.SetAutoFixInpu
 		return v, err
 	}
 	// Level-triggered: turning it on acts on the items already waiting.
-	if err := c.sweepAutoFix(ctx, key); err != nil {
+	if err := c.triggerAutoFixSweep(ctx, key); err != nil {
 		return api.Written[api.ProjectView]{}, err
 	}
 	return v, nil

@@ -41,14 +41,25 @@ func (f fixture) gatedBlocker(t *testing.T, n int) {
 // noticesOf are the change notices sent while do runs.
 func (f fixture) noticesOf(t *testing.T, do func()) map[events.Event]bool {
 	t.Helper()
+	got := map[events.Event]bool{}
+	for _, e := range f.noticesSent(t, do) {
+		got[e] = true
+	}
+	return got
+}
+
+// noticesSent are the change notices sent while do runs, in order. The
+// Bus publishes synchronously, so they are all buffered when do returns.
+func (f fixture) noticesSent(t *testing.T, do func()) []events.Event {
+	t.Helper()
 	notices, stop := f.core.Events().Subscribe()
 	defer stop()
 	do()
-	got := map[events.Event]bool{}
+	var sent []events.Event
 	for len(notices) > 0 {
-		got[<-notices] = true
+		sent = append(sent, <-notices)
 	}
-	return got
+	return sent
 }
 
 // reportRun reports, as the CI Watcher, a run of ci.yml on abc123
