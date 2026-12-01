@@ -1,16 +1,17 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
 import type {
-  ApiError,
   AzureBoardsChange,
   AzureBoardsMode,
   ProjectRow,
+  ProjectView,
   WorkItemStates,
 } from "../api/types";
 import { Button } from "../controls/Button";
 import { Field } from "../controls/Field";
 import { azureProjectURL } from "./azureProjectURL";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 import { WatcherStatus } from "./WatcherStatus";
 
 const MODES: { mode: AzureBoardsMode; label: string; hint: string }[] = [
@@ -29,7 +30,7 @@ const MODES: { mode: AzureBoardsMode; label: string; hint: string }[] = [
 // projectURLPrefill is the Azure DevOps project URL to offer while none is
 // set: the Azure Pipelines CI setting's, else an Azure Repos Repository's
 // Clone URL's.
-function projectURLPrefill(project: ProjectRow): string {
+function projectURLPrefill(project: ProjectView): string {
   if (project.ci.provider === "azure_pipelines" && project.ci.project_url) {
     return project.ci.project_url;
   }
@@ -42,7 +43,7 @@ function projectURLPrefill(project: ProjectRow): string {
 
 // azureDraft is the form for Azure Boards as stored, its project URL
 // prefilled while none is set.
-function azureDraft(project: ProjectRow): AzureBoardsChange {
+function azureDraft(project: ProjectView): AzureBoardsChange {
   const a = project.azure_boards;
   return {
     on: a.on,
@@ -64,6 +65,25 @@ const STATES: { key: keyof WorkItemStates; label: string }[] = [
   { key: "done", label: "Done" },
 ];
 
+// trimmed is what Save sends: the text fields without their padding, so a
+// draft that differs only in padding isn't dirty.
+function trimmed(d: AzureBoardsChange): AzureBoardsChange {
+  const { query_url, project_url, where, pat_env, branch_format, work_item_states } = d;
+  return {
+    ...d,
+    query_url: query_url.trim(),
+    project_url: project_url.trim(),
+    where: where.trim(),
+    pat_env: pat_env.trim(),
+    branch_format: branch_format.trim(),
+    work_item_states: {
+      in_progress: work_item_states.in_progress.trim(),
+      accepted: work_item_states.accepted.trim(),
+      done: work_item_states.done.trim(),
+    },
+  };
+}
+
 // AzureBoardsSection is the Project's Azure Boards settings (Spec
 // code-central-894): the switch, the mode (a Saved query's URL, or a WIQL
 // filter's project URL and WHERE clause), the PAT variable, New issues
@@ -77,66 +97,30 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
   const azure = project.azure_boards;
   const stored = azureDraft(project);
   const prefilled = !azure.project_url && stored.project_url !== "";
-  const [draft, setDraft] = useState<AzureBoardsChange>(stored);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: azureDraft,
+    toInput: trimmed,
+    save: (change) => api.setAzureBoards(project.key, change),
+  });
   const id = useId();
-  const { on, mode, query_url, project_url, where, pat_env, new_issues_need_me, hide_code_central, branch_format } =
-    stored;
-  const { in_progress, accepted, done } = stored.work_item_states;
-  useEffect(
-    () =>
-      setDraft({
-        on, mode, query_url, project_url, where, pat_env, new_issues_need_me, hide_code_central, branch_format,
-        work_item_states: { in_progress, accepted, done },
-      }),
-    [on, mode, query_url, project_url, where, pat_env, new_issues_need_me, hide_code_central, branch_format, in_progress, accepted, done],
-  );
-
-  const edit = (patch: Partial<AzureBoardsChange>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setError(undefined);
-    setSaved(false);
-  };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api.setAzureBoards(project.key, draft).then(
-      (v) => {
-        setDraft(azureDraft({ ...project, azure_boards: v.azure_boards }));
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed =
-    draft.on !== on ||
-    draft.mode !== mode ||
-    draft.query_url.trim() !== query_url ||
-    draft.project_url.trim() !== project_url ||
-    draft.where.trim() !== where ||
-    draft.pat_env.trim() !== pat_env ||
-    draft.new_issues_need_me !== new_issues_need_me ||
-    draft.hide_code_central !== hide_code_central ||
-    draft.branch_format.trim() !== branch_format ||
-    STATES.some(({ key }) => draft.work_item_states[key].trim() !== stored.work_item_states[key]);
-  const describedBy = (field: string, hint: string) =>
-    error?.field === field ? `${hint} ${id}-error` : hint;
-  const invalid = (field: string) => error?.field === field || undefined;
+  const fieldProps = (field: string, hint: string) => ({
+    ...invalid(field),
+    "aria-describedby": error?.field === field ? `${hint} ${errorId}` : hint,
+  });
   const watching = azure.mode === "wiql" ? azure.project_url : azure.query_url;
 
   return (
     <fieldset id="project-options-azure-boards" className="project-options-section" disabled={project.archived}>
       <legend>Azure Boards</legend>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <div className="project-options-choice">
           <label>
             <input
               type="checkbox"
               checked={draft.on}
               onChange={(e) => edit({ on: e.target.checked })}
-              aria-describedby={describedBy("on", `${id}-on`)}
-              aria-invalid={invalid("on")}
+              {...fieldProps("on", `${id}-on`)}
             />{" "}
             Azure Boards
           </label>
@@ -177,8 +161,7 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
               value={draft.query_url}
               placeholder="https://dev.azure.com/org/project/_queries/query/…"
               onChange={(e) => edit({ query_url: e.target.value })}
-              aria-describedby={describedBy("query_url", `${id}-query-url`)}
-              aria-invalid={invalid("query_url")}
+              {...fieldProps("query_url", `${id}-query-url`)}
             />
           </Field>
         )}
@@ -201,8 +184,7 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
                 value={draft.project_url}
                 placeholder="https://dev.azure.com/org/project"
                 onChange={(e) => edit({ project_url: e.target.value })}
-                aria-describedby={describedBy("project_url", `${id}-project-url`)}
-                aria-invalid={invalid("project_url")}
+                {...fieldProps("project_url", `${id}-project-url`)}
               />
             </Field>
             <Field
@@ -215,8 +197,7 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
                 value={draft.where}
                 placeholder="[System.State] = 'Approved' AND [System.AssignedTo] = @Me"
                 onChange={(e) => edit({ where: e.target.value })}
-                aria-describedby={describedBy("where", `${id}-where`)}
-                aria-invalid={invalid("where")}
+                {...fieldProps("where", `${id}-where`)}
               />
             </Field>
           </>
@@ -230,8 +211,7 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
             value={draft.pat_env}
             placeholder="ADO_PAT"
             onChange={(e) => edit({ pat_env: e.target.value })}
-            aria-describedby={describedBy("pat_env", `${id}-pat-env`)}
-            aria-invalid={invalid("pat_env")}
+            {...fieldProps("pat_env", `${id}-pat-env`)}
           />
         </Field>
         <div className="project-options-choice">
@@ -281,8 +261,7 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
             value={draft.branch_format}
             placeholder="feat/{id}"
             onChange={(e) => edit({ branch_format: e.target.value })}
-            aria-describedby={describedBy("branch_format", `${id}-branch-format`)}
-            aria-invalid={invalid("branch_format")}
+            {...fieldProps("branch_format", `${id}-branch-format`)}
           />
         </Field>
         <fieldset>
@@ -305,12 +284,12 @@ export function AzureBoardsSection({ project }: { project: ProjectRow }) {
           ))}
         </fieldset>
         {azure.spec && <p className="muted">Incoming Issues arrive on {azure.spec}.</p>}
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>

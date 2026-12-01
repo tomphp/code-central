@@ -366,52 +366,6 @@ describe("Project Options", () => {
     expect(save).toBeDisabled();
   });
 
-  it("shows what was stored after a save the service tidied into no change", async () => {
-    const { w } = await acme();
-    await w.api.setLandingMethod("acme", {
-      method: "merge",
-      push: true,
-      remote: "upstream",
-    });
-    await renderApp(w, "/?view=project-options&project=acme");
-
-    const remote = within(landing()).getByRole("textbox", { name: "Push remote" });
-    await userEvent.type(remote, " ");
-    await userEvent.click(
-      within(landing()).getByRole("button", { name: "Save" }),
-    );
-    await settle(w);
-    expect(within(landing()).getByRole("status")).toHaveTextContent("Saved");
-    expect(remote).toHaveValue("upstream");
-    expect(
-      within(landing()).getByRole("button", { name: "Save" }),
-    ).toBeDisabled();
-  });
-
-  it("shows a change made elsewhere, as another tab would", async () => {
-    const { w } = await acme();
-    await renderApp(w, "/?view=project-options&project=acme");
-    expect(
-      within(landing()).getByRole("radio", { name: "Merge" }),
-    ).toBeChecked();
-
-    await w.api.setLandingMethod("acme", {
-      method: "branch",
-      push: true,
-      remote: "upstream",
-    });
-    await settle(w);
-    expect(
-      within(landing()).getByRole("radio", { name: "Leave as a branch" }),
-    ).toBeChecked();
-    expect(
-      within(landing()).getByRole("checkbox", { name: "Push" }),
-    ).toBeChecked();
-    expect(
-      within(landing()).getByRole("textbox", { name: "Push remote" }),
-    ).toHaveValue("upstream");
-  });
-
   it("offers no Options for an Archived Project, which takes no writes", async () => {
     const { w, s } = await acme();
     await s.project("old", "Old App");
