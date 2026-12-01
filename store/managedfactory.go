@@ -59,14 +59,19 @@ func encodeManagedFactory(m *domain.ManagedFactory) *managedFactoryFile {
 	return f
 }
 
+// settings are f's settings as they are saved, unchecked.
+func (f *managedFactoryFile) settings() domain.ManagedFactorySettings {
+	return domain.ManagedFactorySettings{Host: f.Host, Path: f.Path, AutoStart: f.AutoStart, Harness: domain.Harness(f.Harness), Model: f.Model, Effort: f.Effort,
+		BypassPermissions: f.BypassPermissions, NoChat: f.NoChat, Poll: time.Duration(f.PollSeconds) * time.Second, Verbose: f.Verbose, HarnessArgs: f.HarnessArgs}
+}
+
 // decodeManagedFactory reads a saved Managed Factory, failing at the first
 // field it refuses, which it names.
 func decodeManagedFactory(f *managedFactoryFile) (*domain.ManagedFactory, string, error) {
 	if f == nil {
 		return nil, "", nil
 	}
-	s, bad := domain.ManagedFactorySettings{Host: f.Host, Path: f.Path, AutoStart: f.AutoStart, Harness: domain.Harness(f.Harness), Model: f.Model, Effort: f.Effort,
-		BypassPermissions: f.BypassPermissions, NoChat: f.NoChat, Poll: time.Duration(f.PollSeconds) * time.Second, Verbose: f.Verbose, HarnessArgs: f.HarnessArgs}.Defaulted()
+	s, bad := f.settings().Defaulted()
 	if bad != nil {
 		return nil, "." + bad.Field, bad
 	}
