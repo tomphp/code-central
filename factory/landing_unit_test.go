@@ -4,14 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"net/http"
-	"net/http/httptest"
-	"net/http/httputil"
-	"net/url"
 	"path/filepath"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -796,28 +791,11 @@ func TestAPushedCommitWhoseReportFailedIsReportedAsItsOwnNotALaterTicketsPush(t 
 	w := newLandWorld(t)
 	w.repo.addRemote("origin")
 	w.setLanding(domain.LandingMerge, true, "origin")
-	if _, err := w.human.SetCITracking(context.Background(), "acme", api.SetCITrackingInput{Tracking: true, Repository: "acme/web"}); err != nil {
-		t.Fatal(err)
-	}
+	w.trackCI()
 	first, _ := w.accepted("First")
 	second, _ := w.accepted("Second")
 	// Code Central refuses the first Ticket's report for one poll.
-	var refusing atomic.Bool
-	refusing.Store(true)
-	target, err := url.Parse(w.srv.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	rp := httputil.NewSingleHostReverseProxy(target)
-	proxy := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if refusing.Load() && strings.HasSuffix(r.URL.Path, "/"+first+"/report_pushed_commit") {
-			http.Error(rw, "down", http.StatusServiceUnavailable)
-			return
-		}
-		rp.ServeHTTP(rw, r)
-	}))
-	t.Cleanup(proxy.Close)
-	w.l.client = client.New(proxy.URL)
+	refusing := w.refusePushReportsOf(first)
 
 	w.poll()
 	parents, err := w.repo.ParentsOf(w.repo.tip("refs/heads/main"))

@@ -45,11 +45,7 @@ func (l *lander) moveBase(ctx context.Context, repo *repository, remote, local, 
 		l.printf("warning: can't move %s onto %s/%s%s yet: %s", base, remote, base, repo.where(), firstLine(why))
 		return false
 	}
-	for id, m := range s.mergedOn {
-		if made, ok := r.rewritten[m.commit]; ok {
-			s.mergedOn[id] = mergeOn{m.base, made}
-		}
-	}
+	l.atBase.followRewrite(repo, r.rewritten)
 	l.noteBase(ctx, repo, false, r.tip, theirs)
 	commits := "commits"
 	if r.count == 1 {

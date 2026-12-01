@@ -132,7 +132,7 @@ func (l *lander) landPullRequest(ctx context.Context, tk api.TicketView, p api.P
 	head, _, err := l.workIn(l.repos.home, tk)
 	if err == nil && tk.PullRequest == nil && !l.pushedAlreadyIn(l.repos.home, tk.Branch) && l.stateOf(l.repos.home).current && l.inBase(head) {
 		l.printf("%s: nothing to merge into %s", tk.ID, l.repos.baseBranch())
-		l.landAt(ctx, tk, l.repos.home, head)
+		l.atBase.landAt(ctx, tk, l.repos.home, head)
 		return
 	}
 	if err != nil {
@@ -180,7 +180,7 @@ func (l *lander) landMerged(ctx context.Context, tk api.TicketView) {
 		return
 	}
 	l.printf("%s: pull request %d merged", tk.ID, tk.PullRequest.Number)
-	l.landAt(ctx, tk, l.repos.home, merge)
+	l.atBase.landAt(ctx, tk, l.repos.home, merge)
 }
 
 // detectMergedPullRequests lands tk, In Review, in each of its Changed

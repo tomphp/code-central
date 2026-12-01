@@ -28,6 +28,7 @@ type baseState struct {
 	branch string
 	// mergedOn is where the Factory merged each Ticket it hasn't landed
 	// yet, by Ticket ID, so a change of base leaves it to finish there.
+	// Only baseLanding reads or writes it.
 	mergedOn map[string]mergeOn
 }
 
@@ -41,7 +42,7 @@ func (s *baseState) changedBase() { s.diverged, s.current = false, false }
 func (l *lander) stateOf(r *repository) *baseState {
 	s := l.bases[r.name]
 	if s == nil {
-		s = &baseState{mergedOn: map[string]mergeOn{}}
+		s = &baseState{}
 		l.bases[r.name] = s
 	}
 	if !r.home && s.branch != r.base {
