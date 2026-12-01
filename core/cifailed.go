@@ -105,8 +105,9 @@ func (c *Core) respondCI(key string, op api.CIFailureOption, in api.CIResponseIn
 		if err != nil {
 			return err
 		}
-		rc := e.projectCI().Ticket(t).In(name)
-		if t.State == domain.Accepted && rc != nil && done(e.projectCI(), rc) {
+		d := e.projectCI()
+		rc := d.Ticket(t).In(name)
+		if t.State == domain.Accepted && rc != nil && done(d, rc) {
 			v, err = acknowledge(before, c.ticketView(w, key, t), in.Full)
 			return err
 		}

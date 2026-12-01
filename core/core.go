@@ -478,7 +478,8 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 	for _, m := range t.Moves {
 		v.Moves = append(v.Moves, moveView(m))
 	}
-	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = ticketCIView(key, e.projectCI().Ticket(t))
+	d := e.projectCI()
+	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = ticketCIView(key, d.Ticket(t))
 	v.PullRequest = pullRequestView(homePullRequest(key, t))
 	if t.SpecMerge != nil {
 		v.SpecMerge = &api.SpecMergeView{Repository: t.SpecMerge.Repository, Commit: t.SpecMerge.Commit, Merged: t.SpecMerge.Merged, Counts: specMergeCounts(t)}
@@ -486,10 +487,10 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 	v.SpecLanded = specLanded(r, pr, t)
 	v.WaitingForSpec = waitingForSpec(r, pr, t)
 	if severalRepositories(pr) {
-		v.Repositories = changedRepositoryViews(pr, t, e.projectCI())
+		v.Repositories = changedRepositoryViews(pr, t, d)
 		for i, rv := range v.Repositories {
 			if t.State == domain.Accepted && rv.Landed == nil {
-				v.Repositories[i].NotLanded = c.notLandedReason(pr, t, rv.Name, e.projectCI())
+				v.Repositories[i].NotLanded = c.notLandedReason(pr, t, rv.Name, d)
 			}
 			v.Repositories[i].CIAutoFix = e.ciAutoFix(t, rv.Name)
 		}
@@ -505,7 +506,7 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 		}
 	}
 	v.ToMergeOptions = e.toMergeOptions(t)
-	v.LandAnyway = e.projectCI().LandAnyway(e.projectCI().Ticket(t).In(key))
+	v.LandAnyway = d.LandAnyway(d.Ticket(t).In(key))
 	v.CIAutoFix = e.ciAutoFix(t, key)
 	v.Claimable = t.State == domain.Ready && !v.Blocked
 	v.SilentSince = c.silentSince(t)

@@ -14,10 +14,11 @@ type Facts struct {
 	// Project is the Project, for its Key and its CI responses.
 	Project domain.Project
 	Now     time.Time
-	// Runs are the Project's CI Runs as stored: those due to be pruned at
-	// Now are left out.
+	// Runs are the Project's CI Runs as stored, those due to be pruned at
+	// Now included: the derivation reads only those it keeps.
 	Runs []domain.CIRun
-	// Tickets are the Project's Tickets' heads, in number order.
+	// Tickets are the Project's Tickets' heads, in number order, or those
+	// of them a read needs.
 	Tickets []domain.Ticket
 	// Repositories are the Project's Repositories, in landing order, and
 	// Default the Landing Policy of a Repository no longer listed.

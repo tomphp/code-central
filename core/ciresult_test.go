@@ -131,6 +131,21 @@ func TestUnderTheCIGateTheCIWatcherWaitsOnEveryRunningPushedCommitOnce(t *testin
 	}
 }
 
+func TestOutsideTheCIGateTheCIResultAndTheCIWatcherReadTheLatestPushedCommitOnly(t *testing.T) {
+	f := ciResultWorld(t, domain.Landing{Method: domain.LandingBranch, Push: true, Remote: "origin"})
+	f.pushed(t, "acme-2", "aaa111")
+	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CIInProgress, "")
+	f.pushed(t, "acme-2", "bbb222")
+	f.clock.Advance(10 * time.Minute)
+	if got, want := f.waiting(t), []string{"acme-2@bbb222"}; !slices.Equal(got, want) {
+		t.Fatalf("waiting %v, want %v", got, want)
+	}
+
+	f.ciRun(t, 2, "ci.yml", "bbb222", "acme-2", domain.CICompleted, domain.CIFailure)
+	f.ciRun(t, 1, "ci.yml", "aaa111", "acme-2", domain.CICompleted, domain.CISuccess)
+	f.wantCI(t, "acme-2", api.CIFailed, "bbb222")
+}
+
 func TestUnderTheCIGateARunOnAnEarlierPushedCommitCountsAsRunning(t *testing.T) {
 	f := ciResultWorld(t, gate)
 	f.pushed(t, "acme-2", "aaa111")

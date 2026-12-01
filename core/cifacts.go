@@ -10,7 +10,7 @@ import (
 )
 
 // ciOf is p's CI derived at now from tickets, its Tickets' heads as r
-// stores them, with its CI Runs, read only while some Repository has CI
+// stores them, or those of them the read needs, with its CI Runs, read only while some Repository has CI
 // results, and what its CI Watcher watches. Each read builds its own and
 // never keeps it past the store read.
 func (c *Core) ciOf(r store.Reader, p domain.Project, tickets []domain.Ticket) *ci.Derivation {

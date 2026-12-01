@@ -141,7 +141,7 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 		kept := ci.Kept(slices.Clone(stored), c.now())
 		runs := slices.Clone(kept)
 		pruned := len(kept) < len(stored)
-		derived := c.ciOf(w, p, allTickets(w, p))
+		var written []domain.CIRun
 		for i, v := range in.Runs {
 			run, err := c.ciRunOf(w, p, v, fmt.Sprintf("runs[%d]", i))
 			if err != nil {
@@ -163,9 +163,10 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 				runs[at] = run
 			}
 			wrote = true
-			markCIRunChanged(derived, changed, run)
+			written = append(written, run)
 			reported.Runs = append(reported.Runs, ciRunView(key, run))
 		}
+		markCIRunsChanged(c.ciOf(w, p, ticketsPushing(w, key, written)), changed, written)
 		if !wrote && !pruned {
 			return nil
 		}
@@ -195,17 +196,35 @@ func (c *Core) ReportCIRuns(ctx context.Context, key string, in api.ReportCIRuns
 	return api.Written[api.CIRunsView]{Acknowledgement: ack}, nil
 }
 
-// markCIRunChanged adds to changed every Ticket that reads run: those
-// whose CI result reads its commit. A run tracked against a Ticket that
-// has since pushed another still marks that Ticket.
-func markCIRunChanged(d *ci.Derivation, changed map[int]bool, run domain.CIRun) {
-	if run.Ticket == 0 {
-		return
+// markCIRunsChanged adds to changed every Ticket that reads one of runs:
+// those whose CI result reads its commit. A run tracked against a Ticket
+// that has since pushed another still marks that Ticket.
+func markCIRunsChanged(d *ci.Derivation, changed map[int]bool, runs []domain.CIRun) {
+	for _, run := range runs {
+		if run.Ticket == 0 {
+			continue
+		}
+		changed[run.Ticket] = true
+		for _, t := range d.TicketsReading(run.Repository, run.Commit) {
+			changed[t.Number] = true
+		}
 	}
-	changed[run.Ticket] = true
-	for _, t := range d.TicketsReading(run.Repository, run.Commit) {
-		changed[t.Number] = true
+}
+
+// ticketsPushing are the Tickets that pushed the commit of one of runs
+// tracked against a Ticket, each once, in number order: all a read of
+// which Tickets read those runs needs.
+func ticketsPushing(r store.Reader, key string, runs []domain.CIRun) []domain.Ticket {
+	byNumber := map[int]domain.Ticket{}
+	for _, run := range runs {
+		if run.Ticket == 0 {
+			continue
+		}
+		for _, t := range r.FindTickets(key, pushedCommit(key, ci.RecordRepository(key, run.Repository), run.Commit)) {
+			byNumber[t.Number] = t
+		}
 	}
+	return slices.SortedFunc(maps.Values(byNumber), func(a, b domain.Ticket) int { return a.Number - b.Number })
 }
 
 // ciRunOf is the run v reports in p, checked, as stored: for one of p's
