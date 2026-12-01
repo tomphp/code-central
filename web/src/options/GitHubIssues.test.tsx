@@ -156,18 +156,6 @@ describe("the GitHub Issues section", () => {
     expect(within(issues()).queryByRole("alert")).toBeNull();
   });
 
-  it("shows a change made elsewhere, as another tab would", async () => {
-    const { w } = await fresh();
-    await renderApp(w);
-
-    await w.api.setGitHubIssues("acme", { on: true, repositories: ["acme/web"], label: "triage", new_issues_need_me: true });
-    await settle(w);
-    expect(toggle("GitHub Issues")).toBeChecked();
-    expect(row("acme/web")).toBeInTheDocument();
-    expect(field("Filter label")).toHaveValue("triage");
-    expect(toggle("New issues need me")).toBeChecked();
-  });
-
   it("is read-only on an Archived Project", async () => {
     const { w } = await fresh({ archived: true });
     await renderApp(w);

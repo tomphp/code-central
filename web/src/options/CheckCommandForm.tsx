@@ -1,36 +1,25 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import type { ApiError, ProjectRow } from "../api/types";
+import type { ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
 import { Field } from "../controls/Field";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 
 // CheckCommandForm is the Project's Check Command, the default for each
 // Repository without its own, with its own Save.
 export function CheckCommandForm({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = project.check_command;
-  const [draft, setDraft] = useState(stored);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => ({ command: p.check_command }),
+    toInput: (d) => d.command,
+    save: (command) => api.setCheckCommand(project.key, command),
+  });
   const id = useId();
-  useEffect(() => setDraft(stored), [stored]);
-
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api.setCheckCommand(project.key, draft).then(
-      (p) => {
-        setDraft(p.check_command);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed = draft !== stored;
 
   return (
-    <form aria-label="Check Command" onSubmit={save}>
+    <form aria-label="Check Command" onSubmit={submit}>
       <Field
         label="Check Command"
         hintId={`${id}-hint`}
@@ -43,23 +32,19 @@ export function CheckCommandForm({ project }: { project: ProjectRow }) {
         }
       >
         <input
-          value={draft}
+          value={draft.command}
           placeholder="npm run check"
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setError(undefined);
-            setSaved(false);
-          }}
+          onChange={(e) => edit({ command: e.target.value })}
+          {...invalid("check_command")}
           aria-describedby={`${id}-hint`}
-          {...(error?.field === "check_command" ? { "aria-invalid": true } : undefined)}
         />
       </Field>
-      {error && <Refusal id={`${id}-error`} error={error} />}
+      {error && <Refusal id={errorId} error={error} />}
       <div className="project-options-actions">
-        <Button type="submit" variant="primary" disabled={!changed}>
+        <Button type="submit" variant="primary" disabled={!dirty}>
           Save
         </Button>
-        {saved && !changed && (
+        {saved && (
           <span role="status" className="muted">
             Saved
           </span>
