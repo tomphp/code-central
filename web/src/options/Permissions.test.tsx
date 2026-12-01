@@ -63,6 +63,19 @@ describe("the Permissions form", () => {
     expect(allow()).not.toHaveAccessibleDescription(alert.textContent!);
   });
 
+  it("shows a refused allow rule against the allow list", async () => {
+    const w = await fresh();
+    await renderApp(w);
+
+    await userEvent.type(allow(), "{enter}write(/etc/passwd)");
+    await userEvent.click(save());
+    await settle(w);
+
+    const alert = within(section()).getByRole("alert");
+    expect(allow()).toHaveAccessibleDescription(alert.textContent!);
+    expect(deny()).not.toHaveAccessibleDescription(alert.textContent!);
+  });
+
   it("clears the stored value with Use the defaults", async () => {
     const w = await fresh();
     await w.api.setPermissions("acme", { allow: ["read"], deny: [] });

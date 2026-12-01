@@ -20,12 +20,12 @@ const toRules = (text: string) =>
 export function PermissionsForm({ project }: { project: ProjectRow }) {
   const api = useApi();
   const stored = project.permissions;
-  const [draft, setDraft] = useState({ allow: toText(stored.allow), deny: toText(stored.deny) });
+  const storedAllow = toText(stored.allow);
+  const storedDeny = toText(stored.deny);
+  const [draft, setDraft] = useState({ allow: storedAllow, deny: storedDeny });
   const [error, setError] = useState<ApiError>();
   const id = useId();
-  useEffect(() => {
-    setDraft({ allow: toText(stored.allow), deny: toText(stored.deny) });
-  }, [stored.allow, stored.deny]);
+  useEffect(() => setDraft({ allow: storedAllow, deny: storedDeny }), [storedAllow, storedDeny]);
 
   const changed = LISTS.some((l) => draft[l] !== toText(stored[l]));
   const refusalFor = (list: List) => (error?.field === list ? error : undefined);
