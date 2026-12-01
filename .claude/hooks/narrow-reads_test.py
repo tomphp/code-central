@@ -123,6 +123,14 @@ class HookTest(unittest.TestCase):
         self.assertFalse(self.refused(f"sed 's/a/b/' {f}"))
         self.assertFalse(self.refused(f"sed -n 1,400p {f} | head -5"))
 
+    def test_sed_option_forms(self):
+        f = self.long_file()
+        self.assertTrue(self.refused(f"sed -n -e1,350p {f}"))
+        self.assertTrue(self.refused(f"sed --quiet --expression=1,350p {f}"))
+        self.assertFalse(self.refused(f"sed -ni 1,350p {f}"))
+        self.assertFalse(self.refused(f"sed --in-place 1,350p {f}"))
+        self.assertFalse(self.refused(f"sed -n 3p {f}"))
+
     def test_multi_file_cat_over_limit_refused(self):
         a = write("a.go", "package x\n" * 200)
         b = write("b.go", "package x\n" * 200)

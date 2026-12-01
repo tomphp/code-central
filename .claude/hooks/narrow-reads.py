@@ -114,11 +114,21 @@ def sed_reads(words, cwd):
     scripts, rest, quiet, i = [], [], False, 1
     while i < len(words):
         w = words[i]
-        if w.startswith("-") and len(w) > 1:
+        if w.startswith("--"):
+            quiet = quiet or w in ("--quiet", "--silent")
+            if w.startswith("--expression="):
+                scripts.append(w.split("=", 1)[1])
+        elif w.startswith("-") and len(w) > 1:
             quiet = quiet or "n" in w
-            if w.endswith("e") and i + 1 < len(words):
-                i += 1
-                scripts.append(words[i])
+            if "i" in w:
+                return []
+            if "e" in w:
+                tail = w.split("e", 1)[1]
+                if tail:
+                    scripts.append(tail)
+                elif i + 1 < len(words):
+                    i += 1
+                    scripts.append(words[i])
         else:
             rest.append(w)
         i += 1
