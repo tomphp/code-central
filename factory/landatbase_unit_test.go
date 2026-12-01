@@ -17,12 +17,17 @@ import (
 // CI gate, the Push report and the land call, in that order.
 
 // landAtBase lands id at commit, which is in main of the Repository name,
-// as both routes do, and reports whether landing can go on. Each
-// Repository takes its Push remote from the Project, as syncing does.
+// as both routes do, and reports whether landing can go on.
 func (w *landWorld) landAtBase(id, name, commit string) bool {
 	w.t.Helper()
-	ctx := context.Background()
-	p, ok := w.l.landing(ctx)
+	return w.l.atBase.landTicket(context.Background(), w.ticket(id), w.project(), w.l.repos.named(name), "main", commit)
+}
+
+// project is the Project as the landing step reads it. Each Repository
+// takes its Push remote from it, as syncing does.
+func (w *landWorld) project() api.ProjectView {
+	w.t.Helper()
+	p, ok := w.l.landing(context.Background())
 	if !ok {
 		w.t.Fatal("the landing step can't read the Project")
 	}
@@ -31,7 +36,7 @@ func (w *landWorld) landAtBase(id, name, commit string) bool {
 			r.listedAs(v)
 		}
 	}
-	return w.l.atBase.landTicket(ctx, w.ticket(id), p, w.l.repos.named(name), "main", commit)
+	return p
 }
 
 // trackCI turns CI Tracking on as the human.

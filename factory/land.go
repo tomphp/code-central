@@ -470,16 +470,6 @@ func (l *lander) workToLand(tk api.TicketView, policies api.LandingPolicies) ([]
 	return ws, ""
 }
 
-// mergePlan is how the Factory lands a Ticket's work in one Repository,
-// worked out before it lands any: at old, a merge it made into a base the
-// Project no longer names, or as reach, the Ticket into Base route's
-// plan, says.
-type mergePlan struct {
-	r     *repository
-	old   *mergeOn
-	reach reach
-}
-
 // planMerges works out how an Accepted Ticket's work is merged into the
 // base of each of ws, the Changed Repositories it lands in by Merge, that
 // it hasn't landed in (ADR 0049), by Repository, and the merges that
@@ -487,8 +477,8 @@ type mergePlan struct {
 // policies', for the Ticket to be sent back with (sendBackConflicts). ok
 // is false when a merge can't be worked out yet, with a comment or a
 // line saying why.
-func (l *lander) planMerges(ctx context.Context, tk api.TicketView, policies api.LandingPolicies, ws []changedWork) (plans map[*repository]mergePlan, conflicts []landConflict, ok bool) {
-	plans = map[*repository]mergePlan{}
+func (l *lander) planMerges(ctx context.Context, tk api.TicketView, policies api.LandingPolicies, ws []changedWork) (plans map[*repository]basePlan, conflicts []landConflict, ok bool) {
+	plans = map[*repository]basePlan{}
 	for _, w := range ws {
 		rebase := w.r.policy(policies).RebaseInForce()
 		pl, planned := l.planMerge(ctx, tk, w, rebase)
@@ -520,12 +510,12 @@ func (l *lander) planMerges(ctx context.Context, tk api.TicketView, policies api
 // plans it, unless it hasn't landed there and was merged into an old base
 // (mergedOnOldBase). ok is false when it can't be worked out this poll,
 // with a comment or a line saying why.
-func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork, rebase bool) (pl mergePlan, ok bool) {
+func (l *lander) planMerge(ctx context.Context, tk api.TicketView, w changedWork, rebase bool) (pl basePlan, ok bool) {
 	r := w.r
 	pl.r = r
 	head, what, missing := l.workIn(r, tk)
 	work := ticketWork{head: head, landed: w.landed, branch: branchIn(tk, r), rebase: rebase}
-	if old, ok := l.mergedOnOldBase(r, tk.ID); ok && (missing != nil || !work.hasLanded(r)) {
+	if old, ok := l.atBase.mergedOnOldBase(r, tk.ID); ok && (missing != nil || !work.hasLanded(r)) {
 		// Merged before the base changed and not landed yet, so waiting on
 		// its push or CI: it finishes on the base it was merged into.
 		pl.old = &old
@@ -554,40 +544,24 @@ func (l *lander) warnPlanFailed(id string, r *repository, err error) {
 	l.printf("warning: %s: can't plan landing%s: %v", id, r.where(), err)
 }
 
-// mergeAndLand lands tk in pl's Repository as pl says, making the merge
-// and advancing the base first when it needs one. Work replayed onto the
-// base's tip under Rebase moves its branch there first, and is what is
-// merged, or, when every commit was dropped as already in the base, lands
-// at its tip with no merge. It reports whether landing can go on to the
-// next Repository: it can't when a step failed and is to be tried again
-// next poll.
-func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.ProjectView, pl mergePlan) bool {
-	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
-	if pl.old != nil {
-		return l.atBase.landTicket(ctx, tk, p, r, pl.old.base, pl.old.commit)
-	}
+// mergeAndLand lands tk in pl's Repository as pl says (baseLanding.land),
+// with "Merge <ticket>: <title>" as the merge's message. Work replayed
+// onto the base's tip under Rebase moves its branch there first, and is
+// what is merged, or, when every commit was dropped as already in the
+// base, lands at its tip with no merge. It reports whether landing can go
+// on to the next Repository: it can't when a step failed and is to be
+// tried again next poll.
+func (l *lander) mergeAndLand(ctx context.Context, tk api.TicketView, p api.ProjectView, pl basePlan) bool {
+	r, o := pl.r, pl.reach
 	if o.replay != nil {
 		if err := o.replay.apply(r, tk.ID, o.tip); err != nil {
 			l.cantLandIn(ctx, tk, r, err.Error()+".")
 			return false
 		}
-		l.printf("%s: replayed onto %s at %s%s", tk.ID, base, short(o.head), r.where())
+		l.printf("%s: replayed onto %s at %s%s", tk.ID, l.repos.baseOf(r), short(o.head), r.where())
 	}
-	if o.kind == reachThere || o.join == joinFastForward {
-		return l.atBase.landTicket(ctx, tk, p, r, base, o.head)
-	}
-	msg := fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title)
-	merge, err := r.git.CommitTree(o.tree, msg, o.tip, o.head)
-	if err != nil {
-		l.printf("warning: %s: can't make the merge commit%s: %v", tk.ID, r.where(), err)
-		return false
-	}
-	if why := l.advanceBase(r, o.tip, merge); why != "" {
-		l.cantLandIn(ctx, tk, r, why)
-		return false
-	}
-	l.stateOf(r).mergedOn[tk.ID] = mergeOn{base, merge}
-	return l.atBase.landTicket(ctx, tk, p, r, base, merge)
+	m := baseMerge{message: fmt.Sprintf("Merge %s: %s", tk.ID, tk.Title), name: tk.ID}
+	return l.atBase.land(ctx, p, pl, []api.TicketView{tk}, m)
 }
 
 // viewIn is tk's Changed Repository r as tk's view shows it: with the
@@ -944,22 +918,6 @@ func (l *lander) baseMoved(r *repository, old string) string {
 		return ""
 	}
 	return fmt.Sprintf("%s moved while the Factory was merging.", base)
-}
-
-// mergeOn is the base the Factory merged a Ticket into, and the merge
-// commit it made there.
-type mergeOn struct{ base, commit string }
-
-// mergedOnOldBase is the merge the Factory made for the Ticket into a
-// base of r's the Project no longer names, when that base still holds it.
-// The Factory keeps it only in memory: a Ticket merged before a restart is
-// merged again into the base the Project names then.
-func (l *lander) mergedOnOldBase(r *repository, id string) (mergeOn, bool) {
-	m, ok := l.stateOf(r).mergedOn[id]
-	if !ok || m.base == l.repos.baseOf(r) || !r.git.IsAncestor(m.commit, "refs/heads/"+m.base) {
-		return mergeOn{}, false
-	}
-	return m, true
 }
 
 func short(commit string) string {

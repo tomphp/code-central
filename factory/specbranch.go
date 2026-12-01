@@ -329,7 +329,7 @@ func (l *lander) planSpecPush(spec api.SpecRef, r *repository, tickets []api.Tic
 	if l.held(r, policies) != "" || !l.stateOf(r).current {
 		return specPlan{verdict: specHeldBack}
 	}
-	pl := specPlan{r: r, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
+	pl := specPlan{basePlan: basePlan{r: r}, tickets: tickets, push: true, rebase: r.policy(policies).RebaseInForce()}
 	o, err := planSpecIntoBase(r, l.repos.baseOf(r), specWork{branch: spec.Branch, rebase: pl.rebase, pullRequest: true})
 	switch {
 	case err != nil:
@@ -496,10 +496,8 @@ func ticketsIn(tickets []api.TicketView, r *repository) []api.TicketView {
 // the Spec Branch, after any rebuild onto the base, unless that
 // conflicts. rebase says Rebase is in force in r.
 type specPlan struct {
-	r            *repository
+	basePlan
 	tickets      []api.TicketView
-	old          *mergeOn
-	reach        reach
 	push, rebase bool
 	verdict      specVerdict
 }
@@ -612,8 +610,8 @@ func (l *lander) mergeSpec(ctx context.Context, spec api.SpecDetail, tickets []a
 // with a line saying why, when it can, and specNotBranch when the Spec
 // Branch isn't a branch.
 func (l *lander) planSpec(spec api.SpecRef, r *repository, tickets []api.TicketView, rebase bool) specPlan {
-	pl := specPlan{r: r, tickets: tickets, rebase: rebase}
-	if old, ok := l.mergedOnOldBase(r, tickets[0].ID); ok {
+	pl := specPlan{basePlan: basePlan{r: r}, tickets: tickets, rebase: rebase}
+	if old, ok := l.atBase.mergedOnOldBase(r, tickets[0].ID); ok {
 		// Merged before the base changed, so finishing on its push or CI.
 		pl.old = &old
 		return pl
@@ -721,51 +719,20 @@ func (l *lander) moveToRewrite(tk api.TicketView, r *repository, ref, old, made 
 	return true
 }
 
-// landSpecIn lands spec's Tickets in pl's Repository as pl says, making
-// the Spec's merge and advancing the base first when it needs one. It
+// landSpecIn lands spec's Tickets in pl's Repository as pl says, through
+// landing at its Base with the Spec's merge, saying so once it is made. It
 // reports whether landing can go on to the next Repository.
 func (l *lander) landSpecIn(ctx context.Context, spec api.SpecDetail, p api.ProjectView, pl specPlan) bool {
-	r, base, o := pl.r, l.repos.baseOf(pl.r), pl.reach
-	switch {
-	case pl.old != nil:
-		// It lands on the base it was merged into.
-		return l.landEachAt(ctx, pl.tickets, p, r, pl.old.base, pl.old.commit)
-	case pl.inBase():
-		// Merged here on an earlier poll whose landing then failed.
-		commit := o.head
-		if m, ok := l.stateOf(r).mergedOn[pl.tickets[0].ID]; ok && m.base == base {
-			commit = m.commit
-		}
-		return l.landEachAt(ctx, pl.tickets, p, r, base, commit)
+	r := pl.r
+	m := baseMerge{
+		message: fmt.Sprintf("Merge spec %s: %s", spec.ID, spec.Title),
+		name:    spec.ID,
+		merged: func(base, merge string) {
+			l.printf("%s: merged %s into %s at %s%s", spec.ID, domain.SpecBranch(spec.ID, spec.Tags), base, short(merge), r.where())
+			l.printf("%s: landing its Tickets%s: %s", spec.ID, r.where(), joinIDs(pl.tickets))
+		},
 	}
-	merge, err := r.git.CommitTree(o.tree, fmt.Sprintf("Merge spec %s: %s", spec.ID, spec.Title), o.tip, o.head)
-	if err != nil {
-		l.printf("warning: %s: can't make the merge commit%s: %v", spec.ID, r.where(), err)
-		return false
-	}
-	if why := l.advanceBase(r, o.tip, merge); why != "" {
-		for _, tk := range pl.tickets {
-			l.cantLandIn(ctx, tk, r, why)
-		}
-		return false
-	}
-	l.printf("%s: merged %s into %s at %s%s", spec.ID, domain.SpecBranch(spec.ID, spec.Tags), base, short(merge), r.where())
-	l.printf("%s: landing its Tickets%s: %s", spec.ID, r.where(), joinIDs(pl.tickets))
-	for _, tk := range pl.tickets {
-		l.stateOf(r).mergedOn[tk.ID] = mergeOn{base, merge}
-	}
-	return l.landEachAt(ctx, pl.tickets, p, r, base, merge)
-}
-
-// landEachAt lands each of tickets in r at commit, which is in r's base,
-// and reports whether landing can go on to the next Repository: every
-// one's push and land call went through.
-func (l *lander) landEachAt(ctx context.Context, tickets []api.TicketView, p api.ProjectView, r *repository, base, commit string) bool {
-	ok := true
-	for _, tk := range tickets {
-		ok = l.atBase.landTicket(ctx, tk, p, r, base, commit) && ok
-	}
-	return ok
+	return l.atBase.land(ctx, p, pl.basePlan, pl.tickets, m)
 }
 
 // landSpecsOff is the poll's landing, in each Repository under Merge,
