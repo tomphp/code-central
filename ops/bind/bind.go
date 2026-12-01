@@ -161,6 +161,13 @@ var all = []binding{
 	// to set and the Factory's to add one allow rule to.
 	bind(ops.SetPermissions, (*core.Core).SetPermissions),
 	bind(ops.AllowPermissionRule, (*core.Core).AllowPermissionRule),
+	// The Managed Factory (Spec code-central-1368): the human's alone,
+	// over HTTP only.
+	bind(ops.SetManagedFactory, (*core.Core).SetManagedFactory),
+	bind(ops.RemoveManagedFactory, (*core.Core).RemoveManagedFactory),
+	bind(ops.StartManagedFactory, (*core.Core).StartManagedFactory),
+	bind(ops.DrainManagedFactory, (*core.Core).DrainManagedFactory),
+	bind(ops.ForceStopManagedFactory, (*core.Core).ForceStopManagedFactory),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	bind(ops.AddRepository, (*core.Core).AddRepository),

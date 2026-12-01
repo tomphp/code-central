@@ -68,6 +68,8 @@ type projectFile struct {
 	ParallelTurns int `yaml:"parallel_turns,omitempty"`
 	// Permissions is left out until the human saves them.
 	Permissions *permissionsFile `yaml:"permissions,omitempty"`
+	// ManagedFactory is left out until the human sets it up.
+	ManagedFactory *managedFactoryFile `yaml:"managed_factory,omitempty"`
 	// Repositories is left out while the Home Repository is the only one.
 	Repositories []repositoryFile `yaml:"repositories,omitempty"`
 }
@@ -897,7 +899,7 @@ func projectFileOf(r domain.Project) projectFile {
 	return projectFile{Key: r.Key, DisplayName: r.DisplayName, Created: formatTime(r.Created), Mode: string(r.Mode), Archived: formatOptionalTime(r.Archived), Landing: encodeLanding(r.Landing), CI: encodeCI(r.CI),
 		GitHubIssues: encodeGitHubIssues(r.GitHubIssues), AzureBoards: encodeAzureBoards(r.AzureBoards), Models: encodeModels(r.Models),
 		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
-		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Permissions: encodePermissions(r.Permissions), Repositories: encodeRepositories(r.Repositories)}
+		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Permissions: encodePermissions(r.Permissions), ManagedFactory: encodeManagedFactory(r.ManagedFactory), Repositories: encodeRepositories(r.Repositories)}
 }
 
 func encodePermissions(p *domain.Permissions) *permissionsFile {
@@ -1573,6 +1575,9 @@ func projectOf(pf projectFile) (domain.Project, *LoadError) {
 	p.ParallelTurns = pf.ParallelTurns
 	if p.Permissions, at, err = decodePermissions(pf.Permissions); err != nil {
 		return fail("permissions"+at, err.Error())
+	}
+	if p.ManagedFactory, at, err = decodeManagedFactory(pf.ManagedFactory); err != nil {
+		return fail("managed_factory"+at, err.Error())
 	}
 	for i, k := range pf.AutoAccept {
 		kind := domain.AutoAcceptKind(k)

@@ -262,6 +262,13 @@ var all = []entry{
 	// to set and the Factory's to add one allow rule to.
 	defined(SetPermissions),
 	defined(AllowPermissionRule),
+	// The Managed Factory (Spec code-central-1368): the human's alone,
+	// over HTTP only.
+	defined(SetManagedFactory),
+	defined(RemoveManagedFactory),
+	defined(StartManagedFactory),
+	defined(DrainManagedFactory),
+	defined(ForceStopManagedFactory),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	defined(AddRepository),

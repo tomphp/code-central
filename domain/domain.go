@@ -107,6 +107,9 @@ type Project struct {
 	// Permissions are the Project's Permissions as saved; nil until the
 	// human saves them, when PermissionsOrDefault reads the defaults.
 	Permissions *Permissions
+	// ManagedFactory is the Project's Managed Factory setting with its
+	// marks; nil until the human sets it up.
+	ManagedFactory *ManagedFactory
 	// Repositories are the Project's Repositories in landing order (Spec
 	// code-central-848), the Home Repository among them. A Project stored
 	// without them has the Home Repository alone, as RepositoryList reads

@@ -278,6 +278,26 @@ var writesOnAcme = map[string]func(f fixture) error{
 		_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
 		return err
 	},
+	"set_managed_factory": func(f fixture) error {
+		_, err := f.core.SetManagedFactory(human, "acme", api.SetManagedFactoryInput{Host: "laptop", Path: "/src/acme"})
+		return err
+	},
+	"remove_managed_factory": func(f fixture) error {
+		_, err := f.core.RemoveManagedFactory(human, "acme", api.ManagedFactoryInput{})
+		return err
+	},
+	"start_managed_factory": func(f fixture) error {
+		_, err := f.core.StartManagedFactory(human, "acme", api.ManagedFactoryInput{})
+		return err
+	},
+	"drain_managed_factory": func(f fixture) error {
+		_, err := f.core.DrainManagedFactory(human, "acme", api.ManagedFactoryInput{})
+		return err
+	},
+	"force_stop_managed_factory": func(f fixture) error {
+		_, err := f.core.ForceStopManagedFactory(human, "acme", api.ManagedFactoryInput{})
+		return err
+	},
 	"set_permissions": func(f fixture) error {
 		_, err := f.core.SetPermissions(human, "acme", api.SetPermissionsInput{Allow: []string{"read"}})
 		return err

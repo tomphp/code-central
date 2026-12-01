@@ -320,6 +320,7 @@ func Run(t *testing.T, f Factory) {
 	runGitHubIssues(t, f)
 	runAzureBoards(t, f)
 	runCheckCommand(t, f)
+	runManagedFactory(t, f)
 	runAwaitingTriage(t, f)
 	runCIRuns(t, f)
 	runUsage(t, f)
