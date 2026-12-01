@@ -47,6 +47,9 @@ type FactoryView struct {
 	// HarnessName is what the Factory's Harness is called on screen
 	// ("Claude Code"); empty when it reports none.
 	HarnessName string `json:"harness_name,omitempty"`
+	// Managed marks a Managed Factory: one the service starts, supervises
+	// and stops for the Project.
+	Managed bool `json:"managed"`
 	// ReportsTo is the host of the Factory's Reporting Service, the
 	// service its Heartbeats reach, when that is another service sharing
 	// the Store; empty when it is this one.
@@ -70,6 +73,9 @@ type ReportHeartbeatInput struct {
 	// HarnessName is what the Factory's Harness is called on screen;
 	// left out by a Factory that doesn't report one.
 	HarnessName string `json:"harness_name,omitempty"`
+	// Managed is set by a Managed Factory: one the service runs, started
+	// with --managed.
+	Managed bool `json:"managed,omitempty"`
 	// PlanLimits are the Plan Limits the Factory last read from its
 	// Turns; left out when it has none. Plan Limits with neither window
 	// are none.

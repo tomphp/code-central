@@ -57,7 +57,7 @@ A Project's colour bar, whose colour is fixed by the Project's Key, so a Project
 _Avoid_: colour bar, project colour
 
 **Project Options**:
-The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns and Permissions, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
+The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns, Permissions and the Managed Factory, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
 _Avoid_: Project settings, preferences, config
 
 **Parallel Turns**:
@@ -116,6 +116,30 @@ _Avoid_: Available models, model catalogue
 **Factory**:
 A program outside Code Central that claims Tickets and runs agents on them to deliver work.
 _Avoid_: Controller, runner, orchestrator
+
+**Managed Factory**:
+A Factory the service starts, supervises and stops for a Project, on the host and in the clone the Project's settings name. A Project has at most one.
+_Avoid_: auto factory, service factory, background factory
+
+**Auto start**:
+The Managed Factory's setting that has the service start it with no Start from the human. A human Stop overrides it until the next Start.
+
+**Drain**:
+The stop that claims, resumes and lands nothing more, lets running Turns finish, then exits. It is a first Ctrl-C, or the Drain control.
+_Avoid_: graceful stop, soft stop
+
+**Force stop**:
+The stop that ends running Turns and keeps their Claims. It is a second Ctrl-C, the Force stop control, or the service stopping.
+_Avoid_: kill, hard stop
+
+**Factory Log**:
+The Managed Factory's output as its terminal would show it, plus the service's lines for each start, stop, exit and crash, kept on the service that runs it.
+
+**Failed** (a Managed Factory's status):
+It refused to start, or stopped for something only the human can fix. It isn't restarted until Start.
+
+**Factory Lease**:
+The claim one service on the Managed Factory's host holds on running it, in a Shared Store.
 
 **Harness**:
 The coding-agent CLI a Factory runs its Turns with: Claude Code (the default) or Copilot CLI. Each Factory runs one Harness, chosen when it starts. Other CLIs, such as Codex CLI, Gemini CLI or OpenCode, could become Harnesses.
@@ -429,7 +453,7 @@ A Repository's worktree for the Factory's Conversations: `<home>.worktrees/chat`
 _Avoid_: chat checkout, chat directory
 
 **Factory Status**:
-Whether a Project's Factories are **Online**, **Draining** (claiming nothing new while it finishes running turns) or **Offline** (no Heartbeat for three of its intervals, at least 90 seconds, or a stopping Heartbeat), as Code Central reads it from their Heartbeats. A Project's combined status is Online if any Factory is, else Draining if any is, else Offline, which is also a Project with no Heartbeat in the Store's record.
+Whether a Project's Factories are **Online**, **Draining** (claiming nothing new while it finishes running turns) or **Offline** (no Heartbeat for three of its intervals, at least 90 seconds, or a stopping Heartbeat), as Code Central reads it from their Heartbeats. A Project's combined status is Online if any Factory is, else Draining if any is, else Offline, which is also a Project with no Heartbeat in the Store's record. A Managed Factory is marked as one.
 _Avoid_: health, presence, liveness
 
 **Watcher**:
@@ -581,7 +605,7 @@ Who made a change: the human, an agent, or an Integration.
 _Avoid_: User, caller
 
 **Needs Me**:
-The Tickets waiting on the human before they can move, a Project's Base diverged or Base missing, a Repository missing, and each pushed commit's CI failed, CI cancelled or CI unavailable, one item per commit listing the Tickets waiting on it, and each Stopped Claim.
+The Tickets waiting on the human before they can move, a Project's Base diverged or Base missing, a Repository missing, and each pushed commit's CI failed, CI cancelled or CI unavailable, one item per commit listing the Tickets waiting on it, each Stopped Claim, and a Failed Managed Factory.
 _Avoid_: Inbox, blocked
 
 **Stopped** (Needs Me reason):

@@ -299,11 +299,11 @@ export function projectSettingsContract(driver: () => Driver) {
     const online = (await d.api.listProjects())[0].factory_status;
     expect(online.status).toBe("online");
     expect(online.factories).toEqual([
-      { name: "code-central-factory", host: "laptop", status: "online", note: "1 of 3 turns running", last_heartbeat: expect.any(String), interval_seconds: 30, chat: false },
+      { name: "code-central-factory", host: "laptop", status: "online", note: "1 of 3 turns running", last_heartbeat: expect.any(String), interval_seconds: 30, chat: false, managed: false },
     ]);
 
-    await d.reportHeartbeat("acme", { factory: "code-central-factory", host: "laptop", state: "online", interval_seconds: 30, chat: true });
-    expect((await d.api.listProjects())[0].factory_status.factories).toMatchObject([{ chat: true }]);
+    await d.reportHeartbeat("acme", { factory: "code-central-factory", host: "laptop", state: "online", interval_seconds: 30, chat: true, managed: true });
+    expect((await d.api.listProjects())[0].factory_status.factories).toMatchObject([{ chat: true, managed: true }]);
 
     await d.reportHeartbeat("acme", { factory: "code-central-factory", host: "laptop", state: "stopping", note: "stopped: drained", interval_seconds: 30 });
     const stopped = (await d.api.listProjects())[0].factory_status;

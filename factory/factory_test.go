@@ -8,18 +8,19 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tomoram/code-central/factory"
 	"github.com/tomoram/code-central/factory/factorytest"
 )
 
 func TestMain(m *testing.M) { factorytest.Main(m) }
 
-// refuses runs the Factory from dir and checks it refused to start,
-// saying why, without claiming anything.
+// refuses runs the Factory from dir and checks it refused to start with
+// the human-needed exit code, saying why, without claiming anything.
 func refuses(t *testing.T, h *factorytest.Rig, dir, why string, args ...string) {
 	t.Helper()
 	code, _, stderr := h.RunIn(dir, args...)
-	if code == 0 || !strings.Contains(stderr, why) {
-		t.Fatalf("exit %d, stderr %q; want a refusal saying %q", code, stderr, why)
+	if code != factory.ExitHumanNeeded || !strings.Contains(stderr, "code-central-factory: refusing to start: ") || !strings.Contains(stderr, why) {
+		t.Fatalf("exit %d, stderr %q; want exit %d refusing to start, saying %q", code, stderr, factory.ExitHumanNeeded, why)
 	}
 	if calls := h.Calls(); len(calls) != 0 {
 		t.Fatalf("a refused Factory ran claude: %+v", calls)
@@ -67,7 +68,7 @@ func TestTheFactoryRefusesToStartWhenClaudeIsOnlyTheNpmCmdShim(t *testing.T) {
 	}
 	code, _, stderr := h.Run()
 	for _, why := range []string{"claude.cmd, like the npm shim claude.cmd, can't carry a multi-line prompt", "irm https://claude.ai/install.ps1 | iex"} {
-		if code == 0 || !strings.Contains(stderr, why) {
+		if code != factory.ExitHumanNeeded || !strings.Contains(stderr, why) {
 			t.Errorf("exit %d, stderr %q; want a refusal saying %q", code, stderr, why)
 		}
 	}

@@ -39,6 +39,9 @@ type tracker struct {
 	// and the waits for a signal that have ended: the Factory has taken
 	// every signal once the second has caught up with the first.
 	signalsSent, signalWaitsEnded int
+	// controlsSent and controlWaitsEnded are the same for the control
+	// lines, and the end of stdin, a Managed Factory reads.
+	controlsSent, controlWaitsEnded int
 }
 
 // piece is one piece of the Factory's work in flight.
@@ -117,8 +120,11 @@ func (k *tracker) add(p *piece) func() {
 		once.Do(func() {
 			k.mu.Lock()
 			delete(k.open, id)
-			if p.name == factory.SignalWait {
+			switch p.name {
+			case factory.SignalWait:
 				k.signalWaitsEnded++
+			case factory.ControlWait:
+				k.controlWaitsEnded++
 			}
 			k.mu.Unlock()
 			k.h.changed()
@@ -160,6 +166,14 @@ func (k *tracker) signal() {
 	k.h.changed()
 }
 
+// control counts a control line, or the end of stdin, the test sends.
+func (k *tracker) control() {
+	k.mu.Lock()
+	k.controlsSent++
+	k.mu.Unlock()
+	k.h.changed()
+}
+
 // unsettled is every condition of settled that doesn't hold yet, and
 // whether one of them is outside the Factory, in the fake's files or in
 // Code Central, which tell the rig of no change.
@@ -192,6 +206,9 @@ func (k *tracker) unsettled() (unmet []string, outside bool) {
 	}
 	if k.signalsSent > k.signalWaitsEnded {
 		unmet = append(unmet, "a signal not yet taken")
+	}
+	if k.controlsSent > k.controlWaitsEnded {
+		unmet = append(unmet, "a control not yet read")
 	}
 	k.mu.Unlock()
 

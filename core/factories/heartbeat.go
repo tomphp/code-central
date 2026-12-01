@@ -37,6 +37,7 @@ type heartbeat struct {
 	interval   int
 	chat       bool
 	harness    string
+	managed    bool
 	at         time.Time
 	// limits are the Factory's Plan Limits as kept, observed_at capped
 	// at receipt, and reported are them as the Factory sent them; both
@@ -92,7 +93,7 @@ func (h heartbeat) status(now time.Time) api.FactoryStatusName {
 // one), changes what the human sees at now: so the Project's notice goes
 // out. A steady Factory's Heartbeat changes nothing.
 func noticed(prev heartbeat, seen bool, h heartbeat, now time.Time) bool {
-	return !seen || prev.status(now) != h.status(now) || prev.note != h.note || prev.chat != h.chat || prev.harness != h.harness ||
+	return !seen || prev.status(now) != h.status(now) || prev.note != h.note || prev.chat != h.chat || prev.harness != h.harness || prev.managed != h.managed ||
 		prev.service != h.service || !sameLimits(prev.limits, h.limits)
 }
 
@@ -112,7 +113,7 @@ func (hs *heartbeats) view(project, self string, now time.Time) api.FactoryStatu
 			reportsTo = h.serviceHost
 		}
 		v.Factories = append(v.Factories, api.FactoryView{Name: h.name, Host: h.host, Status: s, Note: h.note, LastHeartbeat: h.at,
-			IntervalSeconds: h.interval, Chat: h.chat, HarnessName: h.harness, ReportsTo: reportsTo})
+			IntervalSeconds: h.interval, Chat: h.chat, HarnessName: h.harness, Managed: h.managed, ReportsTo: reportsTo})
 		switch {
 		case s == api.FactoryOnline, s == api.FactoryDraining && v.Status == api.FactoryOffline:
 			v.Status = s
@@ -171,7 +172,7 @@ func (c *Factories) ReportHeartbeat(_ context.Context, key string, in api.Report
 	}
 	now = c.f.Now()
 	k := heartbeatKey{key, name, host}
-	h := heartbeat{name: name, host: host, state: in.State, note: note, interval: in.IntervalSeconds, chat: in.Chat, harness: trimmedTo(in.HarnessName, maxHarnessName), at: now, reported: reported,
+	h := heartbeat{name: name, host: host, state: in.State, note: note, interval: in.IntervalSeconds, chat: in.Chat, harness: trimmedTo(in.HarnessName, maxHarnessName), managed: in.Managed, at: now, reported: reported,
 		service: c.f.Service().ID, serviceHost: c.f.Service().Host}
 	hs := c.heartbeats
 	hs.mu.Lock()

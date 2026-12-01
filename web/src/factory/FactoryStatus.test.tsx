@@ -97,7 +97,7 @@ describe("Project Options Factories section", () => {
   });
 
   it("shows the service a Factory reports to when it is another", () => {
-    const factory = { host: "box", status: "online", note: "", last_heartbeat: "2026-01-01T00:00:00Z", interval_seconds: 30, chat: false } as const;
+    const factory = { host: "box", status: "online", note: "", last_heartbeat: "2026-01-01T00:00:00Z", interval_seconds: 30, chat: false, managed: false } as const;
     render(
       <FactoryList
         now={new Date("2026-01-01T00:00:00Z")}

@@ -158,8 +158,8 @@ func (f *factory) stopNote() string {
 	switch {
 	case f.stopReason != "":
 		return "stopped: " + f.stopReason
-	case f.stopSignal != nil:
-		return fmt.Sprintf("stopped on %v", f.stopSignal)
+	case f.stoppedBy != "":
+		return "stopped on " + f.stoppedBy
 	case f.drained:
 		return "stopped: drained"
 	}
@@ -177,7 +177,7 @@ func hostname() string {
 }
 
 func newFactoryHeartbeater(f *factory, timeout time.Duration) *heartbeater {
-	base := api.ReportHeartbeatInput{Factory: factoryName, Host: f.host, IntervalSeconds: max(1, int(f.o.poll/time.Second)), Chat: !f.o.noChat, HarnessName: f.harness.DisplayName()}
+	base := api.ReportHeartbeatInput{Factory: factoryName, Host: f.host, IntervalSeconds: max(1, int(f.o.poll/time.Second)), Chat: !f.o.noChat, HarnessName: f.harness.DisplayName(), Managed: f.o.managed}
 	return newHeartbeater(func(ctx context.Context, in api.ReportHeartbeatInput) error {
 		_, err := f.client.ReportHeartbeat(ctx, f.project, in)
 		return err
