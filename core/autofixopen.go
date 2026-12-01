@@ -48,16 +48,15 @@ func (c *Core) lockAutoFix(key string) func() {
 // autoFixPlan is what the sweep does for one Auto-fix ready item: open a
 // fix Ticket for failed, the first Ticket it lists, in the Repository
 // name with body and mark, or, when an auto fix Ticket marked for its
-// commit already exists, record that one. Its body is written only when
+// commit is already opened, record that one. Its body is written only when
 // the sweep opens the fix Ticket (autoFixBody), and a stopped item's mark
 // has the attempt past the limit.
 type autoFixPlan struct {
-	failed   domain.Ticket
-	name     string
-	where    string
-	body     string
-	mark     domain.AutoFixMark
-	existing int
+	failed domain.Ticket
+	name   string
+	body   string
+	mark   domain.AutoFixMark
+	opened int
 }
 
 // autoFixStatus is what Auto-fix makes of a CI item.
@@ -123,7 +122,7 @@ func (c *Core) autoFixItem(ctx context.Context, key string, k itemKey) error {
 		e := c.evaluate(r, p)
 		for _, it := range e.evaluated().ciItems.List {
 			if it.Repository == k.name && it.Commit == k.commit {
-				if plan, status = e.planAutoFix(it); status == autoFixReady && plan.existing == 0 {
+				if plan, status = e.planAutoFix(it); status == autoFixReady && plan.opened == 0 {
 					plan.body = e.autoFixBody(it, plan.mark)
 				}
 			}
@@ -133,10 +132,7 @@ func (c *Core) autoFixItem(ctx context.Context, key string, k itemKey) error {
 	if err != nil || status != autoFixReady {
 		return err
 	}
-	if plan.existing != 0 {
-		return c.recordFixTicket(ctx, key, plan.failed, plan.name, plan.existing)
-	}
-	_, err = c.openFixTicket(ctx, key, plan.failed, plan.name, plan.where, plan.body, &plan.mark, false)
+	_, err = c.openFixTicket(ctx, key, fixOpening{failed: plan.failed, name: plan.name, body: plan.body, mark: &plan.mark, opened: plan.opened})
 	return err
 }
 
@@ -159,9 +155,9 @@ func autoFixActs(p domain.Project) bool {
 // A Cancelled auto fix Ticket hands its failure back, on any commit that
 // carries it, so the Tickets it covered don't start again at attempt 1.
 // An open one covering it keeps it out of the evaluation's items, so the
-// sweep never reaches it. One already marked for its commit, left
-// unrecorded by a crash between the two writes, is recorded whatever the
-// limit.
+// sweep never reaches it. One already opened and marked for its commit,
+// left unrecorded by a crash before its response, is recorded whatever
+// the limit.
 func (e *evaluation) planAutoFix(it ci.Item) (autoFixPlan, autoFixStatus) {
 	p := e.p
 	if !autoFixActs(p) || it.Reason != api.ReasonCIFailed || !e.itemOptions(it.Tickets[0], it)[api.OptionNewFixTicket].Offered || landingPolicyIn(p, it.Repository).LandsByPullRequest() {
@@ -171,12 +167,12 @@ func (e *evaluation) planAutoFix(it ci.Item) (autoFixPlan, autoFixStatus) {
 	if res := ci.ResponseOf(p, record, it.Commit); !res.LandAnyway.IsZero() || res.FixTicket != 0 {
 		return autoFixPlan{}, autoFixLeaves
 	}
-	plan := autoFixPlan{failed: it.Tickets[0], name: it.Repository, where: inRepository(p, it.Repository)}
+	plan := autoFixPlan{failed: it.Tickets[0], name: it.Repository}
 	tickets := e.tickets()
 	if i := slices.IndexFunc(tickets, func(t domain.Ticket) bool {
 		return t.AutoFix != nil && t.AutoFix.Repository == record && t.AutoFix.Commit == it.Commit
 	}); i >= 0 {
-		plan.existing = tickets[i].Number
+		plan.opened = tickets[i].Number
 		return plan, autoFixReady
 	}
 	k := itemKey{it.Repository, it.Commit}

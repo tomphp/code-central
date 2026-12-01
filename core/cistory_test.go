@@ -31,19 +31,21 @@ type ciStep struct {
 	opened  *openedFix
 }
 
-// openedFix is a Fix Ticket a step opened for the CI failure of failed.
+// openedFix is a Fix Ticket a step opened, or recorded, for the CI
+// failure of failed. Its comment on failed is Auto-fix's, as the
+// integration Actor, when it is marked, and the human's when not.
 type openedFix struct {
 	id, spec, title string
 	mark            *api.AutoFixMarkView
 	failed, comment string
 }
 
-// ciStoryWorld is trackedWorld with acme-5 and acme-6 (on Spec acme-1)
-// and acme-8 (on Spec acme-7) Accepted a minute apart, in that order, and
-// nothing pushed.
+// ciStoryWorld is trackedWorld, over a fixWatchingStore, with acme-5 and
+// acme-6 (on Spec acme-1) and acme-8 (on Spec acme-7) Accepted a minute
+// apart, in that order, and nothing pushed.
 func ciStoryWorld(t *testing.T) fixture {
 	t.Helper()
-	f := trackedWorldOn(t, newFixture(t))
+	f := trackedWorldOn(t, fixWatchingFixture())
 	for _, n := range []int{5, 6, 8} {
 		f.moveTo(t, n, domain.Accepted)
 		f.clock.Advance(time.Minute)
@@ -91,9 +93,13 @@ func (f fixture) wantOpened(t *testing.T, step string, want openedFix) {
 	if fix.State != domain.Ready || fix.Spec.ID != want.spec || fix.Title != want.title || !reflect.DeepEqual(fix.AutoFix, want.mark) {
 		t.Errorf("%s: %s is %s %q on %q marked %+v, want Ready %q on %q marked %+v", step, want.id, fix.State, fix.Title, fix.Spec.ID, fix.AutoFix, want.title, want.spec, want.mark)
 	}
+	by := api.Human
+	if want.mark != nil {
+		by = api.Integration
+	}
 	comments := f.getTicket(t, want.failed).Comments
-	if len(comments) == 0 || comments[len(comments)-1].Body != want.comment {
-		t.Errorf("%s: %s comments %+v, want the last %q", step, want.failed, comments, want.comment)
+	if len(comments) == 0 || comments[len(comments)-1].Body != want.comment || comments[len(comments)-1].Actor != string(by) {
+		t.Errorf("%s: %s comments %+v, want the last %q by %s", step, want.failed, comments, want.comment, by)
 	}
 }
 
