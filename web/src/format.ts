@@ -13,6 +13,7 @@ export const REASON_LABEL: Record<NeedsMeReason, string> = {
   base_diverged: "Base diverged",
   base_missing: "Base missing",
   repository_missing: "Repository missing",
+  managed_factory_failed: "Managed Factory failed",
   pull_request_closed: "Pull request closed",
   to_merge: "To merge",
   ci_unavailable: "CI unavailable",
@@ -108,6 +109,10 @@ export function rowDetail(now: Date, r: NeedsMeRow): string {
       return r.repository_missing
         ? `${r.repository_missing.repository}: ${r.repository_missing.problem}`
         : "A Repository has no clone";
+    case "managed_factory_failed":
+      return r.managed_factory_failed
+        ? `On ${r.managed_factory_failed.host}: ${r.managed_factory_failed.reason}`
+        : "The Managed Factory failed";
     case "pull_request_closed":
       // With several Repositories each closed one is named by its
       // Repository (Spec code-central-848).

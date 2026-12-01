@@ -63,6 +63,7 @@ var enums = []Enum{
 	enumOf("CIConclusions", domain.CIConclusions),
 	enumOf("PullRequestStates", domain.PullRequestStates),
 	enumOf("FactoryStatusNames", api.FactoryStatusNames()),
+	enumOf("ManagedFactoryStatuses", api.ManagedFactoryStatuses()),
 	enumOf("BaseStates", api.BaseStates()),
 	enumOf("RecordKinds", api.RecordKinds()),
 	enumOf("ExternalStates", domain.ExternalStates),

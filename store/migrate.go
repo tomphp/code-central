@@ -107,6 +107,7 @@ var migrations = []MigrationStep{
 	{From: 60, Name: "add the Parallel Turns of a Project"},
 	{From: 61, Name: "add the Permissions of a Project"},
 	{From: 62, Name: "add the Managed Factory of a Project"},
+	{From: 63, Name: "add the Needs Me reason managed_factory_failed to the Focus Kinds"},
 }
 
 // githubIssuesRepositoryBecomesAList is format 46 to 47 (Spec

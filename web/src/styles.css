@@ -177,6 +177,7 @@ textarea { width: 100%; resize: vertical; }
 .reason-base_diverged { --rc: var(--r-failed); }
 .reason-base_missing { --rc: var(--r-failed); }
 .reason-repository_missing { --rc: var(--r-failed); }
+.reason-managed_factory_failed { --rc: var(--r-failed); }
 .reason-pull_request_closed { --rc: var(--r-failed); }
 .reason-to_merge { --rc: var(--r-landing); }
 .reason-ci_unavailable { --rc: var(--r-landing); }

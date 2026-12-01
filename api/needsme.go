@@ -41,6 +41,11 @@ const (
 	// other than a clone of its Clone URL, or cloning it failed. It is one
 	// item per Repository, with no Ticket.
 	ReasonRepositoryMissing NeedsMeReason = "repository_missing"
+	// ReasonManagedFactoryFailed is a Project whose Managed Factory
+	// stopped for something only the human can fix (Spec
+	// code-central-1368), until the human starts it. It is one item per
+	// Project, with no Ticket.
+	ReasonManagedFactoryFailed NeedsMeReason = "managed_factory_failed"
 	// ReasonPullRequestClosed is an Accepted Ticket under Pull Request
 	// whose pull request is closed or abandoned without merging
 	// (code-central-391); it clears if the pull request is reopened.
@@ -155,6 +160,10 @@ type NeedsMeRow struct {
 	// RepositoryMissing is the missing Repository's path, Clone URL,
 	// problem and fix (Repository missing, whose row has no Ticket).
 	RepositoryMissing *RepositoryMissingView `json:"repository_missing,omitempty"`
+	// ManagedFactoryFailed is the Failure's reason, the Managed Factory's
+	// host and the action that starts it (Managed Factory failed, whose
+	// row has no Ticket).
+	ManagedFactoryFailed *ManagedFactoryFailedView `json:"managed_factory_failed,omitempty"`
 	// NotLanded is the Repositories the Ticket has landed in and those it
 	// hasn't, with why (Accepted but not landed, while the Project has
 	// several Repositories).
@@ -207,6 +216,7 @@ var NeedsMeReasonViews = []NeedsMeReasonView{
 	{Reason: ReasonBaseDiverged, Meaning: "Base diverged: a Project's local base has diverged from the remote's; reconcile it by hand"},
 	{Reason: ReasonBaseMissing, Meaning: "Base missing: a Project's base branch exists nowhere; create it or change it in Options"},
 	{Reason: ReasonRepositoryMissing, Meaning: "Repository missing: the Factory has no clone of a Repository; clone it or set its local path"},
+	{Reason: ReasonManagedFactoryFailed, Meaning: "Managed Factory failed: a Project's Managed Factory stopped for something only you can fix; fix it and Start it"},
 	{Reason: ReasonPullRequestClosed, Meaning: "Pull request closed: Accepted with its pull request closed without merging"},
 	{Reason: ReasonToMerge, Meaning: "To merge: Accepted under Branch or Pull Request; merge it to the base"},
 	{Reason: ReasonCIUnavailable, Meaning: "CI unavailable: one item per pushed commit with no word of its CI 10 minutes after its push"},
