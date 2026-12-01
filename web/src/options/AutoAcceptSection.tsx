@@ -1,48 +1,32 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import { AUTO_ACCEPT_KINDS, type ApiError, type AutoAccept, type AutoAcceptKind, type ProjectRow } from "../api/types";
+import { AUTO_ACCEPT_KINDS, type AutoAccept, type AutoAcceptKind, type ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
 import { AUTO_ACCEPT_KIND_NAME } from "../ticket/autoAccept";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
+
+// kindsOn is the setting with every kind explicit: a kind it leaves out is off.
+const kindsOn = (setting: AutoAccept) =>
+  Object.fromEntries(AUTO_ACCEPT_KINDS.map((k) => [k, setting[k] ?? false])) as Record<AutoAcceptKind, boolean>;
 
 // AutoAcceptSection is the Project's Auto-accept setting (Spec
 // code-central-536): one checkbox per Auto-accept kind and one Save. Like
 // the other sections it follows the Project as read.
 export function AutoAcceptSection({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = project.auto_accept;
-  const [draft, setDraft] = useState<AutoAccept>(stored);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
   const id = useId();
-  useEffect(() => setDraft(stored), [stored]);
-
-  // A kind the setting leaves out is off.
-  const isOn = (setting: AutoAccept, kind: AutoAcceptKind) => setting[kind] ?? false;
-  const changed = AUTO_ACCEPT_KINDS.filter((k) => isOn(draft, k) !== isOn(stored, k));
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    const kinds: AutoAccept = {};
-    for (const k of changed) kinds[k] = isOn(draft, k);
-    api.setAutoAccept(project.key, kinds).then(
-      (v) => {
-        setDraft(v.auto_accept);
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const toggle = (kind: AutoAcceptKind, on: boolean) => {
-    setDraft({ ...draft, [kind]: on });
-    setError(undefined);
-    setSaved(false);
-  };
+  const { draft, edit, dirty, saved, error, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => kindsOn(p.auto_accept),
+    toInput: (d): AutoAccept => d,
+    save: (kinds) => api.setAutoAccept(project.key, kinds),
+  });
 
   return (
     <fieldset id="project-options-auto-accept" className="project-options-section" disabled={project.archived}>
       <legend>Auto-accept</legend>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <p id={`${id}-hint`} className="project-options-hint">
           While a kind is on, a Ticket of that kind that finishes is accepted for you at once, so it never waits in
           In Review. Turning a kind on accepts nothing already In Review. Prototypes and Map Tickets are never
@@ -53,20 +37,20 @@ export function AutoAcceptSection({ project }: { project: ProjectRow }) {
             <label>
               <input
                 type="checkbox"
-                checked={isOn(draft, kind)}
-                onChange={(e) => toggle(kind, e.target.checked)}
+                checked={draft[kind]}
+                onChange={(e) => edit({ [kind]: e.target.checked })}
                 aria-describedby={`${id}-hint`}
               />{" "}
               {AUTO_ACCEPT_KIND_NAME[kind]}
             </label>
           </div>
         ))}
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed.length}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed.length && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>

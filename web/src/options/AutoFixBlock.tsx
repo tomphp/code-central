@@ -1,9 +1,10 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import type { ApiError, AutoFixView, ProjectRow } from "../api/types";
+import type { AutoFixView, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
 import { Field } from "../controls/Field";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 
 // AutoFixDraft is the Auto-fix block's form: the limit as typed.
 interface AutoFixDraft {
@@ -25,37 +26,16 @@ const draftOf = (a: AutoFixView): AutoFixDraft => ({
 export function AutoFixBlock({ project }: { project: ProjectRow }) {
   const api = useApi();
   const stored = project.ci.auto_fix;
-  const [draft, setDraft] = useState<AutoFixDraft>(draftOf(stored));
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
   const id = useId();
-  const { on, fix_instructions, limit } = stored;
-  useEffect(() => setDraft({ on, instructions: fix_instructions, limit: String(limit) }), [on, fix_instructions, limit]);
-
-  const edit = (patch: Partial<AutoFixDraft>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setError(undefined);
-    setSaved(false);
-  };
-  const changed = draft.on !== on || draft.instructions !== fix_instructions || draft.limit !== String(limit);
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    api
-      .setAutoFix(project.key, { on: draft.on, fix_instructions: draft.instructions, limit: Number(draft.limit) })
-      .then(
-        (v) => {
-          setDraft(draftOf(v.ci.auto_fix));
-          setSaved(true);
-        },
-        (e: ApiError) => setError(e),
-      );
-  };
-  const invalid = (field: string) =>
-    error?.field === field ? { "aria-invalid": true, "aria-describedby": `${id}-error` } : undefined;
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => draftOf(p.ci.auto_fix),
+    toInput: (d) => ({ on: d.on, fix_instructions: d.instructions, limit: Number(d.limit) }),
+    save: (input) => api.setAutoFix(project.key, input),
+  });
 
   return (
-    <form onSubmit={save} role="group" aria-label="Auto-fix">
+    <form onSubmit={submit} role="group" aria-label="Auto-fix">
       <div className="project-options-choice">
         <label>
           <input
@@ -103,12 +83,12 @@ export function AutoFixBlock({ project }: { project: ProjectRow }) {
           {...invalid("limit")}
         />
       </Field>
-      {error && <Refusal id={`${id}-error`} error={error} />}
+      {error && <Refusal id={errorId} error={error} />}
       <div className="project-options-actions">
-        <Button type="submit" variant="primary" disabled={!changed}>
+        <Button type="submit" variant="primary" disabled={!dirty}>
           Save Auto-fix
         </Button>
-        {saved && !changed && (
+        {saved && (
           <span role="status" className="muted">
             Saved
           </span>

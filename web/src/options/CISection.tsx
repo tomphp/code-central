@@ -1,11 +1,12 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 import { useApi } from "../live";
-import type { ApiError, CISettings, ProjectRow, RepositoryView } from "../api/types";
+import type { CISettings, ProjectRow, RepositoryView } from "../api/types";
 import { Button } from "../controls/Button";
 import { Field } from "../controls/Field";
 import { AutoFixBlock } from "./AutoFixBlock";
 import { CIRules } from "./CIRules";
 import { Refusal } from "./Refusal";
+import { useProjectForm } from "./useProjectForm";
 import { WatcherStatus } from "./WatcherStatus";
 
 // CIDraft is the CI section's form: Ignored workflows as typed, one string.
@@ -61,50 +62,19 @@ function ignoredHint(repositories: RepositoryView[]): string {
 // Repositories. Like the Default Landing it follows the Project as read.
 export function CISection({ project }: { project: ProjectRow }) {
   const api = useApi();
-  const stored = ciDraft(project.ci);
-  const [draft, setDraft] = useState<CIDraft>(stored);
-  const [error, setError] = useState<ApiError>();
-  const [saved, setSaved] = useState(false);
   const id = useId();
-  const { tracking, patEnv, ignored } = stored;
-  useEffect(() => setDraft({ tracking, patEnv, ignored }), [tracking, patEnv, ignored]);
-
-  const edit = (patch: Partial<CIDraft>) => {
-    setDraft((d) => ({ ...d, ...patch }));
-    setError(undefined);
-    setSaved(false);
-  };
-  const save = (e: FormEvent) => {
-    e.preventDefault();
-    setError(undefined);
-    const change = {
-      tracking: draft.tracking,
-      pat_env: draft.patEnv,
-      ignored_workflows: workflowNames(draft.ignored),
-    };
-    api.setCITracking(project.key, change).then(
-      (v) => {
-        setDraft(ciDraft(v.ci));
-        setSaved(true);
-      },
-      (e: ApiError) => setError(e),
-    );
-  };
-  const changed =
-    draft.tracking !== tracking ||
-    draft.patEnv !== patEnv ||
-    workflowNames(draft.ignored).join(",") !==
-      workflowNames(ignored).join(",");
-  const invalid = (field: string) =>
-    error?.field === field
-      ? { "aria-invalid": true, "aria-describedby": `${id}-error` }
-      : undefined;
+  const { draft, edit, dirty, saved, error, invalid, submit, errorId } = useProjectForm({
+    project,
+    toDraft: (p) => ciDraft(p.ci),
+    toInput: (d) => ({ tracking: d.tracking, pat_env: d.patEnv, ignored_workflows: workflowNames(d.ignored) }),
+    save: (change) => api.setCITracking(project.key, change),
+  });
   const azurePipelines = watched(project.repositories).some((r) => r.ci.provider === "azure_pipelines");
 
   return (
     <fieldset id="project-options-ci" className="project-options-section" disabled={project.archived}>
       <legend>CI</legend>
-      <form onSubmit={save}>
+      <form onSubmit={submit}>
         <div className="project-options-choice">
           <label>
             <input
@@ -113,7 +83,7 @@ export function CISection({ project }: { project: ProjectRow }) {
               onChange={(e) => edit({ tracking: e.target.checked })}
               aria-describedby={
                 error?.field === "tracking"
-                  ? `${id}-tracking ${id}-error`
+                  ? `${id}-tracking ${errorId}`
                   : `${id}-tracking`
               }
               aria-invalid={error?.field === "tracking" || undefined}
@@ -157,12 +127,12 @@ export function CISection({ project }: { project: ProjectRow }) {
             {...invalid("ignored_workflows")}
           />
         </Field>
-        {error && <Refusal id={`${id}-error`} error={error} />}
+        {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">
-          <Button type="submit" variant="primary" disabled={!changed}>
+          <Button type="submit" variant="primary" disabled={!dirty}>
             Save
           </Button>
-          {saved && !changed && (
+          {saved && (
             <span role="status" className="muted">
               Saved
             </span>
