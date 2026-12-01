@@ -129,6 +129,12 @@ func TestTheFactoryRefusesBadFlags(t *testing.T) {
 	refuses(t, h, h.Repo, "--poll must be at least 5s", "--poll", "4s")
 }
 
+func TestTheFactoryRefusesAFlagItDoesNotKnow(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	refuses(t, h, h.Repo, "flag provided but not defined: -nope", "--nope")
+}
+
 func TestTheFactoryRefusesTheParallelFlagAndPointsToProjectOptions(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())

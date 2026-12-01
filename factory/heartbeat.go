@@ -11,7 +11,7 @@ import (
 )
 
 // The Factory's Heartbeats (Spec code-central-305): one on each poll, one
-// on the first Ctrl-C and each drain wait, and a last stopping one on exit.
+// on a drain and each drain wait, and a last stopping one on exit.
 // They are posted off the poll, newest first, so a refused or hung Code
 // Central never stops, slows or fails a poll.
 

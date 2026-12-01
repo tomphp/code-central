@@ -120,7 +120,8 @@ type Env struct {
 	Signals <-chan os.Signal
 	// Stdin is where a Managed Factory (--managed) reads its controls, a
 	// line each: drain drains, as the first Ctrl-C does; stop, or its
-	// end, stops the turns at once. Any other Factory ignores it.
+	// end, stops the turns at once. Any other Factory ignores it. Nil
+	// means none come.
 	Stdin io.Reader
 	// Work, if set, hears of the Factory's work in flight, so that a test
 	// knows when it has settled. The binary sets none.
@@ -294,10 +295,11 @@ func Run(ctx context.Context, args []string, e Env) int {
 	startingUp := work{e.Work}.busy("starting up")
 	o, err := parseFlags(args, e.Stderr)
 	if err != nil {
-		if !errors.Is(err, flag.ErrHelp) {
-			fmt.Fprintln(e.Stderr, "code-central-factory: refusing to start:", err)
-		}
 		startingUp()
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		fmt.Fprintln(e.Stderr, "code-central-factory: refusing to start:", err)
 		return ExitHumanNeeded
 	}
 	f, err := start(e, o)
@@ -320,7 +322,7 @@ func Run(ctx context.Context, args []string, e Env) int {
 	ctx, f.stop = context.WithCancel(ctx)
 	defer f.stop()
 	go f.watchSignals(ctx, f.starting("the signal watch"))
-	if o.managed {
+	if o.managed && e.Stdin != nil {
 		go f.readControls(ctx, e.Stdin, f.starting("the control reader"))
 	}
 	f.events.start()

@@ -78,6 +78,21 @@ func TestAManagedFactoryStopsWhenItsStdinCloses(t *testing.T) {
 	wantFactory(t, h, api.FactoryOffline, "stopped on stdin closing")
 }
 
+func TestAManagedFactoryStopsWhenItsStdinClosesWhileDraining(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	id := h.ReadyTicket("Long job")
+	h.Script(id, factorytest.Wait())
+	r := h.Start("--managed")
+	h.WantCalls(1)
+
+	r.Control("drain")
+	r.Settle()
+	r.WantOutput("waiting on 1 running turn(s)")
+	r.CloseStdin()
+	killed(t, h, r, id)
+}
+
 func TestAManagedFactoryIgnoresALineItDoesNotKnow(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
@@ -108,10 +123,13 @@ func TestAFactoryNotManagedIgnoresItsStdin(t *testing.T) {
 	}
 }
 
-func TestTheUsageLeavesOutTheManagedFlag(t *testing.T) {
+func TestTheHelpExitsOKLeavingOutTheManagedFlag(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
-	_, _, stderr := h.Run("--help")
+	code, _, stderr := h.Run("--help")
+	if code != 0 {
+		t.Errorf("exit code %d, want 0: asking for help isn't a refusal", code)
+	}
 	if !strings.Contains(stderr, "-harness") || strings.Contains(stderr, "managed") {
 		t.Errorf("usage %q: want the flags but not --managed, which only the service passes", stderr)
 	}

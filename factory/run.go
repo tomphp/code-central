@@ -62,7 +62,7 @@ func (f *factory) loop(ctx context.Context) {
 // pollName names the poll in progress.
 func (f *factory) pollName() string { return "poll " + strconv.Itoa(f.polls) }
 
-// untilDraining is ctx, ended also by the first Ctrl-C: a long-poll's
+// untilDraining is ctx, ended also by a drain: a long-poll's
 // context, as draining closes the long-polls.
 func (f *factory) untilDraining(ctx context.Context) (context.Context, context.CancelFunc) {
 	ctx, cancel := context.WithCancel(ctx)
