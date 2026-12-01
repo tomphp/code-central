@@ -57,12 +57,20 @@ A Project's colour bar, whose colour is fixed by the Project's Key, so a Project
 _Avoid_: colour bar, project colour
 
 **Project Options**:
-The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
+The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns and Permissions, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
 _Avoid_: Project settings, preferences, config
 
 **Parallel Turns**:
 The most Claim Turns each of a Project's Factories runs at once. It is set in the Factories section of Project Options, from 1 to 20, and is 3 until the human sets it. Chat replies don't count toward it. A Factory reads it on every poll, and saving it wakes the Project's Factories. Lowering it stops no running Turn: the Factory just starts none until it is under the new limit.
 _Avoid_: parallelism, concurrency, max parallel, slots, `--parallel`
+
+**Permissions**:
+A Project's two lists of Permission Rules: what its Turns may do without asking (allow) and what they may never do (deny). They are set in the Factories section of Project Options, by the human alone, and are the defaults (allow `write`, `read` and `shell(git:*)`, deny `shell(git push:*)`) until the human sets them. Every Harness applies them, translating each rule into its own flags. The Factory also adds a rule to the allow list when the human answers a denial Round "allow for project". A Factory reads them on every poll, and saving them wakes the Project's Factories. What every Turn needs, the Check Commands and the Code Central MCP server, is allowed outside the lists.
+_Avoid_: allowed tools, tool rules
+
+**Permission Rule**:
+One entry in Permissions, written the same for every Harness: a kind (`write`, `read`, `shell`, `url` or `mcp`), alone or with an argument, such as `write(src/**)`, `shell(go test:*)`, `url(go.dev)` or `mcp(github/get_issue)`. A path is relative to the worktree, and `**` is a glob. A Harness may translate an allow rule more broadly than written, but never a deny rule more narrowly.
+_Avoid_: pattern, allow-tool rule
 
 **Store**:
 Where Code Central keeps the Projects' records, Options, CI Runs and Usage. A service opens one Store, of one Store Kind.
@@ -118,7 +126,7 @@ A Harness's display name, such as "Claude Code" or "Copilot CLI", which the Fact
 _Avoid_: harness label, tool name
 
 **Harness Args**:
-What follows `--` on the Factory's command line: flags of its Harness, passed as given to every start and resume. The Harness refuses the ones the Factory sets itself.
+What follows `--` on the Factory's command line: flags of its Harness, passed as given to every start and resume. The Harness refuses the ones the Factory sets itself, including the flags it translates Permissions to: Claude Code's `--allowedTools`, `--allowed-tools`, `--disallowedTools` and `--disallowed-tools`, and Copilot CLI's `--allow-tool` and `--deny-tool`.
 _Avoid_: Claude Args, passthrough args
 
 **Turn**:

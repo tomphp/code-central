@@ -13,6 +13,10 @@ import (
 // about it; "" is "the Factory sets <flag> itself".
 type ReservedFlags map[string]string
 
+// UsePermissions is what to say about a flag the Factory sets from the
+// Project's Permissions.
+const UsePermissions = "set Permissions in Project Options"
+
 // Check refuses a Harness Arg the Factory sets itself, in its --flag or
 // --flag=value form, and a bare --, saying why it refuses that.
 func (r ReservedFlags) Check(args []string, dashDash string) error {

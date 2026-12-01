@@ -66,13 +66,17 @@ func TestATurnThatEndsWithDenialsAndNoExitGetsARoundOfOneQuestionPerDistinctCall
 	}
 	for i, cmd := range []string{"npm install", "rm -rf build"} {
 		q := qs[i]
-		if !strings.Contains(q.Title, cmd) || !strings.Contains(q.Body, "Bash("+cmd+")") {
-			t.Errorf("Question %d = %q / %q; want it to name the call %q", i+1, q.Title, q.Body, cmd)
+		rule := "shell(" + cmd + ")"
+		if !strings.Contains(q.Title, rule) || !strings.Contains(q.Body, `Bash {"command":"`+cmd+`"}`) {
+			t.Errorf("Question %d = %q / %q; want it to name the call %q and its rule", i+1, q.Title, q.Body, cmd)
 		}
-		for _, answer := range []string{"allow", "allow <pattern>", "deny <why>"} {
-			if !strings.Contains(q.Body, answer) {
-				t.Errorf("Question %d's body doesn't offer %q: %q", i+1, answer, q.Body)
+		for _, want := range []string{"Claude Code denied this call", "Permission Rule", "`allow`", "`allow <rule>`", "`allow for project`", "`allow for project <rule>`", "`deny <why>`"} {
+			if !strings.Contains(q.Body, want) {
+				t.Errorf("Question %d's body doesn't say %q: %q", i+1, want, q.Body)
 			}
+		}
+		if strings.Contains(q.Body, "auto mode") || strings.Contains(q.Body, "Bash(") {
+			t.Errorf("Question %d's body speaks the Harness's terms: %q", i+1, q.Body)
 		}
 	}
 	if len(tk.FailureReports) != 0 {
@@ -80,7 +84,7 @@ func TestATurnThatEndsWithDenialsAndNoExitGetsARoundOfOneQuestionPerDistinctCall
 	}
 }
 
-func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *testing.T) {
+func TestTheRulesTheHumanAllowsArePassedOnThatClaimsLaterRunsOnly(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())
 	id := h.ReadyTicket("Needs npm")
@@ -95,7 +99,7 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	// The resume waits so the state file is read while its Claim is held:
 	// the turn's ending wakes a poll that drops it.
 	h.Script(id, factorytest.Wait(), factorytest.Finish("Installed."), factorytest.Result("success"))
-	for i, answer := range []string{"allow", "deny it wipes my cache", "Allow Bash(curl:*)"} {
+	for i, answer := range []string{"allow shell(npm install)", "deny it wipes my cache", "Allow shell(curl:*)"} {
 		q := tk.Rounds[0].Questions[i]
 		if _, err := h.Human().Answer(context.Background(), h.Project, api.AnswerInput{Ticket: api.Ref(id), Question: q.Number, Text: answer}); err != nil {
 			t.Fatal(err)
@@ -104,13 +108,13 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	r.Poll()
 
 	resume := h.WantCalls(2)[1]
-	if got, _ := resume.Flag("--allowedTools"); got != "Bash(npm install),Bash(curl:*)" {
-		t.Errorf("--allowedTools %q, want the allowed call and the allowed pattern", got)
+	if got, _ := resume.Flag("--allowedTools"); got != "mcp__code-central,Edit,Write,Read,Bash(git:*),Bash(npm install),Bash(curl:*)" {
+		t.Errorf("--allowedTools %q, want the Project's and then the allowed rules", got)
 	}
 	if !strings.Contains(resume.Prompt, "it wipes my cache") {
 		t.Errorf("prompt %q: want the reason for the denial", resume.Prompt)
 	}
-	if got := stateAllowedTools(t, h, resume.Claim); !slices.Equal(got, []string{"Bash(npm install)", "Bash(curl:*)"}) {
+	if got := stateAllowed(t, h, resume.Claim); !slices.Equal(got, []string{"shell(npm install)", "shell(curl:*)"}) {
 		t.Errorf("the state file allows %q for the Claim", got)
 	}
 	h.Continue(id)
@@ -120,8 +124,8 @@ func TestWhatTheHumanAllowsIsPassedAsAllowedToolsOnThatClaimsLaterRunsOnly(t *te
 	other := h.ReadyTicket("Other work")
 	r.Poll()
 	h.WantState(other, domain.InReview)
-	if c := callsFor(h, other)[0]; c.Has("--allowedTools") {
-		t.Errorf("another Claim's run got --allowedTools: %q", c.Args)
+	if got, _ := callsFor(h, other)[0].Flag("--allowedTools"); strings.Contains(got, "npm") || strings.Contains(got, "curl") {
+		t.Errorf("another Claim's run got --allowedTools %q", got)
 	}
 }
 
@@ -146,8 +150,11 @@ func TestDenialsOnATurnThatFinishedAreListedInAComment(t *testing.T) {
 	if body == "" {
 		t.Fatalf("no comment lists the denials: %+v", tk.Comments)
 	}
-	if strings.Count(body, "Bash(golangci-lint run)") != 1 {
-		t.Errorf("comment %q: want the denied call listed once", body)
+	if strings.Count(body, "`shell(golangci-lint run)`") != 1 {
+		t.Errorf("comment %q: want the denied call listed once, as its Permission Rule", body)
+	}
+	if !strings.Contains(body, "Project Options") || !strings.Contains(body, "Permissions") {
+		t.Errorf("comment %q: want it to point at Permissions in Project Options", body)
 	}
 	if len(tk.Rounds) != 0 {
 		t.Errorf("a finished turn's denials got a Round: %+v", tk.Rounds)
@@ -200,7 +207,7 @@ func TestAHookRefusalOnATurnThatFinishedIsNotListedAsADenial(t *testing.T) {
 			body = c.Body
 		}
 	}
-	if !strings.Contains(body, "Bash(golangci-lint run)") {
+	if !strings.Contains(body, "shell(golangci-lint run)") {
 		t.Fatalf("comments %+v: want one listing the real denial", tk.Comments)
 	}
 	if strings.Contains(body, "python3") {
@@ -334,9 +341,9 @@ func TestAnExpiredLoginStopsTheFactory(t *testing.T) {
 	}
 }
 
-// stateAllowedTools is the allowed tools the Factory's state file holds
-// for claimID.
-func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []string {
+// stateAllowed is the allowed rules the Factory's state file holds for
+// claimID.
+func stateAllowed(t *testing.T, h *factorytest.Rig, claimID string) []string {
 	t.Helper()
 	b, err := h.ReadStateFile()
 	if err != nil {
@@ -344,8 +351,8 @@ func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []strin
 	}
 	var doc struct {
 		Claims []struct {
-			ClaimID      string   `json:"claim_id"`
-			AllowedTools []string `json:"allowed_tools"`
+			ClaimID string   `json:"claim_id"`
+			Allowed []string `json:"allowed"`
 		} `json:"claims"`
 	}
 	if err := json.Unmarshal(b, &doc); err != nil {
@@ -353,7 +360,7 @@ func stateAllowedTools(t *testing.T, h *factorytest.Rig, claimID string) []strin
 	}
 	for _, c := range doc.Claims {
 		if c.ClaimID == claimID {
-			return c.AllowedTools
+			return c.Allowed
 		}
 	}
 	t.Fatalf("the state file doesn't hold Claim %s: %s", claimID, b)

@@ -104,6 +104,9 @@ type Project struct {
 	// ParallelTurns is the Project's Parallel Turns as saved; 0 until the
 	// human sets it, when ParallelTurnsOrDefault reads the default.
 	ParallelTurns int
+	// Permissions are the Project's Permissions as saved; nil until the
+	// human saves them, when PermissionsOrDefault reads the defaults.
+	Permissions *Permissions
 	// Repositories are the Project's Repositories in landing order (Spec
 	// code-central-848), the Home Repository among them. A Project stored
 	// without them has the Home Repository alone, as RepositoryList reads

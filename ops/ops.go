@@ -258,6 +258,10 @@ var all = []entry{
 	// HTTP only.
 	defined(SetCheckCommand),
 	defined(SetParallelTurns),
+	// Permissions (Spec code-central-1357): over HTTP only, the human's
+	// to set and the Factory's to add one allow rule to.
+	defined(SetPermissions),
+	defined(AllowPermissionRule),
 	// Repositories (Spec code-central-848): the human's alone, over HTTP
 	// and the CLI's repository command, never MCP.
 	defined(AddRepository),

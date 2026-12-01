@@ -351,7 +351,7 @@ func TestATurnPassesItsFlagsThenTheChoiceThenTheHarnessArgsThenThePrompt(t *test
 			turn := tt.turn("turn-1")
 			turn.Resume = tc.resume
 			turn.Model, turn.Effort = "opus", "high"
-			turn.AllowedTools = []string{"Bash(git:*)", "Read"}
+			turn.Permissions = factorytest.Permissions(t, []string{"shell(git:*)", "read"}, []string{"shell(git push:*)"})
 			turn.SystemPrompt = "You work on Tickets."
 			turn.AddDirs = []string{"../spec"}
 
@@ -363,7 +363,7 @@ func TestATurnPassesItsFlagsThenTheChoiceThenTheHarnessArgsThenThePrompt(t *test
 			}
 			want := append([]string{"-p", tc.sessionArg, turn.Session, "--output-format", "stream-json", "--verbose"}, tc.mode...)
 			want = append(want, "--model", "opus", "--effort", "high",
-				"--allowedTools", "Bash(git:*),Read", "--append-system-prompt", "You work on Tickets.", "--add-dir", "../spec",
+				"--allowedTools", "mcp__code-central,Bash(git:*),Read", "--disallowedTools", "Bash(git push:*)", "--append-system-prompt", "You work on Tickets.", "--add-dir", "../spec",
 				"--chrome", "--add-dir", "../other", "--", turn.Prompt)
 			if got := calls[0].Args; !slices.Equal(got, want) {
 				t.Errorf("claude got the args\n%q\nwant\n%q", got, want)
@@ -372,14 +372,14 @@ func TestATurnPassesItsFlagsThenTheChoiceThenTheHarnessArgsThenThePrompt(t *test
 	}
 }
 
-func TestATurnWithNoChoiceToolsSystemPromptOrAddedDirsPassesNoneOfTheirFlags(t *testing.T) {
+func TestATurnWithNoChoiceDenyRulesSystemPromptOrAddedDirsPassesNoneOfTheirFlags(t *testing.T) {
 	t.Parallel()
 	tt := newTurnTest(t, options{})
 
 	tt.run("turn-1", factorytest.Result("success"))
 
 	c := tt.h.Calls()[0]
-	for _, flag := range []string{"--model", "--effort", "--allowedTools", "--append-system-prompt", "--add-dir"} {
+	for _, flag := range []string{"--model", "--effort", "--disallowedTools", "--append-system-prompt", "--add-dir"} {
 		if c.Has(flag) {
 			t.Errorf("claude got %s: %q", flag, c.Args)
 		}

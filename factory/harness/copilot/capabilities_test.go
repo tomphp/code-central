@@ -16,16 +16,12 @@ func TestCopilotDetectsReviewsAndDenialsButReportsNoPlanLimits(t *testing.T) {
 	if c := h.Capabilities(); c != (harness.Capabilities{ReviewDetection: true}) {
 		t.Errorf("Capabilities %+v, want review detection only", c)
 	}
-	rules := h.Denials()
-	if rules == nil {
+	if h.Denials() == nil {
 		t.Fatal("Denials is nil")
-	}
-	if rules.RuleName() != "--allow-tool rule" || rules.RuleExample() != "shell(npm:*)" {
-		t.Errorf("rule named %q, example %q", rules.RuleName(), rules.RuleExample())
 	}
 }
 
-func TestADeniedCallBecomesTheAllowToolRuleThatAllowsIt(t *testing.T) {
+func TestADeniedCallBecomesThePermissionRuleThatAllowsIt(t *testing.T) {
 	t.Parallel()
 	rules := copilot.New(copilot.Options{}).Denials()
 	for _, c := range []struct {
@@ -35,13 +31,25 @@ func TestADeniedCallBecomesTheAllowToolRuleThatAllowsIt(t *testing.T) {
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{"command":"touch denied.txt","description":"x"}`)}, "shell(touch:*)"},
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{"command":"  npm\tinstall"}`)}, "shell(npm:*)"},
 		{harness.Denial{Tool: "bash", Input: json.RawMessage(`{}`)}, "shell"},
-		{harness.Denial{Tool: "github-mcp-create_issue", Input: json.RawMessage(`{}`), MCPServer: "github-mcp"}, "github-mcp"},
-		{harness.Denial{Tool: "edit", Input: json.RawMessage(`{"path":"/a/b.go"}`)}, "write"},
+		{harness.Denial{Tool: "github-mcp-create_issue", Input: json.RawMessage(`{}`), MCPServer: "github-mcp"}, "mcp(github-mcp)"},
+		{harness.Denial{Tool: "edit", Input: json.RawMessage(`{"path":"/work/acme-7/b.go"}`)}, "write"},
 		{harness.Denial{Tool: "create", Input: json.RawMessage(`{"path":"/a/c.go"}`)}, "write"},
-		{harness.Denial{Tool: "web_fetch", Input: json.RawMessage(`{"url":"https://example.com"}`)}, "web_fetch"},
+		{harness.Denial{Tool: "view", Input: json.RawMessage(`{"path":"/work/acme-7/go.mod"}`)}, "read"},
+		{harness.Denial{Tool: "web_fetch", Input: json.RawMessage(`{"url":"https://example.com"}`)}, "url"},
 	} {
-		if got := rules.Rule(c.d); got != c.want {
-			t.Errorf("%s %s: rule %q, want %q", c.d.Tool, c.d.Input, got, c.want)
+		got, ok := rules.Rule(c.d, "/work/acme-7")
+		if !ok || got.String() != c.want {
+			t.Errorf("%s %s: rule %q (%v), want %q", c.d.Tool, c.d.Input, got, ok, c.want)
+		}
+	}
+}
+
+func TestADeniedCopilotCallNoPermissionRuleKindCoversHasNoRule(t *testing.T) {
+	t.Parallel()
+	rules := copilot.New(copilot.Options{}).Denials()
+	for _, tool := range []string{"task", "glob"} {
+		if got, ok := rules.Rule(harness.Denial{Tool: tool, Input: json.RawMessage(`{}`)}, "/work/acme-7"); ok {
+			t.Errorf("%s: rule %q, want none", tool, got)
 		}
 	}
 }

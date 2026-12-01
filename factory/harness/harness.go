@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/domain"
 )
 
 // Harness runs Turns of one coding-agent CLI.
@@ -69,12 +70,11 @@ type Prompts interface {
 
 // DenialRules is how a Harness allows the calls it denied.
 type DenialRules interface {
-	// Rule is the rule that allows d, as a Turn's AllowedTools holds it.
-	Rule(d Denial) string
-	// RuleName is what the Harness calls a rule, and RuleExample one
-	// the human could answer with.
-	RuleName() string
-	RuleExample() string
+	// Rule is the Permission Rule that allows d, a call made in the
+	// worktree dir, and whether any does: false for a call no Permission
+	// Rule kind covers. A path in dir is made relative to it; one outside
+	// gives the whole kind.
+	Rule(d Denial, dir string) (domain.PermissionRule, bool)
 }
 
 // JoinArgs joins args with spaces, quoting any that holds a space.
@@ -126,9 +126,13 @@ type Turn struct {
 	// Model and Effort are the Turn's Model Choice; empty is the
 	// Harness's own default.
 	Model, Effort string
-	AllowedTools  []string
-	SystemPrompt  string
-	Prompt        string
+	// Permissions are what the Turn may do without asking, which the
+	// Harness translates into its own flags (ADR 0081). It never narrows
+	// a deny rule: one it can't express is left out and passed to
+	// OnDenyLeftOut.
+	Permissions  domain.Permissions
+	SystemPrompt string
+	Prompt       string
 	// UsageKind is the kind the main session's model responses are
 	// posted under: a Claim's Stage Guide name, or chat.
 	UsageKind string
@@ -139,6 +143,9 @@ type Turn struct {
 	OnPlanLimits func(api.PlanLimits)
 	// Linef prints a line about the Turn, such as why it couldn't start.
 	Linef func(format string, args ...any)
+	// OnDenyLeftOut gets the deny rules the Harness can't express, left
+	// out of the Turn's flags, before it starts.
+	OnDenyLeftOut func(rules []domain.PermissionRule)
 	// BeforeStart is called once the Turn is sure to start, just before
 	// its process does.
 	BeforeStart func()
@@ -174,6 +181,9 @@ func (t Turn) WithDefaults() Turn {
 	}
 	if t.Linef == nil {
 		t.Linef = func(string, ...any) {}
+	}
+	if t.OnDenyLeftOut == nil {
+		t.OnDenyLeftOut = func([]domain.PermissionRule) {}
 	}
 	if t.BeforeStart == nil {
 		t.BeforeStart = func() {}

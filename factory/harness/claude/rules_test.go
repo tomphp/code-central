@@ -2,34 +2,57 @@ package claude_test
 
 import (
 	"encoding/json"
+	"path/filepath"
 	"testing"
 
 	"github.com/tomoram/code-central/factory/harness"
 	"github.com/tomoram/code-central/factory/harness/claude"
 )
 
-func TestADeniedCallBecomesTheAllowedToolsRuleThatAllowsIt(t *testing.T) {
+func TestADeniedCallBecomesThePermissionRuleThatAllowsIt(t *testing.T) {
 	t.Parallel()
 	rules := claude.New(claude.Options{}).Denials()
+	wt := filepath.FromSlash("/work/acme-7")
 	for _, c := range []struct{ tool, input, want string }{
-		{"Bash", `{"command":"npm install"}`, "Bash(npm install)"},
-		{"Edit", `{"file_path":"/a/b.go"}`, "Edit(/a/b.go)"},
-		{"WebFetch", `{"url":"https://example.com/x?y=1"}`, "WebFetch(domain:example.com)"},
-		{"WebFetch", `{"url":"not a url"}`, "WebFetch"},
-		{"Bash", `{}`, "Bash"},
-		{"mcp__code-central__finish", `{"ticket":"a-1"}`, "mcp__code-central__finish"},
+		{"Bash", `{"command":"npm install"}`, "shell(npm install)"},
+		{"Bash", `{}`, "shell"},
+		{"Bash", `{"command":"echo \"(\""}`, "shell(echo:*)"},
+		{"Bash", `{"command":"echo a:*"}`, "shell(echo:*)"},
+		{"Bash", `{"command":"(cd x && make"}`, "shell"},
+		{"Edit", pathInput("file_path", wt, "src/b.go"), "write(src/b.go)"},
+		{"Write", pathInput("file_path", wt, "c.go"), "write(c.go)"},
+		{"NotebookEdit", pathInput("notebook_path", wt, "n.ipynb"), "write(n.ipynb)"},
+		{"Edit", `{"file_path":"src/rel.go"}`, "write(src/rel.go)"},
+		{"Edit", pathInput("file_path", filepath.Dir(wt), "elsewhere/x.go"), "write"},
+		{"Write", pathInput("file_path", wt+"0", "x.go"), "write"},
+		{"Edit", `{}`, "write"},
+		{"Read", pathInput("file_path", wt, "go.mod"), "read(go.mod)"},
+		{"Read", pathInput("file_path", filepath.Dir(wt), ".netrc"), "read"},
+		{"WebFetch", `{"url":"https://example.com/x?y=1"}`, "url(example.com)"},
+		{"WebFetch", `{"url":"not a url"}`, "url"},
+		{"mcp__github__create_issue", `{"title":"x"}`, "mcp(github/create_issue)"},
+		{"mcp__github", `{}`, "mcp(github)"},
 	} {
-		if got := rules.Rule(harness.Denial{Tool: c.tool, Input: json.RawMessage(c.input)}); got != c.want {
-			t.Errorf("%s %s: rule %q, want %q", c.tool, c.input, got, c.want)
+		got, ok := rules.Rule(harness.Denial{Tool: c.tool, Input: json.RawMessage(c.input)}, wt)
+		if !ok || got.String() != c.want {
+			t.Errorf("%s %s: rule %q (%v), want %q", c.tool, c.input, got, ok, c.want)
 		}
 	}
 }
 
-func TestClaudeNamesItsRuleAndGivesAnExample(t *testing.T) {
+// pathInput is a tool input whose field is the path rel under dir.
+func pathInput(field, dir, rel string) string {
+	b, _ := json.Marshal(map[string]string{field: filepath.Join(dir, filepath.FromSlash(rel))})
+	return string(b)
+}
+
+func TestADeniedCallNoPermissionRuleKindCoversHasNoRule(t *testing.T) {
 	t.Parallel()
 	rules := claude.New(claude.Options{}).Denials()
-	if rules.RuleName() != "--allowedTools rule" || rules.RuleExample() != "Bash(npm test:*)" {
-		t.Errorf("rule named %q, example %q", rules.RuleName(), rules.RuleExample())
+	for _, tool := range []string{"Task", "WebSearch", "Glob"} {
+		if got, ok := rules.Rule(harness.Denial{Tool: tool, Input: json.RawMessage(`{}`)}, "/work/acme-7"); ok {
+			t.Errorf("%s: rule %q, want none", tool, got)
+		}
 	}
 }
 

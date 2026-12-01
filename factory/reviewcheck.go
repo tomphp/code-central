@@ -44,7 +44,5 @@ func (f *factory) checkReview(ctx context.Context, t *turn, tk api.TicketView, r
 	}
 	body := "code-central-factory: this finish skipped the code-review skill. No turn of the Claim (session " + c.SessionID +
 		") called it, and the branch changes files beyond docs and Markdown. Run a review of " + tk.Branch + " before accepting it, or send the Ticket back."
-	if _, err := f.client.Comment(ctx, f.project, api.CommentInput{Ticket: api.Ref(c.Ticket), Body: body}); err != nil {
-		f.claimf(c, "%s: comment: %v", c.Ticket, err)
-	}
+	f.comment(ctx, c, body)
 }

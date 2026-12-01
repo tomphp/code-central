@@ -108,6 +108,9 @@ type ProjectView struct {
 	// ParallelTurns is the most Claim Turns each of the Project's
 	// Factories runs at once: the saved value, else 3.
 	ParallelTurns int `json:"parallel_turns"`
+	// Permissions are the Permission Rules that apply to the Project's
+	// Turns: the saved ones, else the defaults.
+	Permissions PermissionsView `json:"permissions"`
 	// Repositories are the Project's Repositories in landing order, always
 	// filled in: the Home Repository alone until the human adds another.
 	Repositories []RepositoryView `json:"repositories"`

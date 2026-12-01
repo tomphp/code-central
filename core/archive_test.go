@@ -278,6 +278,14 @@ var writesOnAcme = map[string]func(f fixture) error{
 		_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
 		return err
 	},
+	"set_permissions": func(f fixture) error {
+		_, err := f.core.SetPermissions(human, "acme", api.SetPermissionsInput{Allow: []string{"read"}})
+		return err
+	},
+	"allow_permission_rule": func(f fixture) error {
+		_, err := f.core.AllowPermissionRule(ctx, "acme", api.AllowPermissionRuleInput{Rule: "read"})
+		return err
+	},
 	"set_check_command": func(f fixture) error {
 		_, err := f.core.SetCheckCommand(human, "acme", api.SetCheckCommandInput{CheckCommand: "make check"})
 		return err

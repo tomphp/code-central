@@ -434,6 +434,8 @@ type factory struct {
 	// Project's Parallel Turns as last read, the default until then; the
 	// poll's own.
 	parallelTurns int
+	// permissions are what every Turn is given, as the poll last read them.
+	permissions *permissions
 	// lostClaims are the claims whose answer was lost on every try, oldest
 	// first, sent again at each poll until Code Central answers; each
 	// holds a slot meanwhile. They last this run only; the poll's own.
@@ -480,7 +482,7 @@ type factory struct {
 // rest.
 func newFactory(e Env, o options) *factory {
 	w := work{e.Work}
-	f := &factory{e: e, o: o, drainCh: make(chan struct{}), wakeCh: make(chan func(), 1), work: w, polling: stint{w: w}, drainWork: newHandoff(), stopWork: newHandoff(), turns: map[string]*turn{}, ended: map[string]bool{}, info: map[string]claimInfo{}, backInReady: map[string]time.Time{}, reportedChanged: map[string]string{}, stops: map[string]bool{}, parallelTurns: domain.DefaultParallelTurns}
+	f := &factory{e: e, o: o, drainCh: make(chan struct{}), wakeCh: make(chan func(), 1), work: w, polling: stint{w: w}, drainWork: newHandoff(), stopWork: newHandoff(), turns: map[string]*turn{}, ended: map[string]bool{}, info: map[string]claimInfo{}, backInReady: map[string]time.Time{}, reportedChanged: map[string]string{}, stops: map[string]bool{}, parallelTurns: domain.DefaultParallelTurns, permissions: newPermissions()}
 	f.repos = newRepositories(f.printf)
 	return f
 }
@@ -552,7 +554,7 @@ func start(e Env, o options) (*factory, error) {
 	base := domain.DefaultBase
 	if readErr == nil {
 		base = p.Landing.Base
-		f.readParallelTurns(p)
+		f.readRunSettings(p)
 	}
 	f.repos.setBase(base)
 	if err := f.lander.checkMCPAtStart(); err != nil {

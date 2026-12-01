@@ -522,6 +522,9 @@ export interface ProjectView {
   // ParallelTurns is the most Claim Turns each of the Project's
   // Factories runs at once: the saved value, else 3.
   parallel_turns: number;
+  // Permissions are the Permission Rules that apply to the Project's
+  // Turns: the saved ones, else the defaults.
+  permissions: PermissionsView;
   // Repositories are the Project's Repositories in landing order, always
   // filled in: the Home Repository alone until the human adds another.
   repositories: RepositoryView[];
@@ -1415,6 +1418,18 @@ export interface SetParallelTurnsInput {
   full?: boolean;
 }
 
+// SetPermissionsInput is the human's set_permissions(allow, deny,
+// use_defaults?, full?): both lists whole, or use_defaults to clear them.
+export interface SetPermissionsInput {
+  allow?: string[];
+  deny?: string[];
+  // UseDefaults clears the saved Permissions so the defaults apply;
+  // no rule may come with it.
+  use_defaults?: boolean;
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
 // AddRepositoryInput is the human's add_repository(name, clone_url?,
 // base?, local_path?, ci?, landing?, push_remote?, check_command?,
 // full?): it needs
@@ -1987,6 +2002,16 @@ export interface FactoryStatusView {
   // Factories that aren't Offline (Spec code-central-861); left out
   // while none has any.
   plan_limits?: PlanLimits;
+}
+
+// PermissionsView is a Project's Permissions as they apply: each list's
+// Permission Rules as the human writes them, in order.
+export interface PermissionsView {
+  allow: string[];
+  deny: string[];
+  // Defaults is whether the Project has none saved, so the defaults
+  // apply.
+  defaults: boolean;
 }
 
 // RepositoryView is one of a Project's Repositories as every Project read
@@ -3492,6 +3517,13 @@ export const OPERATIONS = {
     query: {},
     input: "SetParallelTurnsInput",
   },
+  set_permissions: {
+    method: "POST",
+    path: "/api/p/{key}/set_permissions",
+    bind: {},
+    query: {},
+    input: "SetPermissionsInput",
+  },
   add_repository: {
     method: "POST",
     path: "/api/p/{key}/add_repository",
@@ -3822,6 +3854,7 @@ export interface OperationInputs {
   set_focus_kinds: SetFocusKindsInput;
   set_check_command: SetCheckCommandInput;
   set_parallel_turns: SetParallelTurnsInput;
+  set_permissions: SetPermissionsInput;
   add_repository: AddRepositoryInput;
   edit_repository: EditRepositoryInput;
   remove_repository: RemoveRepositoryInput;
