@@ -93,9 +93,9 @@ it("moves the selection with Up and Down and opens the selected Hit on Enter", a
   await user.keyboard("{ArrowDown}{Enter}");
 
   expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull();
-  const opened = second.textContent!.includes(login) ? login : colours;
+  const [opened, title] = second.textContent!.includes(login) ? [login, "Login page"] : [colours, "Pick a colour"];
   expect(new URL(window.location.href).searchParams.get("ticket")).toBe(opened);
-  expect(await screen.findByRole("complementary", { name: "Ticket" })).toHaveTextContent(opened);
+  expect(await screen.findByRole("complementary", { name: "Ticket" })).toHaveTextContent(title);
 });
 
 it("opens an Exact ID on Enter at once, before any results render", async () => {
