@@ -1,5 +1,9 @@
 //go:build scale
 
+// The Scale tier's checks for search: build time, p95 latency and heap over
+// a generated store, and the benchmarks that give the same figures by hand
+// (`go test -tags scale -bench . ./search/`; `make scale` runs only the test).
+
 package search_test
 
 import (
@@ -23,7 +27,7 @@ const (
 	heapMultiple = 3
 )
 
-var commonWords = strings.Fields("the a of to and in is for with on the build test review ticket spec failure retry session token refresh queue login flaky release factory store service search index")
+var commonWords = strings.Fields("the a of to and in is for with on the build test review ticket spec failure retry session token refresh queue login flaky release factory store service search index migrate scheduler authentication kangaroo")
 
 var vocabulary = func() []string {
 	words := append([]string{}, commonWords...)
@@ -74,7 +78,7 @@ func scaleDocs() ([]search.Document, int) {
 			Project: project, ID: fmt.Sprintf("code-central-%d", n), Number: n, State: "Done", Finished: n%5 != 0,
 			Fields: []search.Field{{Name: search.FieldTitle, Texts: []string{title}}},
 		}
-		if n%11 == 0 {
+		if n%11 == 0 { // 1,000 of the 11,000 records
 			d.Kind = search.Spec
 			d.Fields = append(d.Fields, search.Field{Name: search.FieldBody, Texts: []string{sentence(300, "")}})
 		} else {
@@ -94,6 +98,12 @@ func buildIndex(docs []search.Document) *search.Memory {
 		idx.Put(d)
 	}
 	return idx
+}
+
+func percentile(durations []time.Duration, p int) time.Duration {
+	sorted := append([]time.Duration{}, durations...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
+	return sorted[len(sorted)*p/100]
 }
 
 func liveHeap() uint64 {
@@ -132,16 +142,16 @@ func TestScaleSearchOver11000RecordsBuildsQuicklyAnswersFastAndStaysSmall(t *tes
 	var latencies []time.Duration
 	for round := 0; round < 20; round++ {
 		for _, q := range scaleQueries {
-			t0 := time.Now()
+			began := time.Now()
 			idx.Search(project, search.Query{Text: q}, search.Filters{})
-			latencies = append(latencies, time.Since(t0))
+			latencies = append(latencies, time.Since(began))
 		}
 	}
-	sort.Slice(latencies, func(i, j int) bool { return latencies[i] < latencies[j] })
-	if p95 := latencies[len(latencies)*95/100]; p95 > p95Budget {
+	if p95 := percentile(latencies, 95); p95 > p95Budget {
 		t.Errorf("p95 search took %v, want at most %v", p95, p95Budget)
 	}
 	runtime.KeepAlive(idx)
+	runtime.KeepAlive(docs)
 }
 
 func BenchmarkBuild(b *testing.B) {
