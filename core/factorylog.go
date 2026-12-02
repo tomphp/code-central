@@ -34,13 +34,13 @@ func (c *Core) FollowFactoryLog(ctx context.Context, key string, after int) (*Fa
 	return &FactoryLogFeed{LogFeed: c.factoryLog.Follow(key, after)}, nil
 }
 
-// factoryLogHost is the host of the service holding key's Factory Lease
-// when that is another one, as last known: empty when this service holds
-// it, when none does, or when it has lapsed.
+// factoryLogHost is the host of the service running key's Managed Factory
+// when that is another one, by its status row, which every service reads
+// on its tick: empty when this service runs it, or none does.
 func (c *Core) factoryLogHost(key string) string {
-	l, ok := c.supervised.lease(key)
-	if !ok || l.Holder == c.foundation.Service().ID || l.Lapsed(c.now()) {
+	run, live := c.factories.ManagedFactoryRun(key, c.now())
+	if !live || run.Service == c.foundation.Service().ID {
 		return ""
 	}
-	return l.Host
+	return run.ServiceHost
 }

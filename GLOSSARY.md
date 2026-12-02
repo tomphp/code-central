@@ -133,7 +133,7 @@ The stop that ends running Turns and keeps their Claims. It is a second Ctrl-C, 
 _Avoid_: kill, hard stop
 
 **Factory Log**:
-The Managed Factory's output as its terminal would show it, plus the service's lines for each start, stop, exit and crash, kept on the service that runs it.
+The Managed Factory's output as its terminal would show it, plus the service's lines for each start, stop, exit and crash, kept on the service that runs it. The UI follows it over an HTTP stream only; on another service the stream names the host that has it ("This Log is on <host>").
 
 **Failed** (a Managed Factory's status):
 It refused to start, or stopped for something only the human can fix. It isn't restarted until Start.

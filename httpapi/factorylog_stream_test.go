@@ -16,6 +16,7 @@ import (
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/httpapi"
 	"github.com/tomoram/code-central/ids"
+	"github.com/tomoram/code-central/managedfactory"
 	"github.com/tomoram/code-central/ops"
 	"github.com/tomoram/code-central/ops/bind"
 	"github.com/tomoram/code-central/store"
@@ -90,7 +91,7 @@ func TestAFactoryLogStreamSendsTheBufferedLinesThenEachNewOne(t *testing.T) {
 
 func TestAFactoryLogStreamSendsOnlyTheLastThousandLines(t *testing.T) {
 	c, url := newLogService(t)
-	for i := range 1002 {
+	for i := range managedfactory.LogLines + 2 {
 		c.FactoryLog().Append("acme", fmt.Sprint("line ", i))
 	}
 	wantLines(t, factoryLogStream(t, url, ""), `{"seq":3,"line":"line 2"}`)
@@ -122,8 +123,8 @@ func TestAFactoryLogStreamOfALogAnotherServiceHoldsNamesItsHostAndEnds(t *testin
 	laptop, _ := factoryLogService(t, st, clk, core.Service{ID: "a", Host: "laptop"})
 	desktop, url := factoryLogService(t, st, clk, core.Service{ID: "b", Host: "desktop"})
 	createAcme(t, laptop)
-	laptop.HoldFactoryLease(context.Background(), "acme")
-	desktop.HoldFactoryLease(context.Background(), "acme")
+	laptop.ReportManagedFactoryRun(context.Background(), "acme", api.ManagedFactoryRunReport{})
+	desktop.RefreshManagedFactoryRuns(context.Background())
 	desktop.FactoryLog().Append("acme", "not the laptop's")
 
 	r := factoryLogStream(t, url, "")
