@@ -5,10 +5,11 @@ import {
   type TicketAction,
   type TicketActions,
   type ChatHandlers,
+  type FactoryLogHandlers,
   type TranscriptHandlers,
 } from "./api";
 import { OPERATIONS, type OperationInputs, type OperationName } from "./wire.gen";
-import { ApiError, type ChangeEvent, type ChatOutcome, type Conversation, type ChatItem, type ChatMessage, type HeldSessionEvent } from "./types";
+import { ApiError, type ChangeEvent, type FactoryLogLine, type ChatOutcome, type Conversation, type ChatItem, type ChatMessage, type HeldSessionEvent } from "./types";
 
 export interface HttpApiOptions {
   // baseUrl is the service's origin; "" (the default) is the page's own.
@@ -181,6 +182,8 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     sendChatMessage: (project, text) => operate("send_chat_message", project, { text }),
     stopChatReply: (project) => operate("stop_chat_reply", project, {}),
     subscribeChat: (project, h) => subscribeChat(doFetch, base + `/api/p/${encodeURIComponent(project)}/chat/stream`, retryMs, h),
+    subscribeFactoryLog: (project, h) =>
+      subscribeFactoryLog(doFetch, base + `/api/p/${encodeURIComponent(project)}/factory-log/stream`, retryMs, h),
   };
 }
 
@@ -212,6 +215,27 @@ function subscribeTranscript(doFetch: typeof fetch, url: string, retryMs: number
       } else if (f.name === "session_event" && f.data) {
         if (f.id) last = f.id;
         h.onEvent(JSON.parse(f.data) as HeldSessionEvent);
+      }
+    },
+  });
+  return stop;
+}
+
+// subscribeFactoryLog follows a Factory Log stream, sending the last line
+// number it saw as Last-Event-ID on each reconnect. A host frame, from a
+// service that doesn't hold the Log, ends it for good.
+function subscribeFactoryLog(doFetch: typeof fetch, url: string, retryMs: number, h: FactoryLogHandlers): () => void {
+  let last: string | undefined;
+  const stop = follow(doFetch, url, retryMs, {
+    headers: (): Record<string, string> => (last ? { "Last-Event-ID": last } : {}),
+    onOpen: h.onOpen,
+    onFrame: (f) => {
+      if (f.name === "host" && f.data) {
+        stop();
+        h.onHost?.((JSON.parse(f.data) as { host: string }).host);
+      } else if (f.name === "line" && f.data) {
+        if (f.id) last = f.id;
+        h.onLine(JSON.parse(f.data) as FactoryLogLine);
       }
     },
   });

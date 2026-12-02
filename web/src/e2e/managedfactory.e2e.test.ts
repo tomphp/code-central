@@ -52,6 +52,7 @@ describe("end-to-end: the human sets up and controls a Managed Factory", () => {
     await block.getByRole("status").getByText("Saved").waitFor();
     await status(/^Starting/);
     expect(await block.getByRole("button", { name: "Start" }).count()).toBe(0);
+    await block.getByRole("log", { name: "Factory Log" }).waitFor();
 
     await block.getByRole("button", { name: "Force stop" }).click();
     await status(/^Stopped$/);

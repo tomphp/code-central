@@ -1,5 +1,6 @@
 import type { ProjectRow } from "../api/types";
 import { useServiceHost } from "../live";
+import { FactoryLogPanel } from "./FactoryLogPanel";
 import { ManagedFactoryControls } from "./ManagedFactoryControls";
 import { ManagedFactoryForm } from "./ManagedFactoryForm";
 
@@ -18,6 +19,7 @@ export function ManagedFactoryBlock({ project }: { project: ProjectRow }) {
       </p>
       {managed && <ManagedFactoryControls project={project.key} managed={managed} />}
       <ManagedFactoryForm project={project.key} managed={managed} serviceHost={serviceHost} />
+      {managed && <FactoryLogPanel project={project.key} />}
     </fieldset>
   );
 }

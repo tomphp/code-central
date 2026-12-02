@@ -61,10 +61,10 @@ type request struct {
 }
 
 // streams tells which requests follow a stream: the change-notice feed and
-// Transcript streams.
+// Transcript, Chat and Factory Log streams.
 var streams = func() *http.ServeMux {
 	mux := http.NewServeMux()
-	for _, pattern := range []string{httpapi.EventsPath, httpapi.TranscriptStreamPath, httpapi.ChatStreamPath} {
+	for _, pattern := range []string{httpapi.EventsPath, httpapi.TranscriptStreamPath, httpapi.ChatStreamPath, httpapi.FactoryLogStreamPath} {
 		mux.Handle(pattern, http.NotFoundHandler())
 	}
 	return mux
@@ -192,6 +192,12 @@ func (w *World) ReportManagedFactoryRun(key, host string, run ManagedFactoryRun)
 // reason, as the supervisor does for something only the human can fix.
 func (w *World) FailManagedFactory(key, reason string) {
 	w.core.FailManagedFactory(context.Background(), key, reason)
+}
+
+// AppendFactoryLog has the service write line to key's Factory Log, as its
+// supervision does for each line its Managed Factory writes.
+func (w *World) AppendFactoryLog(key, line string) {
+	w.core.FactoryLog().Append(key, line)
 }
 
 // PostSessionEventsOn posts a session's Session Events to the service on

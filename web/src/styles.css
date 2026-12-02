@@ -416,6 +416,9 @@ button.link { border: 0; background: none; padding: 0; font: inherit; font-size:
 /* A Claim's Live section: its Transcript, following the newest event (ticket 111). */
 .ticket-body .live > summary { margin: 4px 0; }
 .transcript { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; }
+.factory-log { max-height: 280px; overflow: auto; margin-top: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: 12px ui-monospace, monospace; }
+.factory-log-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.factory-log .transcript-note { padding: 0 0 6px; }
 .transcript-note { margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .transcript-row { padding: 4px 10px; border-bottom: 1px solid var(--border); }
 .transcript-row:last-child { border-bottom: 0; }
