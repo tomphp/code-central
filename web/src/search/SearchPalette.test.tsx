@@ -1,9 +1,9 @@
 // The search palette over the real search operation on a WASM Core world.
-import { render, screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { App } from "../App";
-import { newWorld, type World } from "../api/core/core";
+import { numberOf } from "../api/api";
+import { newWorld } from "../api/core/core";
 import { ApiError } from "../api/types";
 import { renderApp, scenario, settle } from "../worldTesting";
 
@@ -106,7 +106,7 @@ it("opens an Exact ID on Enter at once, before any results render", async () => 
   await renderApp(w, "/?view=inbox");
   const user = userEvent.setup();
   await user.keyboard("/");
-  await user.keyboard(`${colours.split("-").pop()}{Enter}`);
+  await user.keyboard(`${numberOf(colours)}{Enter}`);
 
   expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull();
   await settle(w);
@@ -114,9 +114,35 @@ it("opens an Exact ID on Enter at once, before any results render", async () => 
   expect(new URL(window.location.href).searchParams.get("ticket")).toBe(colours);
 });
 
+it("opens a full ID at once under All Projects, whatever its case", async () => {
+  const { w, s, colours } = await acme();
+  await s.project("zeta", "Zeta");
+  await renderApp(w, "/?view=inbox");
+  const user = userEvent.setup();
+  await user.keyboard("/");
+  await user.keyboard(`${colours.toUpperCase()}{Enter}`);
+
+  expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull();
+  expect(new URL(window.location.href).searchParams.get("ticket")).toBe(colours);
+});
+
+it("opens the first Hit when Enter comes before the Hits do", async () => {
+  const { w } = await acme();
+  await renderApp(w, "/?view=inbox");
+  const user = userEvent.setup();
+  await user.keyboard("/");
+  await user.keyboard("colour{Enter}");
+  expect(palette()).toBeInTheDocument();
+
+  // waits: the palette searches once its debounce elapses
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull());
+  await settle(w);
+  expect(screen.getByRole("complementary", { name: "Ticket" })).toHaveTextContent("Pick a colour");
+});
+
 it("finds a Ticket by the words of a comment on it", async () => {
   const { w, s, login } = await acme();
-  await s.call("agent", "POST", `/api/p/acme/tickets/${login.split("-").pop()}/comment`, { body: "Mind the wombat migration" });
+  await s.call("agent", "POST", `/api/p/acme/tickets/${numberOf(login)}/comment`, { body: "Mind the wombat migration" });
   await renderApp(w, "/?view=inbox");
   const user = userEvent.setup();
   await user.keyboard("/");
@@ -148,7 +174,7 @@ it("says while the Search Index is still building and retries until it is built"
     search: (project: string, query: string) =>
       building-- > 0 ? Promise.reject(new ApiError(503, "index_building", "building")) : w.api.search(project, query),
   };
-  await renderWith(w, api);
+  await renderApp(w, "/?view=inbox", api);
   const user = userEvent.setup();
   await user.keyboard("/");
   await user.keyboard("password");
@@ -159,9 +185,3 @@ it("says while the Search Index is still building and retries until it is built"
   expect(await within(palette()).findByRole("option", { name: new RegExp(login) })).toBeInTheDocument();
   expect(within(palette()).queryByText("The Search Index is still building")).toBeNull();
 });
-
-async function renderWith(w: World, api: World["api"]) {
-  window.history.replaceState(null, "", "/?view=inbox");
-  render(<App api={api} now={w.now} />);
-  await settle(w);
-}

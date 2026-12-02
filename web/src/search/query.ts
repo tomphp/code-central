@@ -1,4 +1,6 @@
-import type { Api } from "../api/api";
+// What the search palette makes of a query and its Hits: the Exact ID it
+// names, the search across Projects, and where opening a Hit goes.
+import { projectOf, type Api } from "../api/api";
 import type { RecordKind, SearchHit } from "../api/types";
 import type { UiLocation } from "../url";
 
@@ -8,13 +10,15 @@ import type { UiLocation } from "../url";
 export const SEARCH_DEBOUNCE_MS = 150;
 
 // exactIdOf is the full ID query names when it reads as one: a number or
-// #number in project, or a full ID in any case. Undefined otherwise, or
-// for a bare number with no Project to put it in.
-export function exactIdOf(query: string, project: string | undefined): string | undefined {
+// #number in project, or an ID, in any case, in one of projects.
+// Undefined otherwise, or for a bare number with no Project to put it in.
+export function exactIdOf(query: string, project: string | undefined, projects: string[]): string | undefined {
   const q = query.trim();
   const n = /^#?(\d+)$/.exec(q)?.[1];
   if (n) return project && `${project}-${n}`;
-  return /^[a-z0-9][a-z0-9._-]*-\d+$/i.test(q) ? q.toLowerCase() : undefined;
+  const id = /^(.+)-(\d+)$/.exec(q);
+  const key = id && projects.find((p) => p.toLowerCase() === id[1].toLowerCase());
+  return key ? `${key}-${id[2]}` : undefined;
 }
 
 // openPatch opens id in the Inbox, as the kind given, or else as an ID
@@ -22,7 +26,7 @@ export function exactIdOf(query: string, project: string | undefined): string | 
 export function openPatch(loc: UiLocation, id: string, kind?: RecordKind): Partial<UiLocation> {
   return {
     view: "inbox",
-    project: loc.project && id.slice(0, id.lastIndexOf("-")),
+    project: loc.project && projectOf(id),
     open: kind ? undefined : id,
     requirement: kind === "spec" ? id : undefined,
     ticket: kind === "ticket" ? id : undefined,

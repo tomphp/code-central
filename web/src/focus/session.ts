@@ -421,7 +421,7 @@ const NOT_TEXT = new Set(["button", "checkbox", "color", "file", "hidden", "imag
 
 // isTextField is whether el is a text field: a text-like input, a
 // textarea, a select or a contenteditable element.
-function isTextField(el: EventTarget | null): boolean {
+export function isTextField(el: EventTarget | null): boolean {
   if (el instanceof HTMLInputElement) return !NOT_TEXT.has(el.type);
   if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true;
   return el instanceof HTMLElement && el.closest('[contenteditable]:not([contenteditable="false"])') !== null;

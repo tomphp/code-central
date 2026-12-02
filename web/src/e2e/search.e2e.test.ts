@@ -4,6 +4,7 @@
 // Browser set-up as in round.e2e.test.ts.
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { numberOf } from "../api/api";
 import { serve, type Service } from "./serve";
 
 describe("end-to-end: the human finds a Ticket with the search palette", () => {
@@ -29,13 +30,13 @@ describe("end-to-end: the human finds a Ticket with the search palette", () => {
     const spec: string = (await svc.agent("/api/p/acme/create_spec", { title: "Theming", body: "" })).id;
     const login: string = (await svc.agent("/api/p/acme/create_ticket", { spec, title: "Login page", state: "Ready" })).id;
     const colours: string = (await svc.agent("/api/p/acme/create_ticket", { spec, title: "Pick a colour", state: "Ready" })).id;
-    await svc.agent(`/api/p/acme/tickets/${colours.split("-").pop()}/comment`, { body: "Mind the wombat palette" });
+    await svc.agent(`/api/p/acme/tickets/${numberOf(colours)}/comment`, { body: "Mind the wombat palette" });
     const page = await browser.newPage();
     await page.goto(`${svc.url}/?view=inbox`);
     const pane = page.getByRole("complementary", { name: "Ticket" });
 
     let palette = await openPalette(page);
-    await palette.getByRole("combobox", { name: "Search" }).fill(login.split("-").pop()!);
+    await palette.getByRole("combobox", { name: "Search" }).fill(numberOf(login));
     await page.keyboard.press("Enter");
     await palette.waitFor({ state: "detached" });
     await pane.getByText("Login page").first().waitFor();

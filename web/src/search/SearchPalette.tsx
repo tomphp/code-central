@@ -17,27 +17,36 @@ export interface SearchPaletteProps {
   onClose(): void;
 }
 
+// Answer is what searching query answered: its Hits, that the Search Index
+// is still building, or an error.
 type Answer = { query: string } & ({ hits: SearchHit[] } | { building: true } | { error: string });
 
+// SearchPalette is the modal search palette over projects.
 export function SearchPalette({ projects, project, onOpen, onClose }: SearchPaletteProps) {
   const api = useApi();
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState<Answer>();
   const [selected, setSelected] = useState(0);
-  const [retries, setRetries] = useState(0);
-  const enterPending = useRef(false);
+  // retry changes to search again while the Search Index is still building.
+  const [retry, setRetry] = useState(0);
+  // enterBefore is the query Enter was pressed on before its Hits came:
+  // the first of them opens as they arrive.
+  const enterBefore = useRef<string>(undefined);
   const open = useRef(onOpen);
   open.current = onOpen;
   const q = query.trim();
 
   useEffect(() => {
-    if (!q) return;
+    if (!q || projects.length === 0) return;
     let live = true;
     const timer = setTimeout(() => {
       searchProjects(api, projects, q).then(
         (hits) => {
           if (!live) return;
-          if (enterPending.current && hits[0]) open.current(hits[0].id, hits[0].kind);
+          if (enterBefore.current === q && hits[0]) {
+            enterBefore.current = undefined;
+            open.current(hits[0].id, hits[0].kind);
+          }
           setAnswer({ query: q, hits });
           setSelected(0);
         },
@@ -45,7 +54,7 @@ export function SearchPalette({ projects, project, onOpen, onClose }: SearchPale
           if (!live) return;
           if (e instanceof ApiError && e.code === "index_building") {
             setAnswer({ query: q, building: true });
-            setRetries((n) => n + 1);
+            setRetry((n) => n + 1);
           } else setAnswer({ query: q, error: e instanceof Error ? e.message : String(e) });
         },
       );
@@ -54,24 +63,24 @@ export function SearchPalette({ projects, project, onOpen, onClose }: SearchPale
       live = false;
       clearTimeout(timer);
     };
-  }, [api, projects, q, retries]);
+  }, [api, projects, q, retry]);
 
-  const shown = q ? answer : undefined;
-  const hits = shown && "hits" in shown ? shown.hits : [];
-  const current = shown?.query === q && "hits" in shown;
+  const forQuery = answer?.query === q ? answer : undefined;
+  const hits = forQuery && "hits" in forQuery ? forQuery.hits : [];
+  const answered = forQuery !== undefined && "hits" in forQuery;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
       setSelected((i) => Math.min(Math.max(i + step, 0), Math.max(hits.length - 1, 0)));
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      const hit = current ? hits[selected] : undefined;
-      const id = exactIdOf(q, project);
+      const hit = hits[selected];
+      const id = exactIdOf(q, project, projects);
       if (hit) onOpen(hit.id, hit.kind);
-      else if (!current && id) onOpen(id);
-      else if (!current && q) enterPending.current = true;
+      else if (!answered && id) onOpen(id);
+      else if (!answered && q) enterBefore.current = q;
     }
   };
 
@@ -89,15 +98,12 @@ export function SearchPalette({ projects, project, onOpen, onClose }: SearchPale
           autoComplete="off"
           placeholder="Search Specs and Tickets"
           value={query}
-          onChange={(e) => {
-            enterPending.current = false;
-            setQuery(e.target.value);
-          }}
+          onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
-        {shown && "building" in shown && <p className="search-note">The Search Index is still building</p>}
-        {shown && "error" in shown && <p role="alert" className="warning">{shown.error}</p>}
-        {current && hits.length === 0 && <p className="search-note">No Specs or Tickets match</p>}
+        {forQuery && "building" in forQuery && <p className="search-note">The Search Index is still building</p>}
+        {forQuery && "error" in forQuery && <p role="alert" className="warning">{forQuery.error}</p>}
+        {answered && hits.length === 0 && <p className="search-note">No Specs or Tickets match</p>}
         <ul id="search-hits" role="listbox" aria-label="Search results" className="search-hits">
           {hits.map((h, i) => (
             <HitRow key={h.id} id={`search-hit-${i}`} hit={h} selected={i === selected} onPoint={() => setSelected(i)} onOpen={() => onOpen(h.id, h.kind)} />
@@ -116,9 +122,15 @@ interface HitRowProps {
   onOpen(): void;
 }
 
+// HitRow is one Hit in the palette's list, scrolled into view as it is
+// selected.
 function HitRow({ id, hit, selected, onPoint, onOpen }: HitRowProps) {
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (selected) row.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selected]);
   return (
-    <li id={id} role="option" aria-selected={selected} className="search-hit" onMouseMove={onPoint} onClick={onOpen}>
+    <li ref={row} id={id} role="option" aria-selected={selected} className="search-hit" onMouseMove={onPoint} onClick={onOpen}>
       <div className="search-hit-head">
         <span className="search-kind">{hit.kind === "spec" ? "Spec" : "Ticket"}</span>
         <span className="search-id">{hit.id}</span>
