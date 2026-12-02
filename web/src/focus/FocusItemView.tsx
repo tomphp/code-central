@@ -7,6 +7,7 @@ import type { Api } from "../api/api";
 import type { NeedsMeRow, TicketView } from "../api/types";
 import { duration, shortCommit } from "../format";
 import { FocusBadge } from "./FocusBadge";
+import { ManagedFactoryFailedFix } from "./ManagedFactoryFailedFix";
 import { ShortId } from "../inbox/ShortId";
 import { WithApi, type InboxData } from "../live";
 import { Markdown } from "../Markdown";
@@ -167,6 +168,11 @@ export function FocusItemView({
       ) : row.repository_missing ? (
         <>
           <RepositoryMissingFix row={row} navigate={navigate} />
+          {skipButton && <p className="focus-skip">{skipButton}</p>}
+        </>
+      ) : row.managed_factory_failed ? (
+        <>
+          <ManagedFactoryFailedFix row={row} />
           {skipButton && <p className="focus-skip">{skipButton}</p>}
         </>
       ) : (

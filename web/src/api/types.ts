@@ -33,6 +33,7 @@ import {
   type PullRequestState,
   type ReportedModelsView,
   type RepositoryLanding,
+  type SetManagedFactoryInput,
   type SPEC_FIELDS,
   type SpecRow,
   type State,
@@ -58,6 +59,7 @@ export type CIWatcherStatus = WatcherView;
 export type IssueWatcherStatus = WatcherView;
 export type PullRequestWatcherStatus = WatcherView;
 export type AutoAccept = ProjectView["auto_accept"];
+export type ManagedFactorySettings = Omit<SetManagedFactoryInput, "full">;
 export type ModelRow = ModelRowView;
 export type Models = ModelsView;
 export type ReportedModels = ReportedModelsView;

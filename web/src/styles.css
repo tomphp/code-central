@@ -268,8 +268,8 @@ a.filter { text-decoration: none; }
 .project-options-remote input, .field input, .field select { font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .project-options-remote input[aria-invalid="true"], .field input[aria-invalid="true"] { border-color: var(--danger); }
 .project-options form + form, .project-options form + fieldset { margin-top: 16px; }
-.project-options-rules-section { border: 0; border-top: 1px solid var(--border); padding: 12px 0 0; margin: 16px 0 0; }
-.project-options-rules-section legend { font-weight: 600; font-size: 14px; padding: 0 4px 0 0; }
+.project-options-rules-section, .project-options-subsection { border: 0; border-top: 1px solid var(--border); padding: 12px 0 0; margin: 16px 0 0; }
+.project-options-rules-section legend, .project-options-subsection legend { font-weight: 600; font-size: 14px; padding: 0 4px 0 0; }
 .project-options-rules { list-style: none; margin: 12px 0 0; padding: 0; }
 .project-options-rules > li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .project-options-rules > li > .warning { grid-column: 1 / -1; }

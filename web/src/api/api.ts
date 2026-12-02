@@ -16,6 +16,7 @@ import type {
   RepositoryCIChange,
   LandingInput,
   LinkedRow,
+  ManagedFactorySettings,
   NeedsMeView,
   Options,
   ProjectRow,
@@ -207,6 +208,24 @@ export interface Api {
   // setParallelTurns sets the most Claim Turns each of the Project's Factories
   // runs at once (human-only), 1 to 20; it refuses a value outside that.
   setParallelTurns(project: string, n: number): Promise<ProjectView>;
+  // setManagedFactory saves the Project's Managed Factory settings whole,
+  // keeping its marks (human-only). It refuses a clone path the service
+  // can't use, naming the field in the error.
+  setManagedFactory(project: string, settings: ManagedFactorySettings): Promise<ProjectView>;
+  // removeManagedFactory takes the Managed Factory's settings away (human-only);
+  // it refuses while the Managed Factory is running or draining.
+  removeManagedFactory(project: string): Promise<ProjectView>;
+  // startManagedFactory has the service on the Managed Factory's host start
+  // it, clearing its Stop mark and Failure (human-only); it refuses while
+  // it is running or draining, or no service is on its host.
+  startManagedFactory(project: string): Promise<ProjectView>;
+  // drainManagedFactory has the Managed Factory finish its Turns and exit,
+  // or not start (human-only).
+  drainManagedFactory(project: string): Promise<ProjectView>;
+  // forceStopManagedFactory has the Managed Factory end its Turns at once,
+  // Claims kept, or not start (human-only); after a drain it makes it a force
+  // stop.
+  forceStopManagedFactory(project: string): Promise<ProjectView>;
   // setPermissions saves the Project's allow and deny Permission Rules whole
   // (human-only), or with useDefaults clears them so the defaults apply. It
   // refuses a rule it can't parse, naming the list in the error's field.

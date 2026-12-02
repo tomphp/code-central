@@ -28,6 +28,8 @@ interface CoreModule {
   setPullRequestCheck(id: number, resultJSON: string): void;
   reportWatcherCrash(id: number, kind: string, key: string, restarts: number, lastLine: string, restartAtISO: string): void;
   holdWatcherLease(id: number, key: string, host: string): void;
+  reportManagedFactoryRun(id: number, key: string, host: string, restarts: number, lastLine: string, nextStartISO: string): void;
+  failManagedFactory(id: number, key: string, reason: string): void;
   postSessionEventsOn(id: number, host: string, sessionId: string, eventsJSON: string): void;
   dropStreams(id: number): void;
   transcriptStreams(id: number): number;
@@ -56,6 +58,15 @@ export interface WatcherCrash {
   restarts: number;
   lastLine: string;
   restartAt: Date;
+}
+
+// ManagedFactoryRun is what the service running a Managed Factory reports
+// of it: its crash restarts and the last line it wrote, and, while it waits
+// to restart, when it next starts.
+export interface ManagedFactoryRun {
+  restarts?: number;
+  lastLine?: string;
+  nextStart?: Date;
 }
 
 // START is when a world's clock starts unless told otherwise.
@@ -305,6 +316,22 @@ export class World {
   // it is free. The world's service then sees where it is held.
   holdWatcherLease(key: string, host: string) {
     this.live().holdWatcherLease(this.id, key, host);
+  }
+
+  // reportManagedFactoryRun has the service on host report key's Managed
+  // Factory running, as the service running it does, started with its
+  // settings as they are now: restarting when it says it crashed and
+  // waits for its next start. A run on another host than WORLD_HOST is
+  // run by another service.
+  reportManagedFactoryRun(key: string, host: string, run: ManagedFactoryRun = {}) {
+    const { restarts = 0, lastLine = "", nextStart } = run;
+    this.live().reportManagedFactoryRun(this.id, key, host, restarts, lastLine, nextStart?.toISOString() ?? "");
+  }
+
+  // failManagedFactory has the service give up on key's Managed Factory for
+  // reason, as it does for something only the human can fix.
+  failManagedFactory(key: string, reason: string) {
+    this.live().failManagedFactory(this.id, key, reason);
   }
 
   // postSessionEventsOn posts a session's Session Events to the service on

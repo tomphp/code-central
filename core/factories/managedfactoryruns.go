@@ -30,6 +30,12 @@ func (c *Factories) ManagedFactoryRun(key string, now time.Time) (store.ManagedF
 	return r, ok && now.Before(r.Expires)
 }
 
+// RefreshManagedFactoryRuns reads the status rows now, as a Factory Status
+// tick does, and returns the Projects whose row changed.
+func (c *Factories) RefreshManagedFactoryRuns() []string {
+	return c.refreshManagedFactoryRuns(c.f.Clock.Now())
+}
+
 // refreshManagedFactoryRuns prunes the expired status rows from the Store
 // and reads the rest into memory, returning the Projects whose row
 // changed. What it can't read is logged, and memory stands.
