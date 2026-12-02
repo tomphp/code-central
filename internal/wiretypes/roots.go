@@ -22,6 +22,7 @@ var roots = []reflect.Type{
 	reflect.TypeFor[api.SpecDetail](),
 	reflect.TypeFor[api.SpecRow](),
 	reflect.TypeFor[api.SpecQuestions](),
+	reflect.TypeFor[api.SearchResult](),
 	reflect.TypeFor[api.NeedsMeView](),
 	reflect.TypeFor[api.TranscriptView](),
 	reflect.TypeFor[api.FactoryLogLine](),

@@ -19,6 +19,7 @@ import (
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/core/factories"
 	"github.com/tomoram/code-central/core/foundation"
+	"github.com/tomoram/code-central/core/searchindex"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/ids"
@@ -38,6 +39,8 @@ type Core struct {
 	foundation *foundation.Foundation
 	// factories is the Factories area.
 	factories *factories.Factories
+	// searchIndex is the Search area.
+	searchIndex *searchindex.SearchIndex
 	// activity is the in-memory last-activity record behind Silent Claims.
 	activity *activity
 	// usage records agents' MCP calls (Usage); nil records nothing.
@@ -78,9 +81,9 @@ type Core struct {
 func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 	bus := events.New()
 	f := foundation.New(clk, idSource, bus)
-	area := factories.New(f)
-	f.Store = newNotifying(foundation.ArchiveGuard{Store: s}, bus, area)
-	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area}
+	area, index := factories.New(f), searchindex.New(f)
+	f.Store = newNotifying(foundation.ArchiveGuard{Store: s}, bus, area, index)
+	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area, searchIndex: index}
 	c.activity = newActivity(c.now())
 	c.watchers = &watchers{all: map[watcherKey]watcherStatus{}, leases: map[string]store.Lease{}}
 	c.supervised = newSupervisedFactories()
@@ -91,6 +94,10 @@ func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 // Factories is the Factories area: Heartbeats and the Factory Status,
 // Plan Limits, Transcripts, Chat, the Factory's wake and the pings.
 func (c *Core) Factories() *factories.Factories { return c.factories }
+
+// SearchIndex is the Search area: the Search Index, its Indexer and
+// search. Its start-up build runs once SearchIndex().Build is called.
+func (c *Core) SearchIndex() *searchindex.SearchIndex { return c.searchIndex }
 
 // now is the current time as stored: UTC, whole seconds.
 func (c *Core) now() time.Time { return c.clock.Now().UTC().Truncate(time.Second) }

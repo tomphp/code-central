@@ -1071,6 +1071,53 @@
     }
   },
   {
+    "name": "search",
+    "description": "Find Specs and Tickets by ID, title or text (descriptions, comments, Rounds and Failure Reports), best match first, each Hit with the field it matched and a snippet; use it to find related or duplicate work while grilling or triaging.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "finished": {
+          "description": "Only finished (true) or unfinished (false) records: a Ticket Done or Cancelled, a Spec whose Tickets all are.",
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "Only Specs or only Tickets.",
+          "enum": [
+            "spec",
+            "ticket"
+          ],
+          "type": "string"
+        },
+        "labels": {
+          "description": "Only records with all of these Labels.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "limit": {
+          "description": "The most Hits to return: 20 by default, at most 100.",
+          "type": "integer"
+        },
+        "query": {
+          "description": "Words to find, or a Spec's or Ticket's ID; an empty query finds nothing.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Only Tickets in one of these States.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "type": "object"
+    }
+  },
+  {
     "name": "send_back",
     "description": "Send an Accepted Ticket back to Ready when its branch can't land, such as on a merge conflict, with a note naming the base commit and the conflicting files. Returns an acknowledgement with the Ticket's State, or the Ticket with full.",
     "inputSchema": {

@@ -127,3 +127,10 @@ var FindSpecs = &Definition[api.FindSpecsInput, []api.SpecRow]{
 	HTTP: "GET /api/p/{key}/specs",
 	Doc:  "Find this Project's Specs with their State summaries; finished Specs are left out unless finished is true.",
 }
+
+// Search is search.
+var Search = &Definition[api.SearchInput, api.SearchResult]{
+	Name: "search", Audience: AgentAndHuman,
+	HTTP: "GET /api/p/{key}/search",
+	Doc:  "Find Specs and Tickets by ID, title or text (descriptions, comments, Rounds and Failure Reports), best match first, each Hit with the field it matched and a snippet; use it to find related or duplicate work while grilling or triaging.",
+}
