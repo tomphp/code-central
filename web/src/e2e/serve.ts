@@ -79,7 +79,11 @@ async function fakeGH(dir: string): Promise<{ bin: string; data: string }> {
   const data = join(dir, "data");
   await mkdir(bin);
   await mkdir(data);
-  await copyFile(fakeGHBinary(), join(bin, process.platform === "win32" ? "gh.exe" : "gh"));
+  const exe = process.platform === "win32" ? ".exe" : "";
+  await copyFile(fakeGHBinary(), join(bin, `gh${exe}`));
+  // A Managed Factory refuses to start without claude on PATH; one that
+  // finds no Ready Ticket never runs it.
+  await copyFile(fakeGHBinary(), join(bin, `claude${exe}`));
   return { bin, data };
 }
 

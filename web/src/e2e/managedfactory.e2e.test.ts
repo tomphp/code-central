@@ -2,8 +2,8 @@
 // embedded in the built binary. The human sets up a Project's Managed
 // Factory in Project Options on the service's own host, starts it, stops it
 // by force, starts and drains it, and removes it (Spec code-central-1368).
-// Nothing starts a Factory process in the service yet, so the status is the
-// one the marks give. Browser set-up as in round.e2e.test.ts.
+// The Factory it starts runs against the scratch service with the fake
+// claude on PATH, and finds no Ready Ticket. Browser set-up as in round.e2e.test.ts.
 import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,9 +12,9 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serve, type Service } from "./serve";
 
-async function cloneOf(project: string): Promise<string> {
+async function cloneOf(project: string, serviceURL: string): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "cc-ui-e2e-clone-"));
-  const mcp = { mcpServers: { "code-central": { type: "http", url: `http://127.0.0.1:7733/p/${project}/mcp` } } };
+  const mcp = { mcpServers: { "code-central": { type: "http", url: `${serviceURL}/p/${project}/mcp` } } };
   await writeFile(join(dir, ".mcp.json"), JSON.stringify(mcp));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, "-c", "user.name=e2e", "-c", "user.email=e2e@example.com", ...args]);
   git("init", "--quiet");
@@ -29,7 +29,8 @@ describe("end-to-end: the human sets up and controls a Managed Factory", () => {
   let clone: string;
   beforeAll(async () => {
     const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
-    [svc, browser, clone] = await Promise.all([serve(), chromium.launch(channel ? { channel } : {}), cloneOf("acme")]);
+    [svc, browser] = await Promise.all([serve(), chromium.launch(channel ? { channel } : {})]);
+    clone = await cloneOf("acme", svc.url);
   }, 30_000);
   afterAll(async () => {
     await browser?.close();

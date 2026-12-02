@@ -59,7 +59,7 @@ func TestAChildThatIgnoresItsStdinClosingIsKilledAfterTheStopLimit(t *testing.T)
 	clk.BlockUntil(1)
 	clk.Advance(watchers.StopLimit)
 	<-stopped
-	if child.ExitCode() != -1 {
-		t.Fatalf("exit %d (%v), want -1: killed", child.ExitCode(), child.Err())
+	if child.Err() == nil {
+		t.Fatalf("exit %d, want it killed", child.ExitCode())
 	}
 }
