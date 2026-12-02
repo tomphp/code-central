@@ -21,6 +21,7 @@ import { projectSettingsContract } from "./project_settings";
 import { projectsContract } from "./projects";
 import { reviewContract } from "./review";
 import { roundsContract } from "./rounds";
+import { searchContract } from "./search";
 import { storageContract } from "./storage";
 import { ticketContract } from "./ticket";
 import { ticketsContract } from "./tickets";
@@ -51,6 +52,7 @@ export function apiContract(name: string, newDriver: () => Promise<Driver>) {
     projectsContract(() => d);
     reviewContract(() => d);
     roundsContract(() => d);
+    searchContract(() => d);
     storageContract(() => d);
     ticketContract(() => d);
     ticketsContract(() => d);
