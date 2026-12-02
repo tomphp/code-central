@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useApi } from "../live";
 import type { ApiError, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
+import { Field } from "../controls/Field";
 import { Refusal } from "./Refusal";
 
 const LISTS = ["allow", "deny"] as const;
@@ -50,8 +51,7 @@ export function PermissionsForm({ project }: { project: ProjectRow }) {
         const refusal = refusalFor(list);
         return (
           <div key={list}>
-            <label>
-              {list === "allow" ? "Allow" : "Deny"}
+            <Field label={list === "allow" ? "Allow" : "Deny"}>
               <textarea
                 rows={5}
                 value={draft[list]}
@@ -61,7 +61,7 @@ export function PermissionsForm({ project }: { project: ProjectRow }) {
                   setError(undefined);
                 }}
               />
-            </label>
+            </Field>
             {refusal && <Refusal id={`${id}-${list}-error`} error={refusal} />}
           </div>
         );

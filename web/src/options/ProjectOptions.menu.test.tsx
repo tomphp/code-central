@@ -22,6 +22,7 @@ describe("Project Options", () => {
       "Stage Guides",
       "Auto-accept",
       "Focus",
+      "Factories",
     ]);
 
     const scrolled: string[] = [];

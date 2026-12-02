@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useApi } from "../live";
 import type { ApiError, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
+import { Field } from "../controls/Field";
 import { Refusal } from "./Refusal";
 
 // ParallelTurnsForm is the Project's Parallel Turns setting (Spec
@@ -31,12 +32,11 @@ export function ParallelTurnsForm({ project }: { project: ProjectRow }) {
 
   return (
     <form onSubmit={save} noValidate>
-      <p id={`${id}-hint`} className="project-options-hint">
-        The most Claim Turns each Factory runs at once. It applies to each Factory of the Project. Chat replies
-        don't count. Lowering it stops no Turn that is running.
-      </p>
-      <label>
-        Parallel Turns{" "}
+      <Field
+        label="Parallel Turns"
+        hintId={`${id}-hint`}
+        hint="The most Claim Turns each Factory runs at once. Chat replies don't count. Lowering it stops no Turn that is running."
+      >
         <input
           type="number"
           min={1}
@@ -50,7 +50,7 @@ export function ParallelTurnsForm({ project }: { project: ProjectRow }) {
             setSaved(false);
           }}
         />
-      </label>
+      </Field>
       {error && <Refusal id={`${id}-error`} error={error} />}
       <div className="project-options-actions">
         <Button type="submit" variant="primary" disabled={!savable}>

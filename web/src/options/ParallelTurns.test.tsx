@@ -27,7 +27,7 @@ describe("the Parallel Turns form", () => {
     expect(field()).toHaveValue(3);
     expect(field()).toHaveAttribute("min", "1");
     expect(field()).toHaveAttribute("max", "20");
-    expect(section()).toHaveTextContent("Chat replies don't count");
+    expect(field()).toHaveAccessibleDescription(expect.stringContaining("Chat replies don't count"));
   });
 
   it("shows the Project's value", async () => {

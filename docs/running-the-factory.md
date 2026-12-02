@@ -311,7 +311,7 @@ Instead of keeping `code-central-factory` running in a terminal, let the Project
 In **Project Options**, under **Factories**, the **Managed Factory** block holds its settings:
 
 - **Host**: the host whose service runs it, and **Path**: the absolute path of the Home Repository's clone there.
-- **Harness**, **Model**, **Effort**, **Poll (seconds)**, **Bypass permissions**, **No chat**, **Verbose** and **Harness Args**: the same as the `--harness`, `--model`, `--effort`, `--poll`, `--bypass-permissions`, `--no-chat` and `--verbose` flags, and what follows `--`.
+- **Harness**, **Model**, **Effort**, **Harness Args**, **Poll (seconds)**, **Bypass permissions**, **No chat** and **Verbose**: the same as the `--harness`, `--model`, `--effort` flags, what follows `--`, and the `--poll`, `--bypass-permissions`, `--no-chat` and `--verbose` flags.
 - **Auto start**: the service starts it whenever it runs, with no Start from you. A Stop from you overrides it until your next Start.
 
 Click **Save**. The service runs `code-central-factory` from its `PATH`, and the Factory finds `claude` or `copilot` as the service's user does: see [Finding `claude` and `copilot`](running-as-a-service.md#finding-claude-and-copilot).

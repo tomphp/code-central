@@ -36,6 +36,7 @@ export const SECTIONS = [
   { id: "project-options-stage-guides", label: "Stage Guides" },
   { id: "project-options-auto-accept", label: "Auto-accept" },
   { id: "project-options-focus", label: "Focus" },
+  { id: "project-options-factories", label: "Factories" },
 ];
 
 // jumpTo scrolls to a section without changing the URL, which holds the view.

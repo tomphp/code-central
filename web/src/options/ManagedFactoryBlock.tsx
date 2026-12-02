@@ -19,7 +19,12 @@ export function ManagedFactoryBlock({ project }: { project: ProjectRow }) {
       </p>
       {managed && <ManagedFactoryControls project={project.key} managed={managed} />}
       <ManagedFactoryForm project={project.key} managed={managed} serviceHost={serviceHost} />
-      {managed && <FactoryLogPanel project={project.key} />}
+      {managed && (
+        <div className="project-options-log">
+          <strong className="project-options-subhead">Log</strong>
+          <FactoryLogPanel project={project.key} />
+        </div>
+      )}
     </fieldset>
   );
 }
