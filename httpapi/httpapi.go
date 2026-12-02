@@ -48,6 +48,7 @@ func Register(mux *http.ServeMux, s ops.Service) {
 	mux.HandleFunc(EventsPath, events(s))
 	mux.HandleFunc(TranscriptStreamPath, transcriptStream(s))
 	mux.HandleFunc(ChatStreamPath, chatStream(s))
+	mux.HandleFunc(FactoryLogStreamPath, factoryLogStream(s))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodPost {
 			// There is no PUT, PATCH or DELETE: writes are named POST actions.

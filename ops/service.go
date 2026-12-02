@@ -41,6 +41,7 @@ type Service interface {
 	Transcript(ctx context.Context, key string, ticket api.Ref, claim int) (api.TranscriptView, error)
 	FollowTranscript(ctx context.Context, key string, ticket api.Ref, claim, after int) (TranscriptFeed, error)
 	FollowChat(ctx context.Context, key string, after int) (ChatFeed, error)
+	FollowFactoryLog(ctx context.Context, key string, after int) (FactoryLogFeed, error)
 	Usage(ctx context.Context, in api.UsageInput) (api.UsageView, error)
 	SessionUsage(ctx context.Context, in api.SessionUsageInput) (api.SessionUsageView, error)
 	CIOverview(ctx context.Context, in api.CIOverviewInput) (api.CIOverview, error)
@@ -58,6 +59,17 @@ type TranscriptFeed interface {
 	Wake() <-chan struct{}
 	Host() string
 	Next() (tail bool, events []api.HeldSessionEvent)
+	Stop()
+}
+
+// A FactoryLogFeed follows a Project's Factory Log: the stream read sends
+// the lines Next gives each time Wake fires, until Stop. Host is the host
+// of another service whose Log it is, when it is: then the feed has ended
+// and the stream sends only that.
+type FactoryLogFeed interface {
+	Wake() <-chan struct{}
+	Host() string
+	Next() []api.FactoryLogLine
 	Stop()
 }
 

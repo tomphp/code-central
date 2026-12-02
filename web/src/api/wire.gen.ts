@@ -899,6 +899,13 @@ export interface TranscriptView {
   host?: string;
 }
 
+// FactoryLogLine is one line of a Project's Factory Log as its stream
+// sends it: Seq counts the lines the Log has taken, from 1.
+export interface FactoryLogLine {
+  seq: number;
+  line: string;
+}
+
 // CIOverview is the CI view: the CI Watchers' statuses, then the runs,
 // in-progress ones first, newest started first, then those finished in
 // the last ciViewDays days, newest finished first. A run re-run lists its

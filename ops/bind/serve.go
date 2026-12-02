@@ -54,6 +54,15 @@ func (s served) FollowTranscript(ctx context.Context, key string, ticket api.Ref
 	return f, nil
 }
 
+// FollowFactoryLog is the Core's, as the feed ops.Service names.
+func (s served) FollowFactoryLog(ctx context.Context, key string, after int) (ops.FactoryLogFeed, error) {
+	f, err := s.Core.FollowFactoryLog(ctx, key, after)
+	if err != nil {
+		return nil, err
+	}
+	return f, nil
+}
+
 // FollowChat is the Core's, as the feed ops.Service names.
 func (s served) FollowChat(ctx context.Context, key string, after int) (ops.ChatFeed, error) {
 	f, err := s.Core.Factories().FollowChat(ctx, key, after)

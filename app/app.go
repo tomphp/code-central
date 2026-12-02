@@ -307,7 +307,7 @@ func supervise(ctx context.Context, c *core.Core, clk clock.System, self, host, 
 	go superviseTicking(&wg, func(tick, leases <-chan time.Time) {
 		managedfactory.Supervise(ctx, managedfactory.Supervision{
 			Projects: c, Program: filepath.Join(filepath.Dir(self), "code-central-factory"+exeSuffix), Host: host,
-			Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Environ: environ,
+			Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Logs: c.FactoryLog(), Environ: environ,
 		})
 	})
 	wg.Wait()

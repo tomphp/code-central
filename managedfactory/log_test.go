@@ -28,3 +28,23 @@ func TestTheFactoryLogKeepsTheLastLinesOfEachProject(t *testing.T) {
 		t.Fatalf("gamma's lines %q", got)
 	}
 }
+
+// A feed gives the held lines, then each new one, numbered from 1, and
+// starts after the line a reconnect names.
+func TestAFactoryLogFeedGivesTheHeldLinesThenEachNewOne(t *testing.T) {
+	t.Parallel()
+	log := managedfactory.NewLog()
+	log.Append("acme", "one")
+	log.Append("acme", "two")
+	feed := log.Follow("acme", 1)
+	defer feed.Stop()
+	<-feed.Wake()
+	if got := feed.Next(); len(got) != 1 || got[0].Seq != 2 || got[0].Line != "two" {
+		t.Fatalf("got %v, want line 2", got)
+	}
+	log.Append("acme", "three")
+	<-feed.Wake()
+	if got := feed.Next(); len(got) != 1 || got[0].Seq != 3 {
+		t.Fatalf("got %v, want line 3", got)
+	}
+}

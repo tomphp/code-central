@@ -22,6 +22,7 @@ import (
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/ids"
+	"github.com/tomoram/code-central/managedfactory"
 	"github.com/tomoram/code-central/store"
 	"github.com/tomoram/code-central/usage"
 )
@@ -61,6 +62,8 @@ type Core struct {
 	// supervised holds what the Managed Factories' supervision reported,
 	// in memory only.
 	supervised *supervisedFactories
+	// factoryLog is the Factory Log the supervision writes, in memory only.
+	factoryLog *managedfactory.Log
 	// uiURL is the UI's address, which a comment written to an issue
 	// links back to; empty links relative to the UI.
 	uiURL string
@@ -81,6 +84,7 @@ func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 	c.activity = newActivity(c.now())
 	c.watchers = &watchers{all: map[watcherKey]watcherStatus{}, leases: map[string]store.Lease{}}
 	c.supervised = newSupervisedFactories()
+	c.factoryLog = managedfactory.NewLog()
 	return c
 }
 
