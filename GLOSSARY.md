@@ -941,3 +941,23 @@ _Avoid_: Sync, mirroring
 **Outbound Link**:
 A Link on which Code Central owns the definition and only writes to the external item, never reading its edits. To Requirement turns an Incoming Issue's Link into one on the Requirement's Spec.
 _Avoid_: One-way sync, write-only link
+
+**Search Index**:
+A service's in-memory index of one Project's Specs and Tickets and their text (titles, bodies, descriptions, Comments, Rounds and Failure Reports), which the `search` operation reads. It is built in the background when the service starts and kept in step from Store Changes by the Indexer. Each service sharing a Store holds its own (ADR 0084).
+_Avoid_: search cache, the index
+
+**Hit**:
+One Spec or Ticket that a `search` returns, ranked, with its ID, title, State or finished, a Ticket's Spec, whether it is an Exact Hit, the field that matched best and a snippet of that field with the matched words marked.
+_Avoid_: result, match
+
+**Exact Hit**:
+A Hit for the record whose Exact ID, or whose whole title, the query is. Exact Hits come first, whatever their State.
+_Avoid_: perfect match, top hit
+
+**Exact ID**:
+A query that is a record's number alone, `#` and the number, or its display ID (`<key>-<number>`), in any case. Specs and Tickets share one number sequence per Project, so it names at most one record; a number with no record is searched as text.
+_Avoid_: ID search, ID match
+
+**Indexer**:
+The core area that builds the Search Index at start and keeps it in step. The notifying Store wrapper calls it for each Change it delivers, whether this service committed the Change or another service on a Shared Store did. It is not fed from the Bus, which may drop notices (ADR 0084).
+_Avoid_: search service, index builder

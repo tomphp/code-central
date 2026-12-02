@@ -114,6 +114,15 @@ code-central serve: mcp get_ticket project=acme id=acme-99 bytes=71 error=not_fo
 - `bytes` is the length of the text the agent is given, so the context the call loads into the agent.
 - `error=<code>` ends the line of a call the service rejected; `bytes` is then the error's size.
 
+When the service starts it builds its Search Index in the background and logs one line for each Project and a total, which is the build time to watch:
+
+```text
+code-central serve: search index: acme: 3 records (2 Tickets, 1 Spec) in 0ms
+code-central serve: search index: 3 records in 1 Project in 0ms
+```
+
+A `code-central search` made before the build ends waits up to 5 seconds, then says the Search Index is still building.
+
 Calls to the HTTP API, from the CLI and the UI, are not logged. [Usage](#usage) adds these calls up per operation in the UI. To add up what one session's Code Central calls load, filter the log by time or `project`; the [Context Report](context-report.md) measures everything else an agent loads, from Claude Code's session logs.
 
 ## Versions
