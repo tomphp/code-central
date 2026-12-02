@@ -58,6 +58,9 @@ type Core struct {
 	pullRequestCheck api.PullRequestCheck
 	// watchers holds each Project's Watchers' statuses, in memory only.
 	watchers *watchers
+	// supervised holds what the Managed Factories' supervision reported,
+	// in memory only.
+	supervised *supervisedFactories
 	// uiURL is the UI's address, which a comment written to an issue
 	// links back to; empty links relative to the UI.
 	uiURL string
@@ -77,6 +80,7 @@ func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area}
 	c.activity = newActivity(c.now())
 	c.watchers = &watchers{all: map[watcherKey]watcherStatus{}, leases: map[string]store.Lease{}}
+	c.supervised = newSupervisedFactories()
 	return c
 }
 

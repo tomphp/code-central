@@ -188,7 +188,7 @@ const exitOK = 0
 // stopped for something only the human can fix, as an expired login:
 // EX_CONFIG, apart from Go's 2 for a panic and 1 for a fatal log, so the
 // service doesn't restart it (ADR 0083).
-const ExitHumanNeeded = 78
+const ExitHumanNeeded = api.ExitHumanNeeded
 
 // options are the Factory's flags. There is no config file.
 type options struct {

@@ -30,10 +30,11 @@ func (c *Factories) ManagedFactoryRun(key string, now time.Time) (store.ManagedF
 	return r, ok && now.Before(r.Expires)
 }
 
-// refreshManagedFactoryRuns prunes the expired status rows from the Store
+// RefreshManagedFactoryRuns prunes the expired status rows from the Store
 // and reads the rest into memory, returning the Projects whose row
-// changed. What it can't read is logged, and memory stands.
-func (c *Factories) refreshManagedFactoryRuns(now time.Time) []string {
+// changed. What it can't read is logged, and memory stands. The Factory
+// Status tick calls it, and the supervisor once it has written a row.
+func (c *Factories) RefreshManagedFactoryRuns(now time.Time) []string {
 	services := c.f.Store.Services()
 	if err := services.PruneManagedFactoryRuns(now); err != nil {
 		c.f.Logf("cannot prune the Managed Factory status rows: %v", err)

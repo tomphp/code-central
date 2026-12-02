@@ -173,7 +173,7 @@ func (c *Factories) refreshFactories() []string {
 			hs.live[r.ID] = r.Host
 		}
 	}
-	for _, p := range c.refreshManagedFactoryRuns(now) {
+	for _, p := range c.RefreshManagedFactoryRuns(now) {
 		note(p)
 	}
 	return changed
