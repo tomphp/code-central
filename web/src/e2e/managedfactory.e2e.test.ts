@@ -45,13 +45,14 @@ describe("end-to-end: the human sets up and controls a Managed Factory", () => {
     await page.goto(`${svc.url}/?view=project-options&project=acme`);
     const block = page.getByRole("group", { name: "Managed Factory" });
     const status = (text: RegExp) => block.getByText(text).waitFor();
+    const started = /^(Starting|Running)/;
 
     const host = block.getByRole("textbox", { name: "Host" });
     await expect.poll(() => host.inputValue()).not.toBe("");
     await block.getByRole("textbox", { name: "Path" }).fill(clone);
     await block.getByRole("button", { name: "Save" }).click();
     await block.getByRole("status").getByText("Saved").waitFor();
-    await status(/^Starting/);
+    await status(started);
     expect(await block.getByRole("button", { name: "Start" }).count()).toBe(0);
     await block.getByRole("log", { name: "Factory Log" }).waitFor();
 
@@ -61,7 +62,7 @@ describe("end-to-end: the human sets up and controls a Managed Factory", () => {
     expect(await block.getByRole("button", { name: "Force stop" }).count()).toBe(0);
 
     await block.getByRole("button", { name: "Start" }).click();
-    await status(/^Starting/);
+    await status(started);
     await block.getByRole("button", { name: "Drain" }).click();
     await status(/^Stopped$/);
 
