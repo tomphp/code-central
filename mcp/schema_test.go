@@ -19,6 +19,7 @@ type shapes struct {
 	Note    *string           `json:"note,omitempty" desc:"A note."`
 	Colour  color             `json:"colour,omitempty" desc:"Red or blue." enum:"red,blue"`
 	Done    bool              `json:"done,omitempty" desc:"Done or not."`
+	Count   int               `json:"count,omitempty" desc:"A count."`
 	Open    *bool             `json:"open,omitempty" desc:"Open (true) or not (false)."`
 	Labels  []string          `json:"labels,omitempty" desc:"Some Labels."`
 	Colours []color           `json:"colours,omitempty" desc:"Some colours."`
@@ -58,6 +59,7 @@ func TestSchemaDerivesEachShape(t *testing.T) {
 			"note":    map[string]any{"type": "string", "description": "A note."},
 			"colour":  map[string]any{"type": "string", "enum": []any{"red", "blue"}, "description": "Red or blue."},
 			"done":    map[string]any{"type": "boolean", "description": "Done or not."},
+			"count":   map[string]any{"type": "integer", "description": "A count."},
 			"open":    map[string]any{"type": "boolean", "description": "Open (true) or not (false)."},
 			"labels":  map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Some Labels."},
 			"colours": map[string]any{"type": "array", "items": map[string]any{"type": "string"}, "description": "Some colours."},
@@ -117,9 +119,9 @@ func TestSchemaFailsNamingTheFieldItCannotExpress(t *testing.T) {
 		typ  reflect.Type
 		want string
 	}{
-		{"a number", reflect.TypeFor[struct {
-			Count int `json:"count" desc:"A count."`
-		}](), "field count: a int has no schema"},
+		{"a fraction", reflect.TypeFor[struct {
+			Share float64 `json:"share" desc:"A share."`
+		}](), "field share: a float64 has no schema"},
 		{"a list of numbers", reflect.TypeFor[struct {
 			Counts []int `json:"counts" desc:"Counts."`
 		}](), "field counts: a list of int has no schema"},

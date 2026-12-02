@@ -33,3 +33,8 @@ func (c *Client) GetSpec(ctx context.Context, key string, in api.GetSpecInput) (
 func (c *Client) FindSpecs(ctx context.Context, key string, in api.FindSpecsInput) ([]api.SpecRow, error) {
 	return call(ctx, c, ops.FindSpecs, key, in)
 }
+
+// Search is search.
+func (c *Client) Search(ctx context.Context, key string, in api.SearchInput) (api.SearchResult, error) {
+	return call(ctx, c, ops.Search, key, in)
+}

@@ -32,6 +32,9 @@ var States = []State{Draft, Ready, InProgress, NeedsAnswer, Answered, Failed, In
 // Valid reports whether s is one of the ten States.
 func (s State) Valid() bool { return slices.Contains(States, s) }
 
+// Finished reports whether s ends a Ticket's work: Done or Cancelled.
+func (s State) Finished() bool { return s == Done || s == Cancelled }
+
 // Mode is a Project's mode: where init puts its files, committed to the
 // repository or kept local to one checkout (`init --local`).
 type Mode string

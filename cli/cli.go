@@ -120,6 +120,7 @@ func init() {
 		"create-ticket": handWritten(ops.CreateTicket, "create-ticket --spec <id> --title <t> [--state Draft|Ready] [--label <l>]... [--blocked-by <id>]... [--tag <key>=<value>]... [--description <md> | --file <path|->] [--full]", runCreateTicket),
 		"get-ticket":    handWritten(ops.GetTicket, "get-ticket <id> [--part claims|failure_reports|comments|rounds|moves|edits]...", runGetTicket),
 		"find-tickets":  handWritten(ops.FindTickets, "find-tickets [--state <s>]... [--title <t>] [--label <l>]... [--tag <key>=<value>]... [--spec <id>] [--claimable[=false]] [--full]", runFindTickets),
+		"search":        handWritten(ops.Search, "search <query>... [--kind spec|ticket] [--state <s>]... [--label <l>]... [--finished[=false]] [--limit <n>]  one line per Hit (ID, State, title, matched field), then its snippet", runSearch),
 
 		"edit-spec":     handWritten(ops.EditSpec, "edit-spec <id> [--title <t>] [--body <md> | --file <path|->] [--full]", runEditSpec),
 		"edit-ticket":   handWritten(ops.EditTicket, "edit-ticket <id> [--title <t>] [--description <md> | --file <path|->] [--full]", runEditTicket),

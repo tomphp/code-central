@@ -81,6 +81,7 @@ func New(start time.Time) *World {
 	c.SetUsage(usage.NewMemory(clk, time.UTC, nil))
 	c.SetService(core.Service{ID: Host, Host: Host, Version: Version})
 	c.Register(context.Background()) // a fresh memory Store refuses no Registration
+	c.SearchIndex().Build()
 	w := &World{
 		core:     c,
 		store:    s,
@@ -220,6 +221,7 @@ func (w *World) service(host string) *core.Core {
 	if other == nil {
 		other = core.New(w.store, w.clock, &ids.Sequence{})
 		other.SetService(core.Service{ID: host, Host: host, Version: Version})
+		other.SearchIndex().Build()
 		w.others[host] = other
 	}
 	w.mu.Unlock()

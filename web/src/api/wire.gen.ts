@@ -872,6 +872,12 @@ export interface SpecQuestions {
   tickets: TicketQuestions[];
 }
 
+// SearchResult is search's answer: the Hits, best first, Exact Hits
+// before the rest.
+export interface SearchResult {
+  hits: SearchHit[];
+}
+
 // NeedsMeView is needs_me: everything waiting on the human across every
 // Project, in groups in group order (empty groups left out), each group
 // longest-waiting first. Every view renders this order as it comes.
@@ -1278,6 +1284,18 @@ export interface FindSpecsInput {
   finished?: boolean;
   // Requirements keeps only Specs that are Requirements.
   requirements?: boolean;
+}
+
+// SearchInput is search's input: the query and the filters every Hit
+// must match, Exact Hits included.
+export interface SearchInput {
+  query: string;
+  kind?: RecordKind;
+  // State applies to Tickets, so a State given without a kind leaves
+  // Specs out.
+  state?: State[];
+  labels?: string[];
+  finished?: boolean;
 }
 
 // ReportFailureInput is report_failure's input. Every field is required.
@@ -2547,6 +2565,25 @@ export interface TicketQuestions {
   rounds: RoundView[];
 }
 
+// SearchHit is one Spec or Ticket a search found.
+export interface SearchHit {
+  kind: RecordKind;
+  id: string;
+  title: string;
+  // State is a Ticket's; a Spec has none and says Finished instead.
+  state?: State;
+  finished: boolean;
+  // SpecID and SpecTitle are a Ticket's Spec's.
+  spec_id?: string;
+  spec_title?: string;
+  // Exact says the query was the record's ID.
+  exact: boolean;
+  // Field is the field that matched best: title, body, description,
+  // comment, round or failure_report.
+  field: string;
+  snippet: SnippetSegment[];
+}
+
 // NeedsMeGroup is the Tickets waiting for one reason.
 export interface NeedsMeGroup {
   reason: NeedsMeReason;
@@ -3032,6 +3069,12 @@ export interface RequirementNeed {
   stage?: StageName;
 }
 
+// SnippetSegment is a run of a Hit's snippet text, matched or not.
+export interface SnippetSegment {
+  text: string;
+  match: boolean;
+}
+
 // NeedsMeRow is one waiting Ticket with what its one-line detail needs.
 // Since is when it started waiting: the Round posted, the last answer,
 // the last activity (Silent Claim, so the quiet time is now minus it),
@@ -3510,6 +3553,13 @@ export const OPERATIONS = {
     bind: {},
     query: { title: "title", labels: "label", finished: "finished", requirements: "requirements" },
     input: "FindSpecsInput",
+  },
+  search: {
+    method: "GET",
+    path: "/api/p/{key}/search",
+    bind: {},
+    query: { query: "query", kind: "kind", state: "state", labels: "label", finished: "finished" },
+    input: "SearchInput",
   },
   report_failure: {
     method: "POST",
@@ -4021,6 +4071,7 @@ export interface OperationInputs {
   cancel: CancelInput;
   get_spec: GetSpecInput;
   find_specs: FindSpecsInput;
+  search: SearchInput;
   report_failure: ReportFailureInput;
   give_up: GiveUpInput;
   send_back: SendBackInput;

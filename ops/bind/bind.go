@@ -11,6 +11,7 @@ import (
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/core/factories"
+	"github.com/tomoram/code-central/core/searchindex"
 	"github.com/tomoram/code-central/ops"
 )
 
@@ -34,6 +35,13 @@ func bind[In, Out any](d *ops.Definition[In, Out], call func(c *core.Core, ctx c
 func bindFactories[In, Out any](d *ops.Definition[In, Out], call func(f *factories.Factories, ctx context.Context, key string, in In) (Out, error)) binding {
 	return bind(d, func(c *core.Core, ctx context.Context, key string, in In) (Out, error) {
 		return call(c.Factories(), ctx, key, in)
+	})
+}
+
+// bindSearchIndex binds d to call, a method of the Search area.
+func bindSearchIndex[In, Out any](d *ops.Definition[In, Out], call func(x *searchindex.SearchIndex, ctx context.Context, key string, in In) (Out, error)) binding {
+	return bind(d, func(c *core.Core, ctx context.Context, key string, in In) (Out, error) {
+		return call(c.SearchIndex(), ctx, key, in)
 	})
 }
 
@@ -108,6 +116,7 @@ var all = []binding{
 	bind(ops.Cancel, (*core.Core).Cancel),
 	bind(ops.GetSpec, (*core.Core).GetSpec),
 	bind(ops.FindSpecs, (*core.Core).FindSpecs),
+	bindSearchIndex(ops.Search, (*searchindex.SearchIndex).Search),
 
 	// Failure Reports and giving up (ticket 30).
 	bind(ops.ReportFailure, (*core.Core).ReportFailure),

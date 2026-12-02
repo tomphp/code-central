@@ -125,6 +125,8 @@ func property(t reflect.Type, desc, enum, minItems string) (map[string]any, erro
 		return p, nil
 	case t.Kind() == reflect.Bool:
 		return flag(desc), nil
+	case t.Kind() == reflect.Int:
+		return map[string]any{"type": "integer", "description": desc}, nil
 	case t.Kind() == reflect.Struct:
 		p, err := schema(t, nil)
 		if err != nil {

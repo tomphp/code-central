@@ -78,16 +78,18 @@ func (c *Core) waitResult(key string, ref api.Ref) (api.WaitResult, error) {
 // the Project's open next_factory_wake calls when the write is one the
 // Factory's poll acts on (wakesTheFactory). It announces the same, as a
 // store.Change, to the other services sharing the store, and gives each
-// Change they commit the notice and wake a write here would.
+// Change they commit the notice and wake a write here would. It hands
+// every Change, this service's and theirs, to the Search Index.
 type notifying struct {
 	store.Store
-	bus   *events.Bus
-	wakes waker
+	bus     *events.Bus
+	wakes   waker
+	indexer indexer
 }
 
 // newNotifying wraps s, hearing the Changes other services commit.
-func newNotifying(s store.Store, bus *events.Bus, wakes waker) notifying {
-	n := notifying{Store: s, bus: bus, wakes: wakes}
+func newNotifying(s store.Store, bus *events.Bus, wakes waker, indexer indexer) notifying {
+	n := notifying{Store: s, bus: bus, wakes: wakes, indexer: indexer}
 	s.Changes(n.deliver)
 	return n
 }
@@ -113,10 +115,12 @@ func (n notifying) Update(fn func(store.Writer) error) error {
 	return err
 }
 
-// deliver sends ch's change notice, and wakes its Project's open
-// next_factory_wake calls when it wakes the Factories.
+// deliver sends ch's change notice, queues it for the Search Index, and
+// wakes its Project's open next_factory_wake calls when it wakes the
+// Factories.
 func (n notifying) deliver(ch store.Change) {
 	n.bus.Publish(events.Event{Type: ch.Type, Project: ch.Project, ID: ch.ID})
+	n.indexer.Changed(ch)
 	if ch.Wakes {
 		n.wakes.Wake(ch.Project)
 	}
@@ -187,3 +191,7 @@ func (w *noticeWriter) put(err error, e events.Event) error {
 // waker wakes a Project's Factories when a write is one their poll acts
 // on; the Factories area satisfies it.
 type waker interface{ Wake(project string) }
+
+// indexer queues a Change for the Search Index to re-read, returning at
+// once; the Search area satisfies it.
+type indexer interface{ Changed(store.Change) }

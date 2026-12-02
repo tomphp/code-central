@@ -119,6 +119,7 @@ func Run(ctx context.Context, o Options) error {
 		}
 	}()
 	c.Factories().LoadFactories()
+	c.SearchIndex().Build()
 	stopTimers := watchTimers(ctx, c)
 	defer stopTimers()
 	handler := newHandler(c, o, bindHosts)

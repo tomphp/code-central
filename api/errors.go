@@ -19,6 +19,9 @@ const (
 	// write read at the same moment, until its attempts ran out: the
 	// write changed nothing, and trying again may succeed.
 	Conflict Code = "conflict"
+	// IndexBuilding means the Search Index is still being built at
+	// start-up: search changed nothing, and trying again soon succeeds.
+	IndexBuilding Code = "index_building"
 	// ServiceUnavailable is produced only by the client, never by core.
 	ServiceUnavailable Code = "service_unavailable"
 )
@@ -49,6 +52,12 @@ func InvalidField(field, format string, args ...any) *Error {
 // UnknownProjectError is the Error for a Project key that names none.
 func UnknownProjectError(key string) *Error {
 	return &Error{Code: UnknownProject, Message: fmt.Sprintf("no Project with key %q; ask the human to run `code-central init` in its repository", key)}
+}
+
+// IndexBuildingError is the Error for a search made before the Search
+// Index is built.
+func IndexBuildingError() *Error {
+	return &Error{Code: IndexBuilding, Message: "The Search Index is still building; try again in a moment."}
 }
 
 // NotFoundError is a not_found Error.
