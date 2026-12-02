@@ -75,6 +75,22 @@ Press the **Focus** button, and repond whenever you are prompted.
 - Don't be afraid to bootstrap multiple projects and work on them concurrently (you will need a factory running per project).
 - Try tell a requirement to create a prototype.
 
+### Searching
+
+`code-central search` finds Specs and Tickets in the Project by ID, title or text: descriptions, Comments, Rounds and Failure Reports too. The best match comes first, each Hit on one line (ID, State, title and the field that matched) followed by its snippet:
+
+```text
+$ code-central search acme-2
+acme-2  Ready  Retry the Windows clone on a sharing violation  (id)
+    Retry the Windows clone on a sharing violation
+
+$ code-central search antivirus
+acme-3  Ready  Document long path settings  (comment)
+    Antivirus scanning caused the flaky clone, not git.
+```
+
+A query that is an ID (`2`, `#2` or `acme-2`) or a whole title comes first. `--kind spec|ticket`, `--state`, `--label`, `--finished[=false]` and `--limit` narrow it, and "quoted phrases" match in order. In the UI, press `/` or Cmd/Ctrl-K. The service builds its Search Index when it starts: see [ADR 0084](docs/adr/0084-the-search-index-is-built-in-memory-at-start-and-kept-in-step-from-store-changes-behind-an-index-interface.md).
+
 ### Several repositories
 
 A Project's work can span more than one repository. The one you ran `code-central init` in is its Home Repository, where the Factory runs. Add the others in the **Repositories** section of Project Options, or from the Home Repository:
