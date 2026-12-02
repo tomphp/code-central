@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { App } from "../App";
 import { newWorld, type World } from "../api/core/core";
 import { ApiError } from "../api/types";
-import { renderApp, scenario } from "../worldTesting";
+import { renderApp, scenario, settle } from "../worldTesting";
 
 const palette = () => screen.getByRole("dialog", { name: "Search" });
 const results = () => within(palette()).queryAllByRole("option");
@@ -63,6 +63,7 @@ it("shows the Hits live with their kind, ID, title, State, Spec, field and highl
   expect(results()).toEqual([]);
 
   await user.keyboard("password");
+  // waits: the palette searches once its debounce elapses
   const row = await within(palette()).findByRole("option", { name: new RegExp(login) });
   expect(row).toHaveTextContent("Ticket");
   expect(row).toHaveTextContent("Login page");
@@ -79,8 +80,9 @@ it("moves the selection with Up and Down and opens the selected Hit on Enter", a
   const user = userEvent.setup();
   await user.keyboard("/");
   await user.keyboard("page colour");
+  // waits: the palette searches once its debounce elapses
   await within(palette()).findByRole("option", { name: new RegExp(login) });
-  await within(palette()).findByRole("option", { name: new RegExp(colours) });
+  within(palette()).getByRole("option", { name: new RegExp(colours) });
   const [first, second] = results();
   expect(first).toHaveAttribute("aria-selected", "true");
 
@@ -95,7 +97,8 @@ it("moves the selection with Up and Down and opens the selected Hit on Enter", a
   expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull();
   const [opened, title] = second.textContent!.includes(login) ? [login, "Login page"] : [colours, "Pick a colour"];
   expect(new URL(window.location.href).searchParams.get("ticket")).toBe(opened);
-  expect(await screen.findByRole("complementary", { name: "Ticket" })).toHaveTextContent(title);
+  await settle(w);
+  expect(screen.getByRole("complementary", { name: "Ticket" })).toHaveTextContent(title);
 });
 
 it("opens an Exact ID on Enter at once, before any results render", async () => {
@@ -106,7 +109,8 @@ it("opens an Exact ID on Enter at once, before any results render", async () => 
   await user.keyboard(`${colours.split("-").pop()}{Enter}`);
 
   expect(screen.queryByRole("dialog", { name: "Search" })).toBeNull();
-  expect(await screen.findByRole("complementary", { name: "Ticket" })).toHaveTextContent("Pick a colour");
+  await settle(w);
+  expect(screen.getByRole("complementary", { name: "Ticket" })).toHaveTextContent("Pick a colour");
   expect(new URL(window.location.href).searchParams.get("ticket")).toBe(colours);
 });
 
@@ -118,6 +122,7 @@ it("finds a Ticket by the words of a comment on it", async () => {
   await user.keyboard("/");
   await user.keyboard("wombat");
 
+  // waits: the palette searches once its debounce elapses
   const row = await within(palette()).findByRole("option", { name: new RegExp(login) });
   expect(row).toHaveTextContent("comment");
 });
@@ -129,6 +134,7 @@ it("says when nothing matches", async () => {
   await user.keyboard("/");
   await user.keyboard("zebra");
 
+  // waits: the palette searches once its debounce elapses
   expect(await within(palette()).findByText("No Specs or Tickets match")).toBeInTheDocument();
   await user.clear(within(palette()).getByRole("combobox", { name: "Search" }));
   expect(within(palette()).queryByText("No Specs or Tickets match")).toBeNull();
@@ -147,7 +153,9 @@ it("says while the Search Index is still building and retries until it is built"
   await user.keyboard("/");
   await user.keyboard("password");
 
+  // waits: the palette searches once its debounce elapses
   expect(await within(palette()).findByText("The Search Index is still building")).toBeInTheDocument();
+  // waits: the palette retries once its debounce elapses again
   expect(await within(palette()).findByRole("option", { name: new RegExp(login) })).toBeInTheDocument();
   expect(within(palette()).queryByText("The Search Index is still building")).toBeNull();
 });
@@ -155,5 +163,5 @@ it("says while the Search Index is still building and retries until it is built"
 async function renderWith(w: World, api: World["api"]) {
   window.history.replaceState(null, "", "/?view=inbox");
   render(<App api={api} now={w.now} />);
-  await screen.findByRole("button", { name: "Search" });
+  await settle(w);
 }

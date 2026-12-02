@@ -106,12 +106,12 @@ describe("All clear", () => {
     expect(within(focus()).getByText("All clear")).toBeInTheDocument();
   });
 
-  it("shows All clear with Nothing needs you, + New ▾ and Exit, and nothing else, when nothing needs the human", async () => {
+  it("shows All clear with Nothing needs you, the search box, + New ▾ and Exit, and nothing else, when nothing needs the human", async () => {
     const { w } = await world({ review: false });
     await renderApp(w, "/?view=focus");
     const clear = within(focus()).getByRole("region", { name: "All clear" });
     expect(clear).toHaveTextContent(/^All clearNothing needs you\.$/);
-    expect(within(focus()).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual(["+ New", "More to create", "Exit"]);
+    expect(within(focus()).getAllByRole("button").map((b) => b.textContent || b.getAttribute("aria-label"))).toEqual(["Search/", "+ New", "More to create", "Exit"]);
     expect(within(focus()).queryAllByRole("link")).toEqual([]);
   });
 
