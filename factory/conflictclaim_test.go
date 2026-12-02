@@ -164,6 +164,49 @@ func TestATicketOnASpecBranchIsAConflictClaimOnlyWhenItsBranchConflicts(t *testi
 	}
 }
 
+func TestATicketConflictingWithItsSpecBranchButNotTheBaseIsAConflictClaimNamingTheSpecBranch(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	h.MakeRequirement()
+	spec := "spec/" + h.SpecID()
+	id := h.ReadyTicket("Change the readme")
+	h.CommitOn(spec, "README", "spec side\n")
+	h.CommitOn(id, "README", "theirs\n")
+	h.CommitOn("main", "OTHER", "ours\n")
+
+	h.Script(id, factorytest.Wait())
+	h.Start()
+
+	c := callFor(t, h, id)
+	requireConflictClaim(t, c, "README")
+	if want := "conflicts with " + spec + ". Merge " + spec + " into the branch"; !strings.Contains(c.Prompt, want) {
+		t.Errorf("first prompt %q lacks %q", c.Prompt, want)
+	}
+}
+
+func TestATicketConflictingWithTheBaseButNotItsSpecBranchIsAnOrdinaryClaim(t *testing.T) {
+	t.Parallel()
+	h := factorytest.New(t, factorytest.FakeGit())
+	h.MakeRequirement()
+	id := h.ReadyTicket("Change the readme")
+	h.CommitOn("spec/"+h.SpecID(), "OTHER", "spec side\n")
+	h.CommitOn(id, "README", "theirs\n")
+	h.CommitOn("main", "README", "ours\n")
+
+	h.Script(id, factorytest.Wait())
+	h.Start()
+
+	requireOrdinaryClaim(t, h, callFor(t, h, id))
+}
+
+func TestAConflictPromptOfATicketNotOnASpecNamesTheBase(t *testing.T) {
+	t.Parallel()
+	prompt := conflictPromptWith(t, func(*factorytest.Rig) {})
+	if want := "conflicts with main. Merge main into the branch"; !strings.Contains(prompt, want) {
+		t.Errorf("first prompt %q lacks %q", prompt, want)
+	}
+}
+
 func TestTheConflictTicketTheFactoryOpensForASpecBranchStartsAsAConflictClaim(t *testing.T) {
 	t.Parallel()
 	h := factorytest.New(t, factorytest.FakeGit())

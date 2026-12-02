@@ -104,20 +104,36 @@ const conflictFinish = "Conflict Claim: the first prompt holds the work. When it
 // finish records each other Repository committed in as well.
 const severalConflictFinish = "Conflict Claim: the first prompt holds the work. When it is done, `finish` with `branch` (the Ticket's ID) and `commit` (the branch's head commit) for the Home Repository and `repositories` for each other one you committed in, and a summary of how each conflict was resolved and the test result. The Ticket goes to In Review; stop working it."
 
-// conflict is the files merging a Repository's base into the Ticket's
-// branch in its worktree w conflicts in.
+// conflict is the files merging target, the branch the landing merges the
+// Ticket's into, into the Ticket's branch in its worktree w conflicts in.
 type conflict struct {
-	w     repositoryWorktree
-	files []string
+	w      repositoryWorktree
+	target string
+	files  []string
 }
 
-// conflictsIn is the conflicts of tk's branch with the base in each
+// conflictTarget is the branch the landing merges tk's branch into in r:
+// the Spec Branch for a Spec-landed Ticket that isn't its Spec's Spec merge
+// Ticket, and r's base for any other (the Spec merge Ticket's own branch is
+// checked Spec Branch against base). A Spec Branch not yet cut is the
+// base's tip, so the base is the target then.
+func (f *factory) conflictTarget(r *repository, tk api.TicketView) string {
+	if tk.SpecLanded && !tk.IsSpecMergeTicket() {
+		if _, err := r.git.Commit("refs/heads/" + tk.Spec.Branch); err == nil {
+			return tk.Spec.Branch
+		}
+	}
+	return f.repos.baseOf(r)
+}
+
+// conflictsIn is the conflicts of tk's branch with its target in each
 // Repository of ws that has them (conflictFiles).
 func (f *factory) conflictsIn(ws worktreeSet, stage string, tk api.TicketView) []conflict {
 	var out []conflict
 	for _, w := range ws {
-		if files := f.conflictFiles(w.r, stage, tk); len(files) > 0 {
-			out = append(out, conflict{w, files})
+		target := f.conflictTarget(w.r, tk)
+		if files := f.conflictFiles(w.r, target, stage, tk); len(files) > 0 {
+			out = append(out, conflict{w, target, files})
 		}
 	}
 	return out
@@ -144,11 +160,11 @@ func (f *factory) rebases(ctx context.Context, conflicts []conflict) bool {
 	return false
 }
 
-// conflictFiles is the files merging r's base's tip into the Ticket's
+// conflictFiles is the files merging target's tip in r into the Ticket's
 // existing branch in r conflicts in, for an implementation Ticket; none
 // for any other, for a branch not yet cut (but a Spec merge Ticket's,
 // checked at the Spec Branch), or when the merge is clean.
-func (f *factory) conflictFiles(r *repository, stage string, tk api.TicketView) []string {
+func (f *factory) conflictFiles(r *repository, target, stage string, tk api.TicketView) []string {
 	branch := workBranch(stage, tk.ID)
 	if stage != api.ImplementationStage || branch == "" {
 		return nil
@@ -165,14 +181,13 @@ func (f *factory) conflictFiles(r *repository, stage string, tk api.TicketView) 
 			return nil
 		}
 	}
-	base := f.repos.baseOf(r)
-	baseTip, err := r.git.Commit("refs/heads/" + base)
+	targetTip, err := r.git.Commit("refs/heads/" + target)
 	if err != nil {
 		return nil
 	}
-	_, conflicts, err := r.git.MergeTree(baseTip, head)
+	_, conflicts, err := r.git.MergeTree(targetTip, head)
 	if err != nil {
-		f.printf("warning: %s: can't check the branch against %s%s: %v", tk.ID, base, r.where(), err)
+		f.printf("warning: %s: can't check the branch against %s%s: %v", tk.ID, target, r.where(), err)
 		return nil
 	}
 	return conflicts
@@ -190,12 +205,12 @@ func (f *factory) briefing(c claim, stage string, ws worktreeSet, g api.StageGui
 		return severalSystemPrompt(h, c, stage, ws, g, len(conflicts) > 0), severalFirstPrompt(h, c, stage, ws, conflicts, rebase)
 	}
 	var files []string
-	var check string
+	var target, check string
 	if len(conflicts) > 0 {
-		files = conflicts[0].files
+		target, files = conflicts[0].target, conflicts[0].files
 		check = conflicts[0].w.r.checkInstruction()
 	}
-	return systemPrompt(h, c, stage, ws.home().path, g, files), firstPrompt(h, c, stage, f.repos.baseBranch(), files, rebase, check)
+	return systemPrompt(h, c, stage, ws.home().path, g, files), firstPrompt(h, c, stage, target, files, rebase, check)
 }
 
 // firstPrompt is the prompt that starts a Claim's first turn: the
@@ -214,7 +229,7 @@ func firstPrompt(h harness.Prompts, c claim, stage, base string, conflicts []str
 		if rebase {
 			do = fmt.Sprintf("Rebase the branch onto %s", base)
 		}
-		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with the base, %s. %s and resolve the conflicts in these files:\n\n", c.Ticket, c.Ticket, base, do)
+		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with %s. %s and resolve the conflicts in these files:\n\n", c.Ticket, c.Ticket, base, do)
 		for _, f := range conflicts {
 			fmt.Fprintf(&b, "- %s\n", f)
 		}
@@ -235,13 +250,13 @@ func severalFirstPrompt(h harness.Prompts, c claim, stage string, ws worktreeSet
 	p := firstPrompt(h, c, stage, "", nil, false, "")
 	if len(conflicts) > 0 {
 		var b strings.Builder
-		do := "merge its base into the branch"
+		do := "merge its target into the branch"
 		if rebase {
-			do = "rebase the branch onto its base"
+			do = "rebase the branch onto its target"
 		}
-		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with the base in these Repositories. In each one's worktree, %s and resolve the conflicts in these files:\n", c.Ticket, c.Ticket, do)
+		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with its target in these Repositories. In each one's worktree, %s and resolve the conflicts in these files:\n", c.Ticket, c.Ticket, do)
 		for _, cf := range conflicts {
-			fmt.Fprintf(&b, "\n%s, base %s:\n", cf.w.r.name, cf.w.base)
+			fmt.Fprintf(&b, "\n%s, target %s:\n", cf.w.r.name, cf.target)
 			for _, f := range cf.files {
 				fmt.Fprintf(&b, "- %s\n", f)
 			}
