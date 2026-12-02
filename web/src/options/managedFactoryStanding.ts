@@ -1,3 +1,5 @@
+// What a Managed Factory's status means for the human: its words and which
+// of Start, Drain and Force stop apply, read from the status the Core gives.
 import type { ManagedFactoryView } from "../api/types";
 
 type Standing = Pick<ManagedFactoryView, "status" | "stop" | "service_host" | "failure" | "restarting">;

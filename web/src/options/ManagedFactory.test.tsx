@@ -42,8 +42,7 @@ describe("the Managed Factory settings form", () => {
   it("prefills the Host with the service's host", async () => {
     await renderApp(await fresh());
 
-    // waits: the service's host is read from the Store view after the first render
-    expect(await within(block()).findByDisplayValue(WORLD_HOST)).toBe(textbox("Host"));
+    expect(textbox("Host")).toHaveValue(WORLD_HOST);
   });
 
   it("sets it up from a Path alone and says Saved", async () => {

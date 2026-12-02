@@ -1,3 +1,5 @@
+// The Managed Factory settings form as typed, and its conversion to and from
+// the settings the Core stores.
 import type { ManagedFactorySettings, ManagedFactoryView } from "../api/types";
 import { joinHarnessArgs, splitHarnessArgs } from "./harnessArgs";
 
