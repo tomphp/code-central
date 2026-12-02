@@ -14,11 +14,15 @@ import (
 )
 
 func TestANewProjectsRecordsAreSearchableFromItsFirstWrite(t *testing.T) {
-	f := coretest.New(t)
-	f.Core.SearchIndex().Settle()
-	f.Project(t, "acme")
-	f.Spec(t, "acme", "Walrus")
-	wantHit(t, only(t, f, "walrus"), "acme-1", search.FieldTitle)
+	f, s := shared(t)
+	s.other(t, func(w store.Writer) error { return w.PutProject(domain.Project{Key: "zoo", DisplayName: "Zoo"}) })
+	s.other(t, func(w store.Writer) error { return w.PutSpec("zoo", domain.Spec{Number: 1, Title: "Walrus"}) })
+	s.deliver(store.Change{Project: "zoo", Type: events.ProjectChanged})
+	hits := f.Search(t, "zoo", api.SearchInput{Query: "walrus"})
+	if len(hits) != 1 {
+		t.Fatalf("Hits = %+v, want zoo-1", hits)
+	}
+	wantHit(t, hits[0], "zoo-1", search.FieldTitle)
 }
 
 func TestAnImportsRecordsAreSearchableOnceItLands(t *testing.T) {
