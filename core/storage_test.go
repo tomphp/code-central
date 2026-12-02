@@ -87,6 +87,9 @@ func TestStorageShowsTheStoreEachProjectsCountsTheProcessAndTheServices(t *testi
 	if got := []string{"desktop v1.3.0", "laptop v1.2.0"}; !slices.Equal(services, got) {
 		t.Errorf("services %v, want %v", services, got)
 	}
+	if v.ServiceHost != "laptop" {
+		t.Errorf("service host %q, want the host of the service that answered", v.ServiceHost)
+	}
 }
 
 // A service that stopped renewing its Registration is gone from the

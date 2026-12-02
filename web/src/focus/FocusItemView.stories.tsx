@@ -1,5 +1,5 @@
 // The Focus Item as Focus Mode shows it, on the WASM Core: one story per
-// Needs Me reason (all 17), the Question a Round's open Questions become,
+// Needs Me reason (all 18), the Question a Round's open Questions become,
 // and each Landing Method variant that changes the options. Each world is
 // built with the scenario builder, read back as the Inbox reads it, and
 // handed to the Focus session, so the story shows the whole Focus Item
@@ -289,4 +289,11 @@ export const ToMergePullRequest = focusItem(async (s) => {
   const id = await accepted(s);
   await s.pullRequest("acme", id, "conflicting");
   return id;
+});
+
+// A Project's item: the service stopped its Managed Factory, with a Start.
+export const ManagedFactoryFailed = focusItem(async (_s, w) => {
+  await w.api.setManagedFactory("acme", { host: "laptop", path: "/work/acme" });
+  w.failManagedFactory("acme", "claude isn't installed on this host");
+  return undefined;
 });

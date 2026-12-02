@@ -92,7 +92,7 @@ func (c *Core) FailManagedFactory(_ context.Context, key, reason string) {
 // has it: Starting or Running until it crashes, then Restarting until its
 // next start. A crash streak that reaches the longest wait counts once
 // for notify. The row shows at once, not on the next Factory Status tick.
-func (c *Core) ReportManagedFactoryRun(_ context.Context, key string, run api.ManagedFactoryRunReport) {
+func (c *Core) ReportManagedFactoryRun(ctx context.Context, key string, run api.ManagedFactoryRunReport) {
 	now := c.now()
 	self := c.foundation.Service()
 	row := store.ManagedFactoryRun{Project: key, Service: self.ID, ServiceHost: self.Host, Started: run.Started, Restarts: run.Restarts,
@@ -101,22 +101,23 @@ func (c *Core) ReportManagedFactoryRun(_ context.Context, key string, run api.Ma
 		c.foundation.Logf("cannot write %s's Managed Factory status row: %v", key, err)
 	}
 	c.supervised.crashing(key, run)
-	c.refreshManagedFactoryRuns()
+	c.RefreshManagedFactoryRuns(ctx)
 }
 
 // ClearManagedFactoryRun deletes key's status row, once this service has
 // stopped its Managed Factory or it failed; another service's row stands.
-func (c *Core) ClearManagedFactoryRun(_ context.Context, key string) {
+func (c *Core) ClearManagedFactoryRun(ctx context.Context, key string) {
 	if err := c.store.Services().DeleteManagedFactoryRun(key, c.foundation.Service().ID); err != nil {
 		c.foundation.Logf("cannot delete %s's Managed Factory status row: %v", key, err)
 	}
 	c.supervised.cleared(key)
-	c.refreshManagedFactoryRuns()
+	c.RefreshManagedFactoryRuns(ctx)
 }
 
-// refreshManagedFactoryRuns rereads the status rows, as the Factory Status
-// tick does, publishing a notice for each Project whose row changed.
-func (c *Core) refreshManagedFactoryRuns() {
+// RefreshManagedFactoryRuns rereads the status rows, as the Factory Status
+// tick does, publishing a notice for each Project whose row changed: for a
+// row this service wrote, or one another service on the Store did.
+func (c *Core) RefreshManagedFactoryRuns(context.Context) {
 	for _, key := range c.factories.RefreshManagedFactoryRuns(c.now()) {
 		c.events.Publish(events.Event{Type: events.ProjectChanged, Project: key})
 	}

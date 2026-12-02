@@ -160,6 +160,40 @@ func (w *World) HoldWatcherLease(key, host string) {
 	w.core.HoldWatcherLease(ctx, key)
 }
 
+// ManagedFactoryRun is what the service running a Managed Factory reports
+// of it: its crash restarts, the last line it wrote, and while it waits to
+// restart, when it next starts.
+type ManagedFactoryRun struct {
+	Restarts  int
+	LastLine  string
+	NextStart time.Time
+}
+
+// ReportManagedFactoryRun has the service on host report key's Managed
+// Factory as running, as that service's supervisor does, started with the
+// Managed Factory's settings as they are now.
+func (w *World) ReportManagedFactoryRun(key, host string, run ManagedFactoryRun) {
+	ctx := context.Background()
+	report := api.ManagedFactoryRunReport{Restarts: run.Restarts, LastLine: run.LastLine, NextStart: run.NextStart}
+	for _, f := range w.core.ManagedFactories(ctx) {
+		if f.Project == key {
+			report.Started = f.Settings
+		}
+	}
+	if host != Host {
+		w.service(host).ReportManagedFactoryRun(ctx, key, report)
+		w.core.RefreshManagedFactoryRuns(ctx)
+		return
+	}
+	w.core.ReportManagedFactoryRun(ctx, key, report)
+}
+
+// FailManagedFactory has key's service give up on its Managed Factory for
+// reason, as the supervisor does for something only the human can fix.
+func (w *World) FailManagedFactory(key, reason string) {
+	w.core.FailManagedFactory(context.Background(), key, reason)
+}
+
 // PostSessionEventsOn posts a session's Session Events to the service on
 // host, as a Factory reporting to it does: the world's own service on
 // Host, or another service on the same Store, which then holds the

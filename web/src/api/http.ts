@@ -124,6 +124,11 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     setSubagentExploration: (project, on) => operate("set_subagent_exploration", project, { on, full: true }),
     setModelAssignment: (project, on) => operate("set_model_assignment", project, { on, full: true }),
     setParallelTurns: (project, n) => operate("set_parallel_turns", project, { parallel_turns: n, full: true }),
+    setManagedFactory: (project, settings) => operate("set_managed_factory", project, { ...settings, full: true }),
+    removeManagedFactory: (project) => operate("remove_managed_factory", project, { full: true }),
+    startManagedFactory: (project) => operate("start_managed_factory", project, { full: true }),
+    drainManagedFactory: (project) => operate("drain_managed_factory", project, { full: true }),
+    forceStopManagedFactory: (project) => operate("force_stop_managed_factory", project, { full: true }),
     setPermissions: (project, change) =>
       operate("set_permissions", project, "useDefaults" in change ? { use_defaults: true, full: true } : { ...change, full: true }),
     setAutoAccept: (project, kinds) => operate("set_auto_accept", project, { kinds, full: true }),
