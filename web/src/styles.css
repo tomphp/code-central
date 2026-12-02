@@ -739,3 +739,22 @@ a.pr-badge:hover, span.pr-badge:hover { text-decoration: underline; }
 
 /* The rail and the view head restyle .btn, so their disabled buttons dim the way the rest do. */
 .inbox-nav .btn:disabled, .view-head .btn:disabled { opacity: .55; }
+
+/* The search box in the header, and the palette it opens. */
+.search-box { display: flex; align-items: center; gap: 24px; justify-content: space-between; height: var(--control-h); padding: 0 var(--control-px); border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; cursor: text; }
+.search-box kbd { font-family: var(--mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border); border-radius: 3px; }
+.inbox-nav .search-box { width: calc(100% - 16px); margin: 0 8px 12px; background: transparent; border-color: var(--rail-rule); color: var(--rail-muted); }
+.inbox-nav .search-box kbd { border-color: var(--rail-rule); }
+.search-palette { display: flex; flex-direction: column; gap: 8px; }
+.search-query { height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 15px; }
+.search-note { color: var(--muted); padding: 4px 2px; }
+.search-hits { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.search-hit { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.search-hit[aria-selected="true"] { background: var(--surface-2); }
+.search-hit-head, .search-hit-detail { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.search-kind, .search-field, .search-spec, .search-finished { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.search-kind { text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+.search-id { font-family: var(--mono); font-size: 12px; }
+.search-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.search-snippet { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-snippet mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); border-radius: 2px; }

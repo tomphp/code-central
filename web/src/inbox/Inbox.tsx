@@ -7,6 +7,7 @@
 // Ticket pane is shared with any later view.
 import { useState } from "react";
 import { projectOf } from "../api/api";
+import { SearchBox } from "../search/opener";
 import {
   FINISHED,
   STATES,
@@ -185,6 +186,7 @@ export function Inbox({
       <nav aria-label="Filters" className="inbox-nav">
         <div className="inbox-title">
           <h1>Code Central</h1>
+          <SearchBox />
         </div>
         <SidebarTop
           newProps={{
