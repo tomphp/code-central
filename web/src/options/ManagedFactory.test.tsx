@@ -45,6 +45,14 @@ describe("the Managed Factory settings form", () => {
     expect(textbox("Host")).toHaveValue(WORLD_HOST);
   });
 
+  it("describes each field and switch with its hint", async () => {
+    await renderApp(await fresh());
+
+    expect(textbox("Path")).toHaveAccessibleDescription("The absolute path of the Home Repository's clone on that host.");
+    expect(within(block()).getByRole("spinbutton", { name: "Poll (seconds)" })).toHaveAccessibleDescription("At least 5.");
+    expect(checkbox("No chat")).toHaveAccessibleDescription("The Project's Chat is unavailable through this Factory.");
+  });
+
   it("sets it up from a Path alone and says Saved", async () => {
     const w = await fresh();
     await renderApp(w);

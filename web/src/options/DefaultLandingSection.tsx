@@ -2,6 +2,7 @@ import { useId } from "react";
 import { useApi } from "../live";
 import type { LandingMethod, ProjectRow } from "../api/types";
 import { Button } from "../controls/Button";
+import { Field } from "../controls/Field";
 import { Refusal } from "./Refusal";
 import { useProjectForm } from "./useProjectForm";
 import { WatcherStatus } from "./WatcherStatus";
@@ -62,15 +63,14 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
             The Project is archived: unarchive it to change its options.
           </p>
         )}
-        <label className="project-options-remote">
-          Base branch
+        <Field label="Base branch">
           <input
             type="text"
             value={draft.base}
             onChange={(e) => edit({ base: e.target.value })}
             {...invalid("base")}
           />
-        </label>
+        </Field>
         {METHODS.map((m) => (
           <div key={m.method} className="project-options-choice">
             <label>
@@ -145,19 +145,18 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
             effect under Leave as a branch.
           </p>
         </div>
-        <label className="project-options-remote">
-          Push remote{" "}
+        <Field
+          label="Push remote"
+          hintId={`${id}-remote`}
+          hint="The git remote each Repository with no Push remote of its own is pushed to and fetched from."
+        >
           <input
             value={draft.remote}
             onChange={(e) => edit({ remote: e.target.value })}
             {...invalid("remote")}
             aria-describedby={error?.field === "remote" ? `${errorId} ${id}-remote` : `${id}-remote`}
           />
-        </label>
-        <p className="project-options-hint" id={`${id}-remote`}>
-          The git remote each Repository with no Push remote of its own is
-          pushed to and fetched from.
-        </p>
+        </Field>
         {offers.shows_code_host && (
           <p className="project-options-hint" role="status" aria-label="Code Host">
             {code_host
@@ -168,14 +167,13 @@ export function DefaultLandingSection({ project }: { project: ProjectRow }) {
           </p>
         )}
         {offers.uses_azure_repos_pat && (
-          <label className="project-options-remote">
-            PAT variable{" "}
+          <Field label="PAT variable">
             <input
               value={draft.pat_env}
               onChange={(e) => edit({ pat_env: e.target.value })}
               {...invalid("pat_env")}
             />
-          </label>
+          </Field>
         )}
         {error && <Refusal id={errorId} error={error} />}
         <div className="project-options-actions">

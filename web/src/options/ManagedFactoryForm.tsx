@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useApi } from "../live";
 import type { ApiError, ManagedFactoryView } from "../api/types";
 import { Button } from "../controls/Button";
+import { Field } from "../controls/Field";
 import { HARNESSES, MIN_POLL_SECONDS, draftOf, settingsOf, type ManagedFactoryDraft } from "./managedFactoryDraft";
 import { Refusal } from "./Refusal";
 
@@ -41,53 +42,62 @@ export function ManagedFactoryForm({
     setError(undefined);
     api.setManagedFactory(project, parsed.settings).then(() => setSaved(true), (e: ApiError) => setError(e));
   };
+  const hintId = (field: string, hint?: string) => (hint ? `${id}-${field}` : undefined);
   const text = (label: string, field: "host" | "path" | "model" | "effort" | "harnessArgs", hint?: string) => (
-    <div>
-      <label>
-        {label}
-        <input
-          type="text"
-          value={draft[field]}
-          aria-describedby={hint ? `${id}-${field}` : undefined}
-          onChange={(e) => edit({ [field]: e.target.value })}
-        />
-      </label>
-      {hint && (
-        <span id={`${id}-${field}`} className="project-options-hint">
-          {hint}
-        </span>
-      )}
-    </div>
+    <Field label={label} hint={hint} hintId={hintId(field, hint)}>
+      <input
+        type="text"
+        value={draft[field]}
+        aria-describedby={hintId(field, hint)}
+        onChange={(e) => edit({ [field]: e.target.value })}
+      />
+    </Field>
   );
-  const toggle = (label: string, field: "autoStart" | "bypassPermissions" | "noChat" | "verbose") => (
-    <label>
-      <input type="checkbox" checked={draft[field]} onChange={(e) => edit({ [field]: e.target.checked })} /> {label}
-    </label>
+  const toggle = (label: string, field: "autoStart" | "bypassPermissions" | "noChat" | "verbose", hint: string) => (
+    <div className="project-options-choice">
+      <label>
+        <input
+          type="checkbox"
+          checked={draft[field]}
+          aria-describedby={`${id}-${field}`}
+          onChange={(e) => edit({ [field]: e.target.checked })}
+        />{" "}
+        {label}
+      </label>
+      <p className="project-options-hint" id={`${id}-${field}`}>
+        {hint}
+      </p>
+    </div>
   );
 
   return (
     <form onSubmit={save} noValidate>
       {text("Host", "host", "The host whose service runs the Factory.")}
       {text("Path", "path", "The absolute path of the Home Repository's clone on that host.")}
-      <label>
-        Harness
+      <Field label="Harness">
         <select value={draft.harness} onChange={(e) => edit({ harness: e.target.value })}>
           {HARNESSES.map((h) => (
             <option key={h}>{h}</option>
           ))}
         </select>
-      </label>
+      </Field>
       {text("Model", "model")}
       {text("Effort", "effort")}
-      <label>
-        Poll (seconds)
-        <input type="number" min={MIN_POLL_SECONDS} step={1} value={draft.poll} onChange={(e) => edit({ poll: e.target.value })} />
-      </label>
-      {toggle("Auto start", "autoStart")}
-      {toggle("Bypass permissions", "bypassPermissions")}
-      {toggle("No chat", "noChat")}
-      {toggle("Verbose", "verbose")}
       {text("Harness Args", "harnessArgs", "As one line, quoting any argument that holds a space.")}
+      <Field label="Poll (seconds)" hint={`At least ${MIN_POLL_SECONDS}.`} hintId={`${id}-poll`}>
+        <input
+          type="number"
+          min={MIN_POLL_SECONDS}
+          step={1}
+          value={draft.poll}
+          aria-describedby={`${id}-poll`}
+          onChange={(e) => edit({ poll: e.target.value })}
+        />
+      </Field>
+      {toggle("Auto start", "autoStart", "The service starts it with no Start from you. A Stop overrides it until the next Start.")}
+      {toggle("Bypass permissions", "bypassPermissions", "Every session runs in bypassPermissions mode.")}
+      {toggle("No chat", "noChat", "The Project's Chat is unavailable through this Factory.")}
+      {toggle("Verbose", "verbose", "The Log has a line for each tool call the agents make.")}
       {problem && (
         <p className="warning" role="alert">
           Harness Args: {problem}

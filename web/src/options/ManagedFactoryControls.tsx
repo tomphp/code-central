@@ -28,18 +28,20 @@ export function ManagedFactoryControls({ project, managed }: { project: string; 
     );
 
   return (
-    <div>
-      <p>{managedFactoryStatusText(managed)}</p>
+    <div className="project-options-status">
+      <div className="project-options-row">
+        <p>{managedFactoryStatusText(managed)}</p>
+        <div className="project-options-row-actions">
+          {action("Start", start, api.startManagedFactory)}
+          {action("Drain", drain, api.drainManagedFactory)}
+          {action("Force stop", forceStop, api.forceStopManagedFactory, "danger")}
+          {action("Remove", true, api.removeManagedFactory, "danger")}
+        </div>
+      </div>
       {managed.restart_needed && (
         <p className="warning">Restart needed: it runs with the settings it started with until it restarts.</p>
       )}
       {error && <Refusal id={`${id}-error`} error={error} />}
-      <div className="project-options-actions">
-        {action("Start", start, api.startManagedFactory)}
-        {action("Drain", drain, api.drainManagedFactory)}
-        {action("Force stop", forceStop, api.forceStopManagedFactory, "danger")}
-        {action("Remove", true, api.removeManagedFactory, "danger")}
-      </div>
     </div>
   );
 }
