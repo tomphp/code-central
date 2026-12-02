@@ -27,6 +27,7 @@ import type {
   SpecRow,
   SubmitMapResult,
   SubmitRequirementResult,
+  FactoryLogLine,
   TicketAcknowledgement,
   TicketRow,
   TicketView,
@@ -78,6 +79,20 @@ export interface TranscriptHandlers {
   // onHost is called, in place of any event, when another service on a
   // Shared Store holds the Transcript, with its host: the stream has
   // ended, and stopping the subscription releases it.
+  onHost?(host: string): void;
+  // onOpen is called each time the stream is live: first with
+  // reconnect=false, then reconnect=true after every reconnect.
+  onOpen?(info: { reconnect: boolean }): void;
+}
+
+export interface FactoryLogHandlers {
+  // onLine is called once for each line, oldest first: the held ones, then
+  // each new one. A reconnect resumes after the last one, so none is
+  // repeated or missed.
+  onLine(l: FactoryLogLine): void;
+  // onHost is called, in place of any line, when another service holds the
+  // Factory Log, with its host: the stream has ended, and stopping the
+  // subscription releases it.
   onHost?(host: string): void;
   // onOpen is called each time the stream is live: first with
   // reconnect=false, then reconnect=true after every reconnect.
@@ -311,6 +326,9 @@ export interface Api {
   // subscribeChat follows the Project's current Conversation (Spec
   // code-central-633) and returns a function that stops it.
   subscribeChat(project: string, handlers: ChatHandlers): () => void;
+  // subscribeFactoryLog follows the Project's Factory Log (Spec
+  // code-central-1368) and returns a function that stops it.
+  subscribeFactoryLog(project: string, handlers: FactoryLogHandlers): () => void;
 }
 
 // projectOf is a display ID's Project Key: everything before the last "-".

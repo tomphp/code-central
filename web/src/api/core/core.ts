@@ -30,6 +30,7 @@ interface CoreModule {
   holdWatcherLease(id: number, key: string, host: string): void;
   reportManagedFactoryRun(id: number, key: string, host: string, restarts: number, lastLine: string, nextStartISO: string): void;
   failManagedFactory(id: number, key: string, reason: string): void;
+  appendFactoryLog(id: number, key: string, line: string): void;
   postSessionEventsOn(id: number, host: string, sessionId: string, eventsJSON: string): void;
   dropStreams(id: number): void;
   transcriptStreams(id: number): number;
@@ -332,6 +333,12 @@ export class World {
   // reason, as it does for something only the human can fix.
   failManagedFactory(key: string, reason: string) {
     this.live().failManagedFactory(this.id, key, reason);
+  }
+
+  // appendFactoryLog has the service write line to key's Factory Log, as it
+  // does for each line its Managed Factory writes.
+  appendFactoryLog(key: string, line: string) {
+    this.live().appendFactoryLog(this.id, key, line);
   }
 
   // postSessionEventsOn posts a session's Session Events to the service on
