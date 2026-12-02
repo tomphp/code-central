@@ -1,8 +1,10 @@
 // Sizes and counts as the Usage view shows them, a CI Run's duration and
 // a short commit. Real calls are too small to reach the big units, and
-// real runs too short to reach hours, so those are checked here.
+// real runs too short to reach hours, so those are checked here, with
+// the Managed Factory failed row's detail.
 import { describe, expect, it } from "vitest";
-import { bytes, count, runDuration, shortCommit } from "./format";
+import type { NeedsMeRow } from "./api/types";
+import { REASON_LABEL, bytes, count, rowDetail, runDuration, shortCommit } from "./format";
 
 describe("bytes", () => {
   it("counts bytes under 1 KB, then KB, then MB, then GB, to one decimal place", () => {
@@ -60,5 +62,25 @@ describe("runDuration", () => {
 
   it("never goes below nothing", () => {
     expect(runDuration(running("2026-03-01T12:00:30Z"), now)).toBe("0s");
+  });
+});
+
+describe("rowDetail of Managed Factory failed", () => {
+  const row = (failed?: NeedsMeRow["managed_factory_failed"]): NeedsMeRow => ({
+    project: "acme", id: "", title: "Managed Factory failed", state: "Ready", reason: "managed_factory_failed",
+    since: "2026-03-01T12:00:00Z", focus_item: false, managed_factory_failed: failed,
+  });
+
+  it("names the host and the reason", () => {
+    const detail = rowDetail(new Date(), row({ reason: "harness not found", host: "laptop", action: "start_managed_factory" }));
+    expect(detail).toBe("On laptop: harness not found");
+  });
+
+  it("says it failed when the row carries no detail", () => {
+    expect(rowDetail(new Date(), row())).toBe("The Managed Factory failed");
+  });
+
+  it("is labelled Managed Factory failed", () => {
+    expect(REASON_LABEL.managed_factory_failed).toBe("Managed Factory failed");
   });
 });

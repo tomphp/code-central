@@ -118,6 +118,11 @@ type Env struct {
 	// (os.Interrupt) drains; a second, SIGTERM or SIGHUP stops the turns
 	// at once. Nil means none come.
 	Signals <-chan os.Signal
+	// Stdin is where a Managed Factory (--managed) reads its controls, a
+	// line each: drain drains, as the first Ctrl-C does; stop, or its
+	// end, stops the turns at once. Any other Factory ignores it. Nil
+	// means none come.
+	Stdin io.Reader
 	// Work, if set, hears of the Factory's work in flight, so that a test
 	// knows when it has settled. The binary sets none.
 	Work Work
@@ -177,13 +182,13 @@ func (e Env) lookPath(name string) (string, bool) {
 	return "", false
 }
 
-// Exit codes.
-const (
-	exitOK      = 0
-	exitRefused = 1
-	// exitStopped is a Factory that stopped itself, as on an expired login.
-	exitStopped = 2
-)
+const exitOK = 0
+
+// ExitHumanNeeded is the exit code of a Factory that refused to start or
+// stopped for something only the human can fix, as an expired login:
+// EX_CONFIG, apart from Go's 2 for a panic and 1 for a fatal log, so the
+// service doesn't restart it (ADR 0083).
+const ExitHumanNeeded = api.ExitHumanNeeded
 
 // options are the Factory's flags. There is no config file.
 type options struct {
@@ -195,6 +200,9 @@ type options struct {
 	project string
 	verbose bool
 	harness string
+	// managed is a Factory the service runs, which takes its stop
+	// controls on stdin.
+	managed bool
 	// harnessArgs are what follows -- on the command line: flags of the
 	// chosen Harness that every start and resume passes as given.
 	harnessArgs []string
@@ -214,11 +222,12 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 	fs.BoolVar(&o.verbose, "verbose", false, "print a line for each tool call the agents make")
 	fs.StringVar(&o.project, "project", "", "Project Key (default $CODE_CENTRAL_PROJECT, else the nearest .mcp.json)")
 	fs.StringVar(&o.harness, "harness", defaultHarness, "the coding-agent CLI that runs the turns: "+harnessNames())
+	fs.BoolVar(&o.managed, managedFlag, false, "")
 	fs.Usage = func() {
 		fmt.Fprintln(stderr, "Usage: code-central-factory [flags] [-- <Harness Args>]")
 		fmt.Fprintln(stderr, "\n<Harness Args> are flags of the --harness CLI, such as --chrome for claude, passed as given to every start and resume.")
 		fmt.Fprintln(stderr, "\nFlags:")
-		fs.PrintDefaults()
+		printFlags(fs)
 	}
 	if err := fs.Parse(args); err != nil {
 		return o, err
@@ -242,6 +251,22 @@ func parseFlags(args []string, stderr io.Writer) (options, error) {
 		return o, errors.New("--poll must be at least 5s")
 	}
 	return o, nil
+}
+
+// managedFlag is the service's flag for a Managed Factory, left out of
+// the usage: a human never passes it.
+const managedFlag = "managed"
+
+// printFlags prints the usage of every flag but managedFlag.
+func printFlags(fs *flag.FlagSet) {
+	shown := flag.NewFlagSet(fs.Name(), flag.ContinueOnError)
+	shown.SetOutput(fs.Output())
+	fs.VisitAll(func(fl *flag.Flag) {
+		if fl.Name != managedFlag {
+			shown.Var(fl.Value, fl.Name, fl.Usage)
+		}
+	})
+	shown.PrintDefaults()
 }
 
 // removedFlags are the flags kept only to be refused, each with where its
@@ -270,17 +295,18 @@ func Run(ctx context.Context, args []string, e Env) int {
 	startingUp := work{e.Work}.busy("starting up")
 	o, err := parseFlags(args, e.Stderr)
 	if err != nil {
-		if !errors.Is(err, flag.ErrHelp) {
-			fmt.Fprintln(e.Stderr, "code-central-factory:", err)
-		}
 		startingUp()
-		return exitRefused
+		if errors.Is(err, flag.ErrHelp) {
+			return exitOK
+		}
+		fmt.Fprintln(e.Stderr, "code-central-factory: refusing to start:", err)
+		return ExitHumanNeeded
 	}
 	f, err := start(e, o)
 	if err != nil {
 		fmt.Fprintln(e.Stderr, "code-central-factory: refusing to start:", err)
 		startingUp()
-		return exitRefused
+		return ExitHumanNeeded
 	}
 	f.polling.end = startingUp
 	defer f.lock.Close()
@@ -296,6 +322,9 @@ func Run(ctx context.Context, args []string, e Env) int {
 	ctx, f.stop = context.WithCancel(ctx)
 	defer f.stop()
 	go f.watchSignals(ctx, f.starting("the signal watch"))
+	if o.managed && e.Stdin != nil {
+		go f.readControls(ctx, e.Stdin, f.starting("the control reader"))
+	}
 	f.events.start()
 	f.usage.start()
 	go f.heartbeats.run()
@@ -326,7 +355,7 @@ func Run(ctx context.Context, args []string, e Env) int {
 	flushed.Wait()
 	if reason := f.stoppedFor(); reason != "" {
 		fmt.Fprintln(e.Stderr, "code-central-factory: stopped:", reason)
-		return exitStopped
+		return ExitHumanNeeded
 	}
 	return exitOK
 }
@@ -449,11 +478,11 @@ type factory struct {
 	stop       context.CancelFunc
 	stopMu     sync.Mutex
 	stopReason string
-	stopSignal os.Signal // the signal that stopped the Factory, if one did
-	drained    bool      // the drain finished with every turn ended
+	stoppedBy  string // what force-stopped the Factory, if anything did
+	drained    bool   // the drain finished with every turn ended
 	heartbeats *heartbeater
 
-	// drainCh is closed by the first Ctrl-C: no more claiming, resuming
+	// drainCh is closed by a drain: no more claiming, resuming
 	// or landing, and the Factory exits once its running turns end.
 	drainCh   chan struct{}
 	drainOnce sync.Once

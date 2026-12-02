@@ -32,6 +32,7 @@ export const NEEDS_ME_REASONS = [
   "base_diverged",
   "base_missing",
   "repository_missing",
+  "managed_factory_failed",
   "pull_request_closed",
   "to_merge",
   "ci_unavailable",
@@ -220,6 +221,19 @@ export const FACTORY_STATUS_NAMES = [
   "offline",
 ] as const;
 export type FactoryStatusName = (typeof FACTORY_STATUS_NAMES)[number];
+
+// ManagedFactoryStatus is where a Managed Factory stands. A Project with no
+// Managed Factory set up has none.
+export const MANAGED_FACTORY_STATUSES = [
+  "stopped",
+  "starting",
+  "running",
+  "restarting",
+  "failed",
+  "waiting",
+  "elsewhere",
+] as const;
+export type ManagedFactoryStatus = (typeof MANAGED_FACTORY_STATUSES)[number];
 
 // BaseState is the state of the local base a Factory reports.
 export const BASE_STATES = [
@@ -525,6 +539,9 @@ export interface ProjectView {
   // Permissions are the Permission Rules that apply to the Project's
   // Turns: the saved ones, else the defaults.
   permissions: PermissionsView;
+  // ManagedFactory is the Project's Managed Factory setting with its
+  // marks; left out until the human sets it up.
+  managed_factory?: ManagedFactoryView;
   // Repositories are the Project's Repositories in landing order, always
   // filled in: the Home Repository alone until the human adds another.
   repositories: RepositoryView[];
@@ -882,6 +899,13 @@ export interface TranscriptView {
   host?: string;
 }
 
+// FactoryLogLine is one line of a Project's Factory Log as its stream
+// sends it: Seq counts the lines the Log has taken, from 1.
+export interface FactoryLogLine {
+  seq: number;
+  line: string;
+}
+
 // CIOverview is the CI view: the CI Watchers' statuses, then the runs,
 // in-progress ones first, newest started first, then those finished in
 // the last ciViewDays days, newest finished first. A run re-run lists its
@@ -935,6 +959,9 @@ export interface StorageView {
   memory: ProcessMemory;
   // Services are the live Service Registrations, in host order.
   services: StorageRegistration[];
+  // ServiceHost is the host of the service that answered, as its Service
+  // Registration names it: what a Managed Factory's Host is filled in with.
+  service_host: string;
 }
 
 // ConversationView is a Project's current Conversation as get_chat and
@@ -1426,6 +1453,34 @@ export interface SetPermissionsInput {
   // UseDefaults clears the saved Permissions so the defaults apply;
   // no rule may come with it.
   use_defaults?: boolean;
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
+// SetManagedFactoryInput is the human's set_managed_factory: the Managed
+// Factory's settings whole. Its marks are kept.
+export interface SetManagedFactoryInput {
+  host: string;
+  path: string;
+  // AutoStart left out is on when the Managed Factory is first set up,
+  // and as it was otherwise.
+  auto_start?: boolean;
+  harness?: string;
+  model?: string;
+  effort?: string;
+  bypass_permissions?: boolean;
+  no_chat?: boolean;
+  poll_seconds?: number;
+  verbose?: boolean;
+  harness_args?: string[];
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
+// ManagedFactoryInput is the human's remove_managed_factory,
+// start_managed_factory, drain_managed_factory and
+// force_stop_managed_factory, which take nothing else.
+export interface ManagedFactoryInput {
   // Full asks for the Project in place of the Acknowledgement.
   full?: boolean;
 }
@@ -2012,6 +2067,50 @@ export interface PermissionsView {
   // Defaults is whether the Project has none saved, so the defaults
   // apply.
   defaults: boolean;
+}
+
+// ManagedFactoryView is a Project's Managed Factory setting with its marks,
+// as the Project view carries it once the human has set it up.
+export interface ManagedFactoryView {
+  host: string;
+  path: string;
+  auto_start: boolean;
+  harness: string;
+  model: string;
+  effort: string;
+  bypass_permissions: boolean;
+  no_chat: boolean;
+  poll_seconds: number;
+  verbose: boolean;
+  harness_args: string[];
+  // ShouldRun is whether the supervisor should run it: the Project
+  // isn't archived, there is no Stop mark and no Failure, and Auto
+  // start is on or the Start mark names a live service.
+  should_run: boolean;
+  // Stop is the human's Drain or Force stop, while it holds.
+  stop?: StopMarkView;
+  // Failure is why the supervisor couldn't keep it running, until the
+  // next Start.
+  failure?: ManagedFactoryFailureView;
+  // Start is the human's Start, naming the service that is to run it,
+  // until a Stop or a Failure.
+  start?: StartMarkView;
+  // Status is where it stands, as every service sharing the Store reads
+  // it on the Factory Status tick.
+  status: ManagedFactoryStatus;
+  // FactoryStatus is its Heartbeat's online or draining while it is
+  // running.
+  factory_status?: FactoryStatusName;
+  // ServiceHost is the host of the service running it, while one does.
+  service_host?: string;
+  // Restarting is its crash restarts while it waits for its next start.
+  restarting?: ManagedFactoryRestartingView;
+  // Started are the Path and options it started with, while a service
+  // runs it.
+  started?: ManagedFactoryStartedView;
+  // RestartNeeded is whether Started differs from the settings, so they
+  // take effect only once it restarts.
+  restart_needed: boolean;
 }
 
 // RepositoryView is one of a Project's Repositories as every Project read
@@ -2738,6 +2837,9 @@ export interface FactoryView {
   // HarnessName is what the Factory's Harness is called on screen
   // ("Claude Code"); empty when it reports none.
   harness_name?: string;
+  // Managed marks a Managed Factory: one the service starts, supervises
+  // and stops for the Project.
+  managed: boolean;
   // ReportsTo is the host of the Factory's Reporting Service, the
   // service its Heartbeats reach, when that is another service sharing
   // the Store; empty when it is this one.
@@ -2766,6 +2868,47 @@ export interface PlanLimits {
   // figures for that window.
   five_hour?: PlanLimitWindow;
   weekly?: PlanLimitWindow;
+}
+
+// StopMarkView is the Stop mark: drain or force_stop, and when.
+export interface StopMarkView {
+  kind: string;
+  at: string;
+}
+
+// ManagedFactoryFailureView is the Failure: the reason, and when.
+export interface ManagedFactoryFailureView {
+  reason: string;
+  at: string;
+}
+
+// StartMarkView is the Start mark: the service that is to run the
+// Managed Factory, and when the human started it.
+export interface StartMarkView {
+  service: string;
+  at: string;
+}
+
+// ManagedFactoryRestartingView is a crashed Managed Factory's restarts: how
+// many, the last line it wrote, and when it next starts.
+export interface ManagedFactoryRestartingView {
+  restarts: number;
+  last_line: string;
+  next_start: string;
+}
+
+// ManagedFactoryStartedView is the Path and options a Managed Factory
+// started with.
+export interface ManagedFactoryStartedView {
+  path: string;
+  harness: string;
+  model: string;
+  effort: string;
+  bypass_permissions: boolean;
+  no_chat: boolean;
+  poll_seconds: number;
+  verbose: boolean;
+  harness_args: string[];
 }
 
 // CloneView is a Repository's clone as the Factory last reported it;
@@ -2960,6 +3103,10 @@ export interface NeedsMeRow {
   // RepositoryMissing is the missing Repository's path, Clone URL,
   // problem and fix (Repository missing, whose row has no Ticket).
   repository_missing?: RepositoryMissingView;
+  // ManagedFactoryFailed is the Failure's reason, the Managed Factory's
+  // host and the action that starts it (Managed Factory failed, whose
+  // row has no Ticket).
+  managed_factory_failed?: ManagedFactoryFailedView;
   // NotLanded is the Repositories the Ticket has landed in and those it
   // hasn't, with why (Accepted but not landed, while the Project has
   // several Repositories).
@@ -3125,6 +3272,14 @@ export interface RepositoryMissingView {
   clone_url: string;
   problem: string;
   fix: string;
+}
+
+// ManagedFactoryFailedView is a Managed Factory failed item's detail: the
+// Failure's reason, the host it runs on, and the action that starts it.
+export interface ManagedFactoryFailedView {
+  reason: string;
+  host: string;
+  action: string;
 }
 
 // NotLandedView is an Accepted but not landed item's Repositories, while
@@ -3524,6 +3679,41 @@ export const OPERATIONS = {
     query: {},
     input: "SetPermissionsInput",
   },
+  set_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/set_managed_factory",
+    bind: {},
+    query: {},
+    input: "SetManagedFactoryInput",
+  },
+  remove_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/remove_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  start_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/start_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  drain_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/drain_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
+  force_stop_managed_factory: {
+    method: "POST",
+    path: "/api/p/{key}/force_stop_managed_factory",
+    bind: {},
+    query: {},
+    input: "ManagedFactoryInput",
+  },
   add_repository: {
     method: "POST",
     path: "/api/p/{key}/add_repository",
@@ -3855,6 +4045,11 @@ export interface OperationInputs {
   set_check_command: SetCheckCommandInput;
   set_parallel_turns: SetParallelTurnsInput;
   set_permissions: SetPermissionsInput;
+  set_managed_factory: SetManagedFactoryInput;
+  remove_managed_factory: ManagedFactoryInput;
+  start_managed_factory: ManagedFactoryInput;
+  drain_managed_factory: ManagedFactoryInput;
+  force_stop_managed_factory: ManagedFactoryInput;
   add_repository: AddRepositoryInput;
   edit_repository: EditRepositoryInput;
   remove_repository: RemoveRepositoryInput;

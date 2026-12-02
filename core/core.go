@@ -22,6 +22,7 @@ import (
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/ids"
+	"github.com/tomoram/code-central/managedfactory"
 	"github.com/tomoram/code-central/store"
 	"github.com/tomoram/code-central/usage"
 )
@@ -44,6 +45,9 @@ type Core struct {
 	// ciCheck is the CI Watcher's check mode, run when CI Tracking is
 	// turned on; nil checks nothing.
 	ciCheck api.CICheck
+	// clonePathCheck checks a Managed Factory's clone when the Managed
+	// Factory is saved on its own host; nil checks nothing.
+	clonePathCheck api.ClonePathCheck
 	// issuesCheck is the Issue Watcher's check mode, run when GitHub
 	// Issues is turned on; nil checks nothing.
 	issuesCheck api.IssuesCheck
@@ -55,6 +59,11 @@ type Core struct {
 	pullRequestCheck api.PullRequestCheck
 	// watchers holds each Project's Watchers' statuses, in memory only.
 	watchers *watchers
+	// supervised holds what the Managed Factories' supervision reported,
+	// in memory only.
+	supervised *supervisedFactories
+	// factoryLog is the Factory Log the supervision writes, in memory only.
+	factoryLog *managedfactory.Log
 	// uiURL is the UI's address, which a comment written to an issue
 	// links back to; empty links relative to the UI.
 	uiURL string
@@ -74,6 +83,8 @@ func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area}
 	c.activity = newActivity(c.now())
 	c.watchers = &watchers{all: map[watcherKey]watcherStatus{}, leases: map[string]store.Lease{}}
+	c.supervised = newSupervisedFactories()
+	c.factoryLog = managedfactory.NewLog()
 	return c
 }
 
@@ -424,7 +435,7 @@ func (c *Core) projectView(p domain.Project) api.ProjectView {
 		Landing: landingViewWith(p, c.watchers.view(watcherKey{api.WatcherPullRequests, p.Key}, now)), CI: ciView(p, c.watchers.view(watcherKey{api.WatcherCI, p.Key}, now)),
 		GitHubIssues: githubIssuesView(p.Key, p.GitHubIssues, c.watchers.view(watcherKey{api.WatcherIssues, p.Key}, now)), AzureBoards: azureBoardsView(p, c.watchers.view(watcherKey{api.WatcherWorkItems, p.Key}, now)), Models: modelsView(p.Models),
 		ReportedModels: reportedModelsView(p.ReportedModels), StageGuides: stageGuidesView(p.StageGuides), AutoAccept: autoAcceptView(p),
-		FocusKinds: focusKindsView(p.FocusKindsOff), FactoryStatus: c.factories.FactoryStatus(p.Key, c.clock.Now()), CheckCommand: p.CheckCommand, ParallelTurns: p.ParallelTurnsOrDefault(), Permissions: permissionsView(p), Repositories: repositoriesView(p)}
+		FocusKinds: focusKindsView(p.FocusKindsOff), FactoryStatus: c.factories.FactoryStatus(p.Key, c.clock.Now()), CheckCommand: p.CheckCommand, ParallelTurns: p.ParallelTurnsOrDefault(), Permissions: permissionsView(p), ManagedFactory: c.managedFactoryView(p), Repositories: repositoriesView(p)}
 	c.fillClones(p.Key, v.Repositories)
 	if !p.Archived.IsZero() {
 		at := p.Archived

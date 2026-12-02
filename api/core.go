@@ -111,6 +111,9 @@ type ProjectView struct {
 	// Permissions are the Permission Rules that apply to the Project's
 	// Turns: the saved ones, else the defaults.
 	Permissions PermissionsView `json:"permissions"`
+	// ManagedFactory is the Project's Managed Factory setting with its
+	// marks; left out until the human sets it up.
+	ManagedFactory *ManagedFactoryView `json:"managed_factory,omitempty"`
 	// Repositories are the Project's Repositories in landing order, always
 	// filled in: the Home Repository alone until the human adds another.
 	Repositories []RepositoryView `json:"repositories"`

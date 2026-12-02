@@ -107,6 +107,9 @@ type Project struct {
 	// Permissions are the Project's Permissions as saved; nil until the
 	// human saves them, when PermissionsOrDefault reads the defaults.
 	Permissions *Permissions
+	// ManagedFactory is the Project's Managed Factory setting with its
+	// marks; nil until the human sets it up.
+	ManagedFactory *ManagedFactory
 	// Repositories are the Project's Repositories in landing order (Spec
 	// code-central-848), the Home Repository among them. A Project stored
 	// without them has the Home Repository alone, as RepositoryList reads
@@ -651,7 +654,7 @@ var ModelKinds = []string{"grilling", "spec", "tickets", "map-chart", "map-grill
 // turn off, in group order: core's Needs Me reasons, which core's tests
 // keep in step.
 var NeedsMeReasons = []string{"needs_answer", "answered", "stopped", "silent_claim", "long_claim", "failed", "in_review",
-	"ci_failed", "ci_cancelled", "base_diverged", "base_missing", "repository_missing", "pull_request_closed", "to_merge", "ci_unavailable",
+	"ci_failed", "ci_cancelled", "base_diverged", "base_missing", "repository_missing", "managed_factory_failed", "pull_request_closed", "to_merge", "ci_unavailable",
 	"accepted_not_landed", "blocked_by_cancelled", "new_issue", "closed_externally"}
 
 // IsZero reports whether m sets nothing.

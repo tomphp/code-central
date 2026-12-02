@@ -53,6 +53,9 @@ const (
 	ChatLongPoll = "Chat long-poll"
 	// SignalWait is the wait for a stop signal on Env.Signals.
 	SignalWait = "waiting for a signal"
+	// ControlWait is a Managed Factory's wait for a control line on
+	// Env.Stdin.
+	ControlWait = "waiting for a control"
 	// TurnRunning and TurnRunningEnd frame a turn's claude running, as
 	// "turn <key> running", which a turn printing or exiting ends.
 	TurnRunning    = "turn "

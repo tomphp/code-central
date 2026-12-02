@@ -62,6 +62,14 @@ func (f *fixture) project(key string, n int) {
 	}
 }
 
+// managedFactory sets up project's Managed Factory, so it has one to go
+// Failed.
+func (f *fixture) managedFactory(project string) {
+	f.t.Helper()
+	human := api.WithActor(ctx, api.Human)
+	must(f.t)(f.core.SetManagedFactory(human, project, api.SetManagedFactoryInput{Host: "laptop", Path: "/src/" + project}))
+}
+
 // claim claims ticket in project and returns the Claim ID.
 func (f *fixture) claim(project, ticket string) string {
 	f.t.Helper()
@@ -533,4 +541,46 @@ func TestTicketsSharingAPushedCommitNotifyItsCIFailureOnce(t *testing.T) {
 	f.closeWindow()
 	f.want(notify.Notification{Title: "acme-2's CI failed", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
 	f.wantNothing()
+}
+
+func TestAManagedFactoryGoingFailedNotifiesOnceWithTheReason(t *testing.T) {
+	f := newFixture(t)
+	f.project("acme", 1)
+	f.managedFactory("acme")
+	f.start()
+	f.core.FailManagedFactory(ctx, "acme", "the login expired")
+	f.closeWindow()
+	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: "the login expired", URL: base + "/?view=project-options&project=acme"})
+
+	// The tick looking again finds nothing new; the next failure is one
+	// more.
+	f.clock.Advance(notify.Tick)
+	f.core.FailManagedFactory(ctx, "acme", ".mcp.json isn't committed on main")
+	f.closeWindow()
+	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: ".mcp.json isn't committed on main", URL: base + "/?view=project-options&project=acme"})
+	f.wantNothing()
+}
+
+func TestAManagedFactoryCrashStreakReachingTheLongestWaitNotifiesOnceNotOncePerCrash(t *testing.T) {
+	f := newFixture(t)
+	f.project("acme", 1)
+	f.start()
+	f.core.ReportManagedFactoryRun(ctx, "acme", api.ManagedFactoryRunReport{Restarts: 9, LastLine: "panic: boom"})
+	f.core.ReportManagedFactoryRun(ctx, "acme", api.ManagedFactoryRunReport{Restarts: 10, LastLine: "panic: boom", Ceiling: true})
+	f.core.ReportManagedFactoryRun(ctx, "acme", api.ManagedFactoryRunReport{Restarts: 11, LastLine: "panic: boom again", Ceiling: true})
+	f.closeWindow()
+	f.want(notify.Notification{Title: "acme's Managed Factory keeps crashing", Body: "panic: boom", URL: base + "/?view=project-options&project=acme"})
+	f.wantNothing()
+}
+
+func TestManagedFactoryEventsCountInASummary(t *testing.T) {
+	f := newFixture(t)
+	f.project("acme", 1)
+	f.project("beta", 1)
+	f.managedFactory("acme")
+	f.start()
+	f.core.FailManagedFactory(ctx, "acme", "the login expired")
+	f.core.ReportManagedFactoryRun(ctx, "beta", api.ManagedFactoryRunReport{Restarts: 10, LastLine: "panic: boom", Ceiling: true})
+	f.closeWindow()
+	f.want(notify.Notification{Title: "Code Central", Body: "1 Managed Factory failure, 1 crashing Managed Factory across 2 Projects", URL: base + "/?view=inbox"})
 }

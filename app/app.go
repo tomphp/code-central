@@ -13,14 +13,19 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
 	"time"
 
 	"github.com/tomoram/code-central/ciwatcher"
 	"github.com/tomoram/code-central/clock"
+	"github.com/tomoram/code-central/clonecheck"
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/ids"
 	"github.com/tomoram/code-central/issuewatcher"
+	"github.com/tomoram/code-central/managedfactory"
 	"github.com/tomoram/code-central/notify"
 	"github.com/tomoram/code-central/pullrequestwatcher"
 	"github.com/tomoram/code-central/server"
@@ -80,7 +85,8 @@ func Run(ctx context.Context, o Options) error {
 	defer st.Close()
 	ctx, stop := context.WithCancelCause(ctx)
 	defer stop(nil)
-	// The Watchers run as the service's own executable.
+	// The Watchers run as the service's own executable, and the Managed
+	// Factories as code-central-factory beside it.
 	self, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("cannot find the service's own executable, which runs the Watchers: %w", err)
@@ -91,7 +97,8 @@ func Run(ctx context.Context, o Options) error {
 	}
 	clk := clock.System{}
 	c := newCore(st, clk, o, self)
-	if err := register(ctx, c, o); err != nil {
+	host := hostname()
+	if err := register(ctx, c, o, host); err != nil {
 		closeListeners(listeners)
 		return err
 	}
@@ -133,7 +140,7 @@ func Run(ctx context.Context, o Options) error {
 	err = serveOn(ctx, listeners, handler, func() {
 		go func() {
 			defer close(supervised)
-			supervise(superviseCtx, c, clk, self, bound[0], o.Stderr)
+			supervise(superviseCtx, c, clk, self, host, bound[0], o.Stderr)
 		}()
 		if o.Notifier != nil {
 			// Before OnListening, so the startup summary has been sent by then.
@@ -176,14 +183,20 @@ func openStore(o Options) (store.OpenedStore, error) {
 // tests.
 var serviceRenewal = store.ServiceRenewal
 
-// register names the service, with an ID of its own, this machine's name
-// and its version, and writes its Service Registration (ADR 0068): a
-// Store another service has migrated past this build's format refuses it.
-func register(ctx context.Context, c *core.Core, o Options) error {
+// hostname is this machine's name, as the service registers it and as
+// the Managed Factories name the host they run on.
+func hostname() string {
 	host, err := os.Hostname()
 	if err != nil || host == "" {
-		host = "unknown"
+		return "unknown"
 	}
+	return host
+}
+
+// register names the service, with an ID of its own, host and its
+// version, and writes its Service Registration (ADR 0068): a Store
+// another service has migrated past this build's format refuses it.
+func register(ctx context.Context, c *core.Core, o Options, host string) error {
 	c.SetService(core.Service{ID: ids.Random{}.ClaimID(), Host: host, Version: o.Version})
 	if err := c.Register(ctx); err != nil {
 		return fmt.Errorf("cannot register the service in the store: %w", err)
@@ -249,6 +262,7 @@ func newCore(st store.Store, clk clock.System, o Options, self string) *core.Cor
 	c.SetIssuesCheck(issuewatcher.Checker(self, os.Environ()))
 	c.SetAzureBoardsCheck(workitemwatcher.Checker(self, os.Environ()))
 	c.SetPullRequestCheck(pullrequestwatcher.Checker(self, os.Environ()))
+	c.SetClonePathCheck(clonecheck.Check)
 	return c
 }
 
@@ -276,19 +290,46 @@ func newHandler(c *core.Core, o Options, bindHosts []string) http.Handler {
 }
 
 // supervise runs every kind of Watcher the Projects configure, as self,
-// pointed at the service on bound, until ctx ends.
-func supervise(ctx context.Context, c *core.Core, clk clock.System, self, bound string, log io.Writer) {
-	ticker := time.NewTicker(time.Minute)
-	defer ticker.Stop()
-	leases := time.NewTicker(serviceRenewal)
-	defer leases.Stop()
-	watchers.Supervise(ctx, watchers.Supervision{
-		Projects: c,
-		Kinds:    []watchers.Kind{ciwatcher.Kind, issuewatcher.Kind, pullrequestwatcher.Kind, workitemwatcher.Kind},
-		Program:  self, Clock: clk, Tick: ticker.C, LeaseTick: leases.C, Log: log,
-		Environ: append(os.Environ(), "CODE_CENTRAL_URL=http://"+bound),
+// and the Managed Factories set to run on host, as code-central-factory
+// beside self, pointed at the service on bound, until ctx ends. It returns
+// once every Watcher and Managed Factory has stopped.
+func supervise(ctx context.Context, c *core.Core, clk clock.System, self, host, bound string, log io.Writer) {
+	environ := append(os.Environ(), "CODE_CENTRAL_URL=http://"+bound)
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go superviseTicking(&wg, func(tick, leases <-chan time.Time) {
+		watchers.Supervise(ctx, watchers.Supervision{
+			Projects: c,
+			Kinds:    []watchers.Kind{ciwatcher.Kind, issuewatcher.Kind, pullrequestwatcher.Kind, workitemwatcher.Kind},
+			Program:  self, Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Environ: environ,
+		})
 	})
+	go superviseTicking(&wg, func(tick, leases <-chan time.Time) {
+		managedfactory.Supervise(ctx, managedfactory.Supervision{
+			Projects: c, Program: filepath.Join(filepath.Dir(self), "code-central-factory"+exeSuffix), Host: host,
+			Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Logs: c.FactoryLog(), Environ: environ,
+		})
+	})
+	wg.Wait()
 }
+
+// superviseTicking runs one supervision with its tickers: a minute's, to
+// look again at what should run, and the Leases', every serviceRenewal.
+func superviseTicking(wg *sync.WaitGroup, supervise func(tick, leases <-chan time.Time)) {
+	defer wg.Done()
+	tick, leases := time.NewTicker(time.Minute), time.NewTicker(serviceRenewal)
+	defer tick.Stop()
+	defer leases.Stop()
+	supervise(tick.C, leases.C)
+}
+
+// exeSuffix ends the name of a program: .exe on Windows.
+var exeSuffix = func() string {
+	if runtime.GOOS == "windows" {
+		return ".exe"
+	}
+	return ""
+}()
 
 // startNotifying sends the startup summary and then Notifications as
 // Needs Me changes, until ctx ends.

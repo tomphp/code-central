@@ -97,7 +97,7 @@ describe("Project Options Factories section", () => {
   });
 
   it("shows the service a Factory reports to when it is another", () => {
-    const factory = { host: "box", status: "online", note: "", last_heartbeat: "2026-01-01T00:00:00Z", interval_seconds: 30, chat: false } as const;
+    const factory = { host: "box", status: "online", note: "", last_heartbeat: "2026-01-01T00:00:00Z", interval_seconds: 30, chat: false, managed: false } as const;
     render(
       <FactoryList
         now={new Date("2026-01-01T00:00:00Z")}
@@ -114,6 +114,34 @@ describe("Project Options Factories section", () => {
     expect(here).toHaveTextContent("here on box: Online, last Heartbeat just now · no Chat support");
     expect(here).not.toHaveTextContent("reports to");
     expect(there).toHaveTextContent("there on box: Online, last Heartbeat just now · no Chat support · reports to desktop");
+  });
+
+  it("marks the Managed Factory's row, and no other", () => {
+    const factory = { host: "box", status: "online", note: "", last_heartbeat: "2026-01-01T00:00:00Z", interval_seconds: 30, chat: false } as const;
+    render(
+      <FactoryList
+        now={new Date("2026-01-01T00:00:00Z")}
+        status={{
+          status: "online",
+          factories: [
+            { ...factory, name: "by-hand", managed: false },
+            { ...factory, name: "by-service", managed: true },
+          ],
+        }}
+      />,
+    );
+    const [byHand, byService] = screen.getAllByRole("listitem");
+    expect(byHand).not.toHaveTextContent("Managed");
+    expect(byService).toHaveTextContent("by-service on box: Online, last Heartbeat just now · no Chat support · Managed");
+  });
+
+  it("marks the row of a Factory the service started", async () => {
+    const w = await newWorld();
+    const s = scenario(w);
+    await s.project("acme", "Acme");
+    await s.reportHeartbeat("acme", { ...beat, state: "online", managed: true });
+    await renderApp(w, "/?view=project-options&project=acme");
+    expect(within(screen.getByRole("group", { name: "Factories" })).getByRole("listitem")).toHaveTextContent("· Managed");
   });
 
   it("shows the empty line with links to the guides", async () => {

@@ -77,8 +77,9 @@ func openSQLite(path string, format int, steps []MigrationStep) (*SQLStore, erro
 	if err == nil {
 		// Under the lock no other service is running: a Registration, a
 		// Lease or runtime state here is from one that stopped.
-		_, err = s.db.Exec(`DELETE FROM registrations; DELETE FROM watcher_leases;
-			DELETE FROM heartbeats; DELETE FROM factory_reports; DELETE FROM pings; DELETE FROM transcript_holders`)
+		_, err = s.db.Exec(`DELETE FROM registrations; DELETE FROM watcher_leases; DELETE FROM factory_leases;
+			DELETE FROM heartbeats; DELETE FROM factory_reports; DELETE FROM pings; DELETE FROM transcript_holders;
+			DELETE FROM managed_factory_runs`)
 	}
 	if err != nil {
 		s.Close()

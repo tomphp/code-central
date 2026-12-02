@@ -34,9 +34,16 @@ func startServe(t *testing.T, store, listen string) (*process, string) {
 // startServeBin is startServe with another binary, such as a migrationtest build.
 func startServeBin(t *testing.T, binary, store, listen string) (*process, string) {
 	t.Helper()
+	return startServeIn(t, binary, store, listen, os.Environ())
+}
+
+// startServeIn is startServeBin with env as serve's environment, which its
+// children inherit.
+func startServeIn(t *testing.T, binary, store, listen string, env []string) (*process, string) {
+	t.Helper()
 	cmd := exec.Command(binary, "serve", "--store", store, "--no-notify")
 	startInOwnGroup(cmd)
-	cmd.Env = append(os.Environ(), "CODE_CENTRAL_LISTEN="+listen)
+	cmd.Env = append(append([]string{}, env...), "CODE_CENTRAL_LISTEN="+listen)
 	stderr := &codecentraltest.SyncBuffer{}
 	cmd.Stderr = stderr
 	// Once serve exits, Wait stops copying its output, which a child it

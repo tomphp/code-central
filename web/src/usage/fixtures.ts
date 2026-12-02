@@ -80,4 +80,5 @@ export const storage: StorageView = {
     { host: "desktop", version: "1.3.0", renewed: "2026-11-07T09:00:00Z" },
     { host: "laptop", version: "1.2.0", renewed: "2026-11-07T08:59:50Z" },
   ],
+  service_host: "laptop",
 };

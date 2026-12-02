@@ -265,6 +265,57 @@ func TestAWatcherLeaseIsHeldWhereTheTestSays(t *testing.T) {
 	}
 }
 
+// A Managed Factory's status row is written as the service running it
+// would, and read as the Factory Status tick does: running on the world's
+// own service, restarting after a crash, or run by another service.
+func TestAManagedFactoryRunIsReadAsTheStatusTickReadsIt(t *testing.T) {
+	w := checkedWorld(t)
+	ok(t, w, "", "POST", "/api/p/acme/set_managed_factory", `{"host":"laptop","path":"/work/acme"}`)
+	managed := func() api.ManagedFactoryView {
+		t.Helper()
+		var p api.ProjectView
+		if err := json.Unmarshal([]byte(ok(t, w, "", "GET", "/api/projects/acme", "")), &p); err != nil {
+			t.Fatal(err)
+		}
+		return *p.ManagedFactory
+	}
+
+	w.ReportManagedFactoryRun("acme", world.Host, world.ManagedFactoryRun{})
+	if m := managed(); m.Status != api.ManagedFactoryStarting || m.ServiceHost != world.Host || m.RestartNeeded {
+		t.Fatalf("run with no Heartbeat: %+v", m)
+	}
+	ok(t, w, "agent", "POST", "/api/p/acme/report_heartbeat", `{"factory":"f","host":"laptop","state":"online","interval_seconds":30,"managed":true}`)
+	if m := managed(); m.Status != api.ManagedFactoryRunning {
+		t.Fatalf("with its Heartbeat: %+v", m)
+	}
+	w.ReportManagedFactoryRun("acme", world.Host, world.ManagedFactoryRun{Restarts: 2, LastLine: "panic: boom", NextStart: start.Add(time.Minute)})
+	if m := managed(); m.Status != api.ManagedFactoryRestarting || m.Restarting.Restarts != 2 || m.Restarting.LastLine != "panic: boom" {
+		t.Fatalf("restarting: %+v", m)
+	}
+	w.ReportManagedFactoryRun("acme", "desktop", world.ManagedFactoryRun{})
+	if m := managed(); m.Status != api.ManagedFactoryElsewhere || m.ServiceHost != "desktop" {
+		t.Fatalf("run by desktop: %+v", m)
+	}
+}
+
+func TestAFailedManagedFactoryIsFailedWithItsReasonAndNeedsTheHuman(t *testing.T) {
+	w := checkedWorld(t)
+	ok(t, w, "", "POST", "/api/p/acme/set_managed_factory", `{"host":"laptop","path":"/work/acme"}`)
+
+	w.FailManagedFactory("acme", "claude isn't installed")
+
+	var p api.ProjectView
+	if err := json.Unmarshal([]byte(ok(t, w, "", "GET", "/api/projects/acme", "")), &p); err != nil {
+		t.Fatal(err)
+	}
+	if m := p.ManagedFactory; m.Status != api.ManagedFactoryFailed || m.Failure.Reason != "claude isn't installed" {
+		t.Fatalf("failed Managed Factory: %+v", m)
+	}
+	if body := ok(t, w, "", "GET", "/api/needs-me", ""); !strings.Contains(body, "claude isn't installed") {
+		t.Fatalf("Needs Me: %s", body)
+	}
+}
+
 // openStream opens the SSE stream at path and returns its body, read past
 // the opening comment, so the stream is live when it returns.
 func openStream(t *testing.T, w *world.World, path string) (*bufio.Reader, io.Closer) {

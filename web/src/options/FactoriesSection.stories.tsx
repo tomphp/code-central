@@ -16,3 +16,34 @@ export const Online: Story = {
   }),
 };
 export const NoFactories: Story = { ...optionsWorld() };
+
+const MANAGED = { host: "laptop", path: "/work/acme" };
+
+export const ManagedFactoryStopped: Story = {
+  ...optionsWorld(async (_s, w) => {
+    await w.api.setManagedFactory("acme", MANAGED);
+  }),
+};
+export const ManagedFactoryRunning: Story = {
+  ...optionsWorld(async (s, w) => {
+    await w.api.setManagedFactory("acme", MANAGED);
+    await w.api.startManagedFactory("acme");
+    w.reportManagedFactoryRun("acme", "laptop");
+    await s.reportHeartbeat("acme", { factory: "factory-1", host: "laptop", state: "online", interval_seconds: 30, managed: true });
+  }),
+};
+export const ManagedFactoryRestartNeeded: Story = {
+  ...optionsWorld(async (s, w) => {
+    await w.api.setManagedFactory("acme", MANAGED);
+    await w.api.startManagedFactory("acme");
+    w.reportManagedFactoryRun("acme", "laptop");
+    await s.reportHeartbeat("acme", { factory: "factory-1", host: "laptop", state: "online", interval_seconds: 30, managed: true });
+    await w.api.setManagedFactory("acme", { ...MANAGED, model: "opus" });
+  }),
+};
+export const ManagedFactoryFailed: Story = {
+  ...optionsWorld(async (_s, w) => {
+    await w.api.setManagedFactory("acme", MANAGED);
+    w.failManagedFactory("acme", "claude isn't installed on this host");
+  }),
+};

@@ -53,6 +53,7 @@ type Source interface {
 	Attention(context.Context) []api.AttentionTicket
 	AttentionOf(ctx context.Context, project, id string) (api.AttentionTicket, bool)
 	WatcherAttention(context.Context) []api.WatcherAttention
+	ManagedFactoryAttention(context.Context) []api.ManagedFactoryAttention
 }
 
 // Config wires notify.
@@ -76,6 +77,8 @@ const (
 	longClaim
 	watcherError
 	ciFailed
+	managedFactoryFailed
+	managedFactoryCrashing
 )
 
 // reasons is each reason's wording: the one-event title (%s is the
@@ -89,11 +92,16 @@ var reasons = [...]struct{ title, one, many string }{
 	// counts it after that name, as in "1 CI Watcher error".
 	watcherError: {"%s's %s is in error", "error", "errors"},
 	ciFailed:     {"%s's CI failed", "CI failure", "CI failures"},
+	// %s is the Project's key.
+	managedFactoryFailed:   {"%s's Managed Factory failed", "Managed Factory failure", "Managed Factory failures"},
+	managedFactoryCrashing: {"%s's Managed Factory keeps crashing", "crashing Managed Factory", "crashing Managed Factories"},
 }
 
-// event is one thing to notify. A Watcher error is about a Project, not
-// a Ticket: its ticket carries only the Project and, as its title, the
-// error's message, and watcher is its kind.
+// event is one thing to notify. A Watcher error and a Managed Factory's
+// failure or crashing are about a Project, not a Ticket: their ticket
+// carries only the Project and, as its title, the error's message, the
+// failure's reason or the last line before the crash; watcher is the
+// Watcher's kind.
 type event struct {
 	reason  reason
 	ticket  api.AttentionTicket
@@ -107,7 +115,8 @@ func Start(ctx context.Context, cfg Config) {
 	if cfg.Log == nil {
 		cfg.Log = io.Discard
 	}
-	w := &watcher{cfg: cfg, known: map[string]api.AttentionTicket{}, long: map[longKey]bool{}, ciFailed: map[commitKey]bool{}, watcherErrors: map[watcherKey]int{}}
+	w := &watcher{cfg: cfg, known: map[string]api.AttentionTicket{}, long: map[longKey]bool{}, ciFailed: map[commitKey]bool{},
+		watcherErrors: map[watcherKey]int{}, managed: map[string]api.ManagedFactoryAttention{}}
 	// Subscribe before the first look so no change falls between them.
 	notices, stop := cfg.Source.Events().Subscribe()
 	all := cfg.Source.Attention(ctx)
@@ -119,6 +128,9 @@ func Start(ctx context.Context, cfg Config) {
 	}
 	for _, a := range cfg.Source.WatcherAttention(ctx) {
 		w.watcherErrors[watcherKey{a.Kind, a.Project}] = a.Errors
+	}
+	for _, a := range cfg.Source.ManagedFactoryAttention(ctx) {
+		w.managed[a.Project] = a
 	}
 	w.startup(all)
 	go func() {
@@ -141,6 +153,9 @@ type watcher struct {
 	// watcherErrors is how often each Project's Watcher of each kind had
 	// gone into an error at the last look.
 	watcherErrors map[watcherKey]int
+	// managed is each Project's Managed Factory's count of failures and
+	// crash streaks at the last look.
+	managed map[string]api.ManagedFactoryAttention
 }
 
 // commitKey names one Project's pushed commit.
@@ -177,7 +192,7 @@ func (w *watcher) run(ctx context.Context, notices <-chan events.Event) {
 			for _, t := range w.cfg.Source.Attention(ctx) {
 				w.observe(t)
 			}
-			w.observeWatchers(ctx)
+			w.observeProjects(ctx)
 			tick = w.cfg.Clock.After(Tick)
 		case <-window:
 			// Every notice published before the window closed is already
@@ -201,7 +216,7 @@ func (w *watcher) run(ctx context.Context, notices <-chan events.Event) {
 
 func (w *watcher) notice(ctx context.Context, e events.Event) {
 	if e.Type == events.ProjectChanged {
-		w.observeWatchers(ctx)
+		w.observeProjects(ctx)
 		return
 	}
 	if e.Type != events.TicketChanged {
@@ -246,15 +261,27 @@ func (w *watcher) observe(t api.AttentionTicket) {
 	}
 }
 
-// observeWatchers gathers each Watcher that has gone into an error since
-// the last look: one event, however often it has.
-func (w *watcher) observeWatchers(ctx context.Context) {
+// observeProjects gathers what is new about each Project's Watchers and
+// Managed Factory since the last look.
+func (w *watcher) observeProjects(ctx context.Context) {
 	for _, a := range w.cfg.Source.WatcherAttention(ctx) {
 		k := watcherKey{a.Kind, a.Project}
 		was := w.watcherErrors[k]
 		w.watcherErrors[k] = a.Errors
+		// A Watcher that has gone into an error is one event, however
+		// often it has.
 		if a.Errors > was {
 			w.pending = append(w.pending, event{reason: watcherError, ticket: api.AttentionTicket{Project: a.Project, Title: a.LastError}, watcher: a.Kind})
+		}
+	}
+	for _, a := range w.cfg.Source.ManagedFactoryAttention(ctx) {
+		was := w.managed[a.Project]
+		w.managed[a.Project] = a
+		if a.Failures > was.Failures {
+			w.pending = append(w.pending, event{reason: managedFactoryFailed, ticket: api.AttentionTicket{Project: a.Project, Title: a.LastFailure}})
+		}
+		if a.Crashing > was.Crashing {
+			w.pending = append(w.pending, event{reason: managedFactoryCrashing, ticket: api.AttentionTicket{Project: a.Project, Title: a.LastCrash}})
 		}
 	}
 }
@@ -280,16 +307,23 @@ func (w *watcher) send(n Notification) {
 }
 
 func (w *watcher) single(e event) Notification {
-	if e.reason == watcherError {
-		return Notification{
-			Title: fmt.Sprintf(reasons[e.reason].title, e.ticket.Project, e.watcher.Name()), Body: e.ticket.Title,
-			URL: w.cfg.BaseURL + "/?view=project-options&project=" + url.QueryEscape(e.ticket.Project),
-		}
+	switch e.reason {
+	case watcherError:
+		return w.aboutProject(e, fmt.Sprintf(reasons[e.reason].title, e.ticket.Project, e.watcher.Name()))
+	case managedFactoryFailed, managedFactoryCrashing:
+		return w.aboutProject(e, fmt.Sprintf(reasons[e.reason].title, e.ticket.Project))
 	}
 	return Notification{
 		Title: fmt.Sprintf(reasons[e.reason].title, e.ticket.ID), Body: e.ticket.Title,
 		URL: w.cfg.BaseURL + "/?view=inbox&ticket=" + url.QueryEscape(e.ticket.ID),
 	}
+}
+
+// aboutProject is a Notification about e's Project; a click opens the
+// Project's options.
+func (w *watcher) aboutProject(e event, title string) Notification {
+	return Notification{Title: title, Body: e.ticket.Title,
+		URL: w.cfg.BaseURL + "/?view=project-options&project=" + url.QueryEscape(e.ticket.Project)}
 }
 
 func (w *watcher) summary(es []event) Notification {

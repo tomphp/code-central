@@ -177,6 +177,7 @@ textarea { width: 100%; resize: vertical; }
 .reason-base_diverged { --rc: var(--r-failed); }
 .reason-base_missing { --rc: var(--r-failed); }
 .reason-repository_missing { --rc: var(--r-failed); }
+.reason-managed_factory_failed { --rc: var(--r-failed); }
 .reason-pull_request_closed { --rc: var(--r-failed); }
 .reason-to_merge { --rc: var(--r-landing); }
 .reason-ci_unavailable { --rc: var(--r-landing); }
@@ -267,8 +268,8 @@ a.filter { text-decoration: none; }
 .project-options-remote input, .field input, .field select { font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 .project-options-remote input[aria-invalid="true"], .field input[aria-invalid="true"] { border-color: var(--danger); }
 .project-options form + form, .project-options form + fieldset { margin-top: 16px; }
-.project-options-rules-section { border: 0; border-top: 1px solid var(--border); padding: 12px 0 0; margin: 16px 0 0; }
-.project-options-rules-section legend { font-weight: 600; font-size: 14px; padding: 0 4px 0 0; }
+.project-options-rules-section, .project-options-subsection { border: 0; border-top: 1px solid var(--border); padding: 12px 0 0; margin: 16px 0 0; }
+.project-options-rules-section legend, .project-options-subsection legend { font-weight: 600; font-size: 14px; padding: 0 4px 0 0; }
 .project-options-rules { list-style: none; margin: 12px 0 0; padding: 0; }
 .project-options-rules > li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .project-options-rules > li > .warning { grid-column: 1 / -1; }
@@ -415,6 +416,9 @@ button.link { border: 0; background: none; padding: 0; font: inherit; font-size:
 /* A Claim's Live section: its Transcript, following the newest event (ticket 111). */
 .ticket-body .live > summary { margin: 4px 0; }
 .transcript { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; }
+.factory-log { max-height: 280px; overflow: auto; margin-top: 12px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font: 12px ui-monospace, monospace; }
+.factory-log-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.factory-log .transcript-note { padding: 0 0 6px; }
 .transcript-note { margin: 0; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .transcript-row { padding: 4px 10px; border-bottom: 1px solid var(--border); }
 .transcript-row:last-child { border-bottom: 0; }

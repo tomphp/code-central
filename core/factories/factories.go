@@ -9,6 +9,7 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core/foundation"
+	"github.com/tomoram/code-central/store"
 )
 
 // Factories is the Factories area. Build one with New.
@@ -25,6 +26,9 @@ type Factories struct {
 	// heartbeats holds each Factory's latest Heartbeat, in memory, read
 	// from and written through to the Store.
 	heartbeats *heartbeats
+	// managedFactoryRuns holds each Managed Factory's status row, read
+	// from the Store.
+	managedFactoryRuns *managedFactoryRuns
 	// chats holds each Project's current Conversation, in memory only.
 	chats *chats
 	// factoryWakes holds the Factories' open next_factory_wake calls, in
@@ -43,8 +47,9 @@ func New(f *foundation.Foundation) *Factories {
 		latestNotices: &latestNotices{sent: map[markKey]time.Time{}, pending: map[markKey]bool{}},
 		heartbeats: &heartbeats{all: map[heartbeatKey]heartbeat{}, seen: map[string]string{}, base: map[string]map[string]api.BaseView{},
 			clones: map[string]map[string]api.CloneView{}, reportsAt: map[string]time.Time{}, live: map[string]string{}},
-		chats:        newChats(),
-		factoryWakes: newFactoryWakes(),
+		managedFactoryRuns: &managedFactoryRuns{all: map[string]store.ManagedFactoryRun{}},
+		chats:              newChats(),
+		factoryWakes:       newFactoryWakes(),
 	}
 }
 

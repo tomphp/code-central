@@ -225,3 +225,11 @@ export function useStorage(open: boolean): ReadResult<StorageView> {
   const { api } = useLive("useStorage");
   return useFetch(open ? () => api.storage() : null, [api, open]);
 }
+
+// useServiceHost is the host of the service the UI is talking to, which a
+// Managed Factory's Host is prefilled with; it is empty until read. It is
+// never live: a service's host doesn't change.
+export function useServiceHost(project: string): string {
+  const { api } = useLive("useServiceHost");
+  return useFetch(() => api.storage(project), [api, project]).data?.service_host ?? "";
+}

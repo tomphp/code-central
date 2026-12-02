@@ -16,6 +16,7 @@ import type {
   RepositoryCIChange,
   LandingInput,
   LinkedRow,
+  ManagedFactorySettings,
   NeedsMeView,
   Options,
   ProjectRow,
@@ -26,6 +27,7 @@ import type {
   SpecRow,
   SubmitMapResult,
   SubmitRequirementResult,
+  FactoryLogLine,
   TicketAcknowledgement,
   TicketRow,
   TicketView,
@@ -77,6 +79,20 @@ export interface TranscriptHandlers {
   // onHost is called, in place of any event, when another service on a
   // Shared Store holds the Transcript, with its host: the stream has
   // ended, and stopping the subscription releases it.
+  onHost?(host: string): void;
+  // onOpen is called each time the stream is live: first with
+  // reconnect=false, then reconnect=true after every reconnect.
+  onOpen?(info: { reconnect: boolean }): void;
+}
+
+export interface FactoryLogHandlers {
+  // onLine is called once for each line, oldest first: the held ones, then
+  // each new one. A reconnect resumes after the last one, so none is
+  // repeated or missed.
+  onLine(l: FactoryLogLine): void;
+  // onHost is called, in place of any line, when another service holds the
+  // Factory Log, with its host: the stream has ended, and stopping the
+  // subscription releases it.
   onHost?(host: string): void;
   // onOpen is called each time the stream is live: first with
   // reconnect=false, then reconnect=true after every reconnect.
@@ -207,6 +223,24 @@ export interface Api {
   // setParallelTurns sets the most Claim Turns each of the Project's Factories
   // runs at once (human-only), 1 to 20; it refuses a value outside that.
   setParallelTurns(project: string, n: number): Promise<ProjectView>;
+  // setManagedFactory saves the Project's Managed Factory settings whole,
+  // keeping its marks (human-only). It refuses a clone path the service
+  // can't use, naming the field in the error.
+  setManagedFactory(project: string, settings: ManagedFactorySettings): Promise<ProjectView>;
+  // removeManagedFactory takes the Managed Factory's settings away (human-only);
+  // it refuses while the Managed Factory is running or draining.
+  removeManagedFactory(project: string): Promise<ProjectView>;
+  // startManagedFactory has the service on the Managed Factory's host start
+  // it, clearing its Stop mark and Failure (human-only); it refuses while
+  // it is running or draining, or no service is on its host.
+  startManagedFactory(project: string): Promise<ProjectView>;
+  // drainManagedFactory has the Managed Factory finish its Turns and exit,
+  // or not start (human-only).
+  drainManagedFactory(project: string): Promise<ProjectView>;
+  // forceStopManagedFactory has the Managed Factory end its Turns at once,
+  // Claims kept, or not start (human-only); after a drain it makes it a force
+  // stop.
+  forceStopManagedFactory(project: string): Promise<ProjectView>;
   // setPermissions saves the Project's allow and deny Permission Rules whole
   // (human-only), or with useDefaults clears them so the defaults apply. It
   // refuses a rule it can't parse, naming the list in the error's field.
@@ -292,6 +326,9 @@ export interface Api {
   // subscribeChat follows the Project's current Conversation (Spec
   // code-central-633) and returns a function that stops it.
   subscribeChat(project: string, handlers: ChatHandlers): () => void;
+  // subscribeFactoryLog follows the Project's Factory Log (Spec
+  // code-central-1368) and returns a function that stops it.
+  subscribeFactoryLog(project: string, handlers: FactoryLogHandlers): () => void;
 }
 
 // projectOf is a display ID's Project Key: everything before the last "-".

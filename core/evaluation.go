@@ -259,12 +259,14 @@ func (e *evaluation) itemIn(t domain.Ticket, name string) (ci.Item, bool) {
 	return ci.Item{}, false
 }
 
-// baseRows are the Project's Base diverged, Base missing and Repository
-// missing rows, one per Repository each, while its Factory reports it.
-func (e *evaluation) baseRows() []api.NeedsMeRow {
+// projectRows are the Project's rows with no Ticket: Base diverged, Base
+// missing and Repository missing, one per Repository each, while its
+// Factory reports it, and Managed Factory failed.
+func (e *evaluation) projectRows() []api.NeedsMeRow {
 	out := e.c.baseDivergedRows(e.p)
 	out = append(out, e.c.baseMissingRows(e.p)...)
-	return append(out, e.c.repositoryMissingRows(e.p)...)
+	out = append(out, e.c.repositoryMissingRows(e.p)...)
+	return append(out, managedFactoryFailedRows(e.p)...)
 }
 
 // needsMeItem is one Needs Me item as the evaluation has it: its row,
@@ -290,7 +292,7 @@ func (e *evaluation) items() []needsMeItem {
 		row.FocusItem = focus
 		out = append(out, needsMeItem{row: row, n: n, commit: commit, focus: focus})
 	}
-	for _, row := range e.baseRows() {
+	for _, row := range e.projectRows() {
 		add(row, 0, "")
 	}
 	for _, it := range e.ciItems.List {

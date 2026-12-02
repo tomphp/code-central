@@ -234,7 +234,7 @@ func (c *Core) ListProjects(context.Context) ([]api.ProjectRow, error) {
 			row.Landing.OpenPullRequests = openPullRequests(r, p)
 			fillChangedBy(r, &row.ProjectView)
 			e := c.evaluate(r, p)
-			row.NeedsMe = len(e.baseRows())
+			row.NeedsMe = len(e.projectRows())
 			for _, t := range e.tickets() {
 				if reason, _ := e.reason(t); reason != "" {
 					row.NeedsMe++

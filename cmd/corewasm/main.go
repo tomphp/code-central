@@ -14,6 +14,9 @@
 //	setAzureBoardsCheck(id, resultJSON), setPullRequestCheck(id, resultJSON)
 //	reportWatcherCrash(id, kind, key, restarts, lastLine, restartAtISO)
 //	holdWatcherLease(id, key, host)
+//	reportManagedFactoryRun(id, key, host, restarts, lastLine, nextStartISO)
+//	failManagedFactory(id, key, reason)
+//	appendFactoryLog(id, key, line)
 //	postSessionEventsOn(id, host, sessionID, eventsJSON)
 //	dropStreams(id)
 //	transcriptStreams(id) -> count
@@ -78,6 +81,16 @@ func main() {
 		return nil
 	})
 	set("holdWatcherLease", func(a []js.Value) any { of(a[0]).HoldWatcherLease(a[1].String(), a[2].String()); return nil })
+	set("reportManagedFactoryRun", func(a []js.Value) any {
+		run := world.ManagedFactoryRun{Restarts: a[3].Int(), LastLine: a[4].String()}
+		if a[5].String() != "" {
+			run.NextStart = parseTime(a[5])
+		}
+		of(a[0]).ReportManagedFactoryRun(a[1].String(), a[2].String(), run)
+		return nil
+	})
+	set("failManagedFactory", func(a []js.Value) any { of(a[0]).FailManagedFactory(a[1].String(), a[2].String()); return nil })
+	set("appendFactoryLog", func(a []js.Value) any { of(a[0]).AppendFactoryLog(a[1].String(), a[2].String()); return nil })
 	set("postSessionEventsOn", func(a []js.Value) any {
 		var events []api.SessionEvent
 		if err := json.Unmarshal([]byte(a[3].String()), &events); err != nil {

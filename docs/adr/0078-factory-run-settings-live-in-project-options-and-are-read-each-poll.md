@@ -16,3 +16,7 @@ A retired flag is **refused**, with a pointer to Project Options. It is not kept
 - A Project stored without a value reads as the default, 3; the store keeps a value only once the human sets it.
 - A Factory started with a retired flag exits at once, naming Project Options.
 - A new run setting follows this: a Project field, a human-only operation to set it, the Project wake rule comparing it, and the Factory reading it each poll.
+
+## Amendment: the Managed Factory's start options
+
+A Managed Factory ([ADR 0082](0082-the-service-starts-and-supervises-a-managed-factory-per-project.md)) has no command line of the human's, so its start options, such as its Harness, model and Harness Args, are stored per Project and bound to the host that runs it, rather than being flags. The service passes them to the Factory as flags. Retired flags, `--parallel` and `--base`, stay retired and aren't offered among them.

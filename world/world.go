@@ -61,10 +61,10 @@ type request struct {
 }
 
 // streams tells which requests follow a stream: the change-notice feed and
-// Transcript streams.
+// Transcript, Chat and Factory Log streams.
 var streams = func() *http.ServeMux {
 	mux := http.NewServeMux()
-	for _, pattern := range []string{httpapi.EventsPath, httpapi.TranscriptStreamPath, httpapi.ChatStreamPath} {
+	for _, pattern := range []string{httpapi.EventsPath, httpapi.TranscriptStreamPath, httpapi.ChatStreamPath, httpapi.FactoryLogStreamPath} {
 		mux.Handle(pattern, http.NotFoundHandler())
 	}
 	return mux
@@ -158,6 +158,46 @@ func (w *World) HoldWatcherLease(key, host string) {
 		w.service(host).HoldWatcherLease(ctx, key)
 	}
 	w.core.HoldWatcherLease(ctx, key)
+}
+
+// ManagedFactoryRun is what the service running a Managed Factory reports
+// of it: its crash restarts, the last line it wrote, and while it waits to
+// restart, when it next starts.
+type ManagedFactoryRun struct {
+	Restarts  int
+	LastLine  string
+	NextStart time.Time
+}
+
+// ReportManagedFactoryRun has the service on host report key's Managed
+// Factory as running, as that service's supervisor does, started with the
+// Managed Factory's settings as they are now.
+func (w *World) ReportManagedFactoryRun(key, host string, run ManagedFactoryRun) {
+	ctx := context.Background()
+	report := api.ManagedFactoryRunReport{Restarts: run.Restarts, LastLine: run.LastLine, NextStart: run.NextStart}
+	for _, f := range w.core.ManagedFactories(ctx) {
+		if f.Project == key {
+			report.Started = f.Settings
+		}
+	}
+	if host != Host {
+		w.service(host).ReportManagedFactoryRun(ctx, key, report)
+		w.core.RefreshManagedFactoryRuns(ctx)
+		return
+	}
+	w.core.ReportManagedFactoryRun(ctx, key, report)
+}
+
+// FailManagedFactory has key's service give up on its Managed Factory for
+// reason, as the supervisor does for something only the human can fix.
+func (w *World) FailManagedFactory(key, reason string) {
+	w.core.FailManagedFactory(context.Background(), key, reason)
+}
+
+// AppendFactoryLog has the service write line to key's Factory Log, as its
+// supervision does for each line its Managed Factory writes.
+func (w *World) AppendFactoryLog(key, line string) {
+	w.core.FactoryLog().Append(key, line)
 }
 
 // PostSessionEventsOn posts a session's Session Events to the service on

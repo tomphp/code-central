@@ -50,8 +50,10 @@ func (v sqlServices) Register(r Registration) error {
 }
 
 func (v sqlServices) Deregister(id string) error {
-	if err := v.exec(`DELETE FROM watcher_leases WHERE holder = ?`, id); err != nil {
-		return fmt.Errorf("%s: deregistering: %w", v.s.path, err)
+	for _, q := range []string{`DELETE FROM watcher_leases WHERE holder = ?`, `DELETE FROM factory_leases WHERE holder = ?`} {
+		if err := v.exec(q, id); err != nil {
+			return fmt.Errorf("%s: deregistering: %w", v.s.path, err)
+		}
 	}
 	if err := v.exec(`DELETE FROM registrations WHERE id = ?`, id); err != nil {
 		return fmt.Errorf("%s: deregistering: %w", v.s.path, err)
@@ -73,12 +75,21 @@ func (v sqlServices) HoldLease(project, id string, now time.Time) (Lease, error)
 		project, id, unixNanos(now.Add(ServiceLife)), unixNanos(now)); err != nil {
 		return Lease{}, fmt.Errorf("%s: holding %s's watcher lease: %w", v.s.path, project, err)
 	}
+	return v.readLease("watcher_leases", project)
+}
+
+// readLease reads project's Lease from table, with its holder's host, or
+// a Lease with no Holder when none was ever taken.
+func (v sqlServices) readLease(table, project string) (Lease, error) {
 	l := Lease{Project: project}
 	var expires int64
 	err := v.s.db.QueryRowContext(context.Background(), v.s.d.rebind(`SELECT l.holder, COALESCE(r.host, ''), l.expires
-		FROM watcher_leases l LEFT JOIN registrations r ON r.id = l.holder WHERE l.project = ?`), project).Scan(&l.Holder, &l.Host, &expires)
-	if err != nil {
-		return Lease{}, fmt.Errorf("%s: reading %s's watcher lease: %w", v.s.path, project, err)
+		FROM `+table+` l LEFT JOIN registrations r ON r.id = l.holder WHERE l.project = ?`), project).Scan(&l.Holder, &l.Host, &expires)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return l, nil
+	case err != nil:
+		return Lease{}, fmt.Errorf("%s: reading %s's lease from %s: %w", v.s.path, project, table, err)
 	}
 	l.Expires = fromUnixNanos(expires)
 	return l, nil
@@ -265,3 +276,12 @@ func storedFormat(ctx context.Context, q querier, d dialect) (int, error) {
 
 // fromUnixNanos is the time a column unixNanos wrote holds.
 func fromUnixNanos(n int64) time.Time { return time.Unix(0, n).UTC() }
+
+// timeOrZero is fromUnixNanos, but the zero time for 0, as unixNanos
+// writes the zero time.
+func timeOrZero(n int64) time.Time {
+	if n == 0 {
+		return time.Time{}
+	}
+	return fromUnixNanos(n)
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/domain"
 
+	"github.com/tomoram/code-central/factory"
 	"github.com/tomoram/code-central/factory/factorytest"
 )
 
@@ -324,10 +325,10 @@ func TestAnExpiredLoginStopsTheFactory(t *testing.T) {
 	h.Script(expired, factorytest.APIError("authentication_failed"), factorytest.Result("success"), factorytest.Exit(1))
 	r.Poll()
 
-	if code := r.Exited(); code == 0 {
-		t.Errorf("exit code %d; want the Factory to stop with an error", code)
+	if code := r.Exited(); code != factory.ExitHumanNeeded {
+		t.Errorf("exit code %d; want the human-needed %d", code, factory.ExitHumanNeeded)
 	}
-	if !strings.Contains(r.Stderr(), "authentication_failed") || !strings.Contains(r.Stderr(), "log in") {
+	if !strings.Contains(r.Stderr(), "code-central-factory: stopped: ") || !strings.Contains(r.Stderr(), "authentication_failed") || !strings.Contains(r.Stderr(), "log in") {
 		t.Errorf("stderr %q: want it to say the login expired", r.Stderr())
 	}
 	wantStopped(t, h, busy)

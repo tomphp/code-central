@@ -59,7 +59,8 @@ func (c *Core) GetStorage(_ context.Context, in api.GetStorageInput) (api.Storag
 	}
 	l := c.store.Location()
 	v := api.StorageView{Kind: string(l.Kind), Host: l.Host, Port: l.Port, Database: l.Database, Size: size,
-		Projects: projects, Memory: processMemory(), Services: services}
+		Projects: projects, Memory: processMemory(), Services: services,
+		ServiceHost: c.foundation.Service().Host}
 	if l.Kind != store.Postgres {
 		v.Path = l.Path
 	}
