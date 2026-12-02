@@ -1,3 +1,5 @@
+// The golden table's corpus and the helpers that build its records.
+
 package search_test
 
 import (
@@ -47,6 +49,10 @@ func corpus() []search.Document {
 		ticket(1470, "Ready", "Wombat migration", spec1387),
 		specDoc(1471, "Burrows", false, field(search.FieldBody, "Move the wombat data.")),
 		ticket(1472, "Ready", "Tunnels", spec1387, field(search.FieldComment, "Ask about the wombat.")),
+		ticket(1473, "Ready", "Fencing", spec1387, field(search.FieldDescription, "Keep the bilby out.")),
+		ticket(1474, "Ready", "Gates", spec1387, field(search.FieldRound, "Which animal?", "The bilby.")),
+		ticket(1475, "Ready", "Locks", spec1387, field(search.FieldFailureReport, "The bilby test broke.")),
+		ticket(1476, "Ready", "Boot errors", spec1387, field(search.FieldDescription, "Error 10001 on boot.")),
 		ticket(1480, "Ready", "Platypus feeding schedule", spec1387,
 			field(search.FieldDescription, "Feed the platypus at noon.")),
 		ticket(1481, "Done", "Platypus feeding", spec1387,

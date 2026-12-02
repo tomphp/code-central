@@ -1,3 +1,6 @@
+// The golden-query table: what any Index must find for each query over
+// the corpus.
+
 package search_test
 
 import (
@@ -144,7 +147,13 @@ func goldenRows() []golden {
 				}
 			}},
 		{name: "the last word is a prefix", query: "authenti", first: "code-central-1430", field: search.FieldTitle},
-		{name: "a typo in a long word matches", query: "authentcation ", first: "code-central-1430"},
+		{name: "the last word is a prefix before punctuation", query: "authenti.", first: "code-central-1430"},
+		{name: "a typo deleting a letter matches", query: "authentcation ", first: "code-central-1430"},
+		{name: "a typo inserting a letter matches", query: "authentiication ", first: "code-central-1430"},
+		{name: "a typo changing a letter matches", query: "authentixation ", first: "code-central-1430"},
+		{name: "a typo swapping two letters matches", query: "authetnication ", first: "code-central-1430"},
+		{name: "two edits are not a typo", query: "authetnixation ", none: true},
+		{name: "a number never matches a typo", query: "10002 ", none: true},
 		{name: "a typo scores below an exact match", query: "scheduler ",
 			first: "code-central-1431", top3: []string{"code-central-1432"}},
 		{name: "a short word never matches a typo", query: "bugz", none: true},
@@ -152,11 +161,15 @@ func goldenRows() []golden {
 			top3: []string{"code-central-1440", "code-central-1441"}},
 		{name: "a phrase matches its words in order within one field", query: `"Token refresh failed"`,
 			first: "code-central-1450", field: search.FieldComment, count: 1},
+		{name: "a phrase's last word is not a prefix", query: `"token refres"`, none: true},
+		{name: "a phrase's words do not match typos", query: `"tokne refresh"`, none: true},
 		{name: "a word only in a comment matches", query: "kangaroo", first: "code-central-1460", field: search.FieldComment},
 		{name: "a word only in a round's answer matches", query: "quokka", first: "code-central-1461", field: search.FieldRound},
 		{name: "a word only in a failure report matches", query: "segfault", first: "code-central-1462", field: search.FieldFailureReport},
 		{name: "a title outranks a body, and a body a comment", query: "wombat ",
 			order: []string{"code-central-1470", "code-central-1471", "code-central-1472"}},
+		{name: "a description outranks a round's answer and a failure report", query: "bilby ",
+			order: []string{"code-central-1473", "code-central-1474"}, top3: []string{"code-central-1475"}, count: 3},
 		{name: "open work ranks a little above finished", query: "platypus ",
 			order: []string{"code-central-1480", "code-central-1481"}},
 		{name: "a finished title outranks an open comment", query: "numbat ",

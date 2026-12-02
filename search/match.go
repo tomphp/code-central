@@ -1,3 +1,6 @@
+// Matching a record's words: phrases in order, the stems it uses, and
+// words one edit apart.
+
 package search
 
 import "slices"

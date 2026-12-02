@@ -1,3 +1,5 @@
+// Words: tokenizing text, stemming its words, and parsing a query.
+
 package search
 
 import (
@@ -103,6 +105,16 @@ func hasSibilantEnd(word string) bool {
 
 func runeCount(s string) int { return utf8.RuneCountInString(s) }
 
+func letterCount(s string) int {
+	n := 0
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			n++
+		}
+	}
+	return n
+}
+
 // ParsedQuery is a query's words and quoted phrases, and the Exact ID it
 // may name.
 type ParsedQuery struct {
@@ -117,8 +129,8 @@ type ParsedQuery struct {
 // QueryWord is one unquoted word of a query.
 type QueryWord struct {
 	Word string
-	// Prefix marks the query's last word when the query doesn't end in
-	// whitespace or a phrase: it is still being typed.
+	// Prefix marks the query's last word when no whitespace or phrase
+	// follows it: it is still being typed.
 	Prefix bool
 }
 
@@ -137,13 +149,10 @@ func (q ParsedQuery) IsEmpty() bool {
 // ParseQuery reads a query: an unclosed quote runs to the end.
 func ParseQuery(text string) ParsedQuery {
 	q := ParsedQuery{ID: parseID(strings.TrimSpace(text))}
-	quoted := false
-	for i, part := range strings.Split(text, `"`) {
-		if i > 0 {
-			quoted = !quoted
-		}
+	parts := strings.Split(text, `"`)
+	for i, part := range parts {
 		words := Tokenize(part)
-		if quoted {
+		if i%2 == 1 {
 			if len(words) > 0 {
 				q.Phrases = append(q.Phrases, tokenWords(words))
 			}
@@ -153,21 +162,17 @@ func ParseQuery(text string) ParsedQuery {
 			q.Words = append(q.Words, QueryWord{Word: w.Word})
 		}
 	}
-	if n := len(q.Words); n > 0 && endsInWord(text, q.Words[n-1].Word) {
-		q.Words[n-1].Prefix = true
+	if last := len(parts) - 1; last%2 == 0 && endsInWord(parts[last]) {
+		q.Words[len(q.Words)-1].Prefix = true
 	}
 	return q
 }
 
-// endsInWord says whether text ends in the case-folded word itself,
-// outside any quote.
-func endsInWord(text, word string) bool {
-	if strings.Count(text, `"`)%2 == 1 {
-		return false
-	}
-	words := Tokenize(text)
-	last := words[len(words)-1]
-	return last.End == len(text) && last.Word == word
+// endsInWord says whether an unquoted part has a word with no whitespace
+// after it: the word the query is still typing.
+func endsInWord(part string) bool {
+	words := Tokenize(part)
+	return len(words) > 0 && !strings.ContainsFunc(part[words[len(words)-1].End:], unicode.IsSpace)
 }
 
 func tokenWords(tokens []Token) []string {

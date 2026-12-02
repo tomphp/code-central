@@ -1,8 +1,10 @@
+// Ranking: the Exact Hits, then the records the query's words match,
+// scored and turned into Hits.
+
 package search
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"strings"
 )
@@ -10,8 +12,6 @@ import (
 // The ranking's tuning, held by the golden-query table rather than fixed
 // by the Spec.
 const (
-	k1 = 1.2
-	b  = 0.75
 	// prefixWeight and typoWeight scale a word matched only as a prefix
 	// or one edit away, below an exact match of it.
 	prefixWeight = 0.9
@@ -21,11 +21,6 @@ const (
 	// typoLength is the fewest letters a word needs to match a typo.
 	typoLength = 5
 )
-
-var fieldWeights = map[string]float64{
-	FieldTitle: 4, FieldBody: 2, FieldDescription: 2,
-	FieldComment: 1, FieldRound: 1, FieldFailureReport: 1,
-}
 
 // searcher gathers one Search's Hits: Exact Hits first, then the ranked.
 type searcher struct {
@@ -139,7 +134,7 @@ func (s *searcher) addRanked() {
 	ranked := make([]*scored, 0, len(results))
 	for r, res := range results {
 		if r.hasPhrases(s.query.Phrases) {
-			res.total()
+			res.score = res.total()
 			ranked = append(ranked, res)
 		}
 	}
@@ -156,19 +151,20 @@ func (s *searcher) addRanked() {
 
 // total sums the words' scores, scaled down by the share of query words
 // that matched, and lifts open work.
-func (res *scored) total() {
-	matched := 0
+func (res *scored) total() float64 {
+	sum, matched := 0.0, 0
 	for _, m := range res.best {
 		if m.score > 0 {
-			res.score += m.score
+			sum += m.score
 			matched++
 		}
 	}
 	coverage := float64(matched) / float64(len(res.best))
-	res.score *= coverage * coverage
+	sum *= coverage * coverage
 	if !res.record.doc.Finished {
-		res.score *= openBoost
+		sum *= openBoost
 	}
+	return sum
 }
 
 // hit names the field that gave res the most score, and marks every word
@@ -213,7 +209,7 @@ func (s *searcher) words() []map[string]float64 {
 // is long enough.
 func (c *corpus) expand(w QueryWord) map[string]float64 {
 	stems := map[string]float64{Stem(w.Word): 1}
-	fuzzy := runeCount(w.Word) >= typoLength
+	fuzzy := letterCount(w.Word) >= typoLength
 	if !w.Prefix && !fuzzy {
 		return stems
 	}
@@ -226,44 +222,6 @@ func (c *corpus) expand(w QueryWord) map[string]float64 {
 		}
 	}
 	return stems
-}
-
-// bm25 scores stem in r by BM25F: each field's frequency of it weighted
-// and normalised by the field's length before saturating.
-func (c *corpus) bm25(r *record, stem string) float64 {
-	tf := 0.0
-	for name, counts := range r.counts {
-		if n := counts[stem]; n > 0 {
-			tf += c.fieldPart(r, name, n)
-		}
-	}
-	n, df := float64(len(c.records)), float64(len(c.postings[stem]))
-	idf := math.Log(1 + (n-df+0.5)/(df+0.5))
-	return idf * tf * (k1 + 1) / (tf + k1)
-}
-
-// fieldParts splits stem's weighted frequency in r by field, with its sum.
-func (c *corpus) fieldParts(r *record, stem string) (map[string]float64, float64) {
-	parts, sum := map[string]float64{}, 0.0
-	for name, counts := range r.counts {
-		if n := counts[stem]; n > 0 {
-			parts[name] = c.fieldPart(r, name, n)
-			sum += parts[name]
-		}
-	}
-	return parts, sum
-}
-
-func (c *corpus) fieldPart(r *record, name string, count int) float64 {
-	average := float64(c.fieldWords[name]) / float64(c.fieldCounts[name])
-	return weightOf(name) * float64(count) / (1 - b + b*float64(r.lengths[name])/average)
-}
-
-func weightOf(field string) float64 {
-	if w, ok := fieldWeights[field]; ok {
-		return w
-	}
-	return 1
 }
 
 // bestField is the field that gave the most score, the earliest name on

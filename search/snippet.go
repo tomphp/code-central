@@ -1,3 +1,6 @@
+// A Hit's snippet: whole words around its matches, the matched words
+// marked.
+
 package search
 
 import (

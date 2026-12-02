@@ -1,3 +1,6 @@
+// The in-memory Index: putting records into each Project's corpus and
+// searching it.
+
 package search
 
 import (
