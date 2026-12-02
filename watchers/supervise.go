@@ -5,7 +5,9 @@
 // side, a Watcher runs until its stdin closes. It also runs any kind's
 // check mode for the service (Check). The service supervises the CI
 // Watcher, the Issue Watcher, the Pull Request Watcher and the Work Item
-// Watcher; a new kind is one more Kind.
+// Watcher; a new kind is one more Kind. The Managed Factories' supervision
+// (package managedfactory) shares its child processes (Child), restart
+// backoff (Backoff) and line reading (Lines).
 package watchers
 
 import (
@@ -13,27 +15,12 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/events"
 )
-
-// The restart backoff: a crashed Watcher is restarted after
-// FirstBackoff, doubling after each crash to at most MaxBackoff, and
-// back to FirstBackoff once one has run for ResetAfter.
-const (
-	FirstBackoff = time.Second
-	MaxBackoff   = 5 * time.Minute
-	ResetAfter   = api.WatcherSteadyAfter
-)
-
-// StopLimit bounds how long a Watcher has to exit once its stdin
-// closes before it is killed.
-const StopLimit = 10 * time.Second
 
 // Projects is what the service's supervision reads and reports on Code
 // Central; *core.Core is one.
@@ -208,26 +195,22 @@ func (cfg Supervision) supervise(ctx context.Context, o projectWatcher, prev *su
 			<-prev.done
 		}
 		defer cfg.logf("stopped %s", o.name())
-		backoff, restarts := FirstBackoff, 0
+		var backoff Backoff
 		for {
 			started := cfg.Clock.Now()
 			lastLine := cfg.run(ctx, o)
 			if ctx.Err() != nil {
 				return
 			}
-			if cfg.Clock.Now().Sub(started) >= ResetAfter {
-				backoff, restarts = FirstBackoff, 0
-			}
-			restarts++
-			cfg.logf("%s crashed; restarting it in %v", o.name(), backoff)
+			wait, restarts := backoff.Crashed(cfg.Clock.Now().Sub(started))
+			cfg.logf("%s crashed; restarting it in %v", o.name(), wait)
 			cfg.Projects.ReportWatcherCrash(ctx, o.kind.Kind, o.project, api.WatcherCrash{Restarts: restarts, LastLine: lastLine,
-				RestartAt: cfg.Clock.Now().Add(backoff)})
+				RestartAt: cfg.Clock.Now().Add(wait)})
 			select {
 			case <-ctx.Done():
 				return
-			case <-cfg.Clock.After(backoff):
+			case <-cfg.Clock.After(wait):
 			}
-			backoff = min(2*backoff, MaxBackoff)
 		}
 	}()
 	return w
@@ -239,38 +222,21 @@ func (cfg Supervision) supervise(ctx context.Context, o projectWatcher, prev *su
 func (cfg Supervision) run(ctx context.Context, o projectWatcher) string {
 	cmd := exec.Command(cfg.Program, o.kind.Args(o.project)...)
 	cmd.Env = cfg.Environ
-	last := &lastLine{w: cfg.Log}
+	last := newLastLine(cfg.Log)
 	cmd.Stdout, cmd.Stderr = cfg.Log, last
-	// Real time, not cfg.Clock: os/exec owns it, and it bounds copying
-	// the pipes once the process has gone, which no test moves a clock
-	// for.
-	cmd.WaitDelay = StopLimit
-	stdin, err := cmd.StdinPipe()
-	if err == nil {
-		err = cmd.Start()
-	}
+	child, err := StartChild(cmd)
 	if err != nil {
 		cfg.logf("cannot start %s: %v", o.name(), err)
 		return err.Error()
 	}
-	cfg.logf("started %s (pid %d)", o.name(), cmd.Process.Pid)
-	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
+	cfg.logf("started %s (pid %d)", o.name(), child.Pid())
 	select {
-	case err := <-exited:
-		if err != nil {
+	case <-child.Done():
+		if err := child.Err(); err != nil {
 			cfg.logf("%s exited: %v", o.name(), err)
 		}
 	case <-ctx.Done():
-		stdin.Close()
-		// On cfg.Clock, like every wait of the supervision's: a test
-		// moves its fake clock past the stop limit to have one killed.
-		select {
-		case <-exited:
-		case <-cfg.Clock.After(StopLimit):
-			cmd.Process.Kill()
-			<-exited
-		}
+		child.Stop(cfg.Clock)
 	}
 	return last.String()
 }
@@ -280,40 +246,4 @@ func (cfg Supervision) logf(format string, args ...any) {
 	if cfg.Log != nil {
 		fmt.Fprintf(cfg.Log, "code-central serve: "+format+"\n", args...)
 	}
-}
-
-// lastLine passes what a Watcher writes to stderr on to w, keeping
-// the last line with text on it.
-type lastLine struct {
-	w       io.Writer
-	mu      sync.Mutex
-	partial string
-	last    string
-}
-
-// Write keeps p's last line and passes p on.
-func (l *lastLine) Write(p []byte) (int, error) {
-	l.mu.Lock()
-	lines := strings.Split(l.partial+string(p), "\n")
-	l.partial = lines[len(lines)-1]
-	for _, line := range lines[:len(lines)-1] {
-		if line = strings.TrimSpace(line); line != "" {
-			l.last = line
-		}
-	}
-	l.mu.Unlock()
-	if l.w == nil {
-		return len(p), nil
-	}
-	return l.w.Write(p)
-}
-
-// String is the last line written, a partial one included.
-func (l *lastLine) String() string {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if p := strings.TrimSpace(l.partial); p != "" {
-		return p
-	}
-	return l.last
 }

@@ -105,7 +105,7 @@ func TestClientsDoNotLinkCoreOrStore(t *testing.T) {
 	for _, pkg := range []string{
 		"client", "factory", "cmd/code-central-factory",
 		"ciwatcher", "issuewatcher", "pullrequestwatcher", "workitemwatcher",
-		"gh", "azdo", "ratelimit", "watchers", "notify",
+		"gh", "azdo", "ratelimit", "watchers", "managedfactory", "notify",
 	} {
 		t.Run(pkg, func(t *testing.T) {
 			deps := goDeps(t, "../../"+pkg)
