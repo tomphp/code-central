@@ -273,6 +273,19 @@ Set **gh path** when `gh` is somewhere else. It is on the Options page, below th
 | `gh` isn't logged in | gh isn't logged in to GitHub: You are not logged into any GitHub hosts. To log in, run: gh auth login | Run `gh auth login` as the user the service runs as. |
 | The repository can't be read | gh can't read the repository acme/acme-api: gh: Not Found (HTTP 404) | Check the repository is the owner/name GitHub shows, and that the account gh is logged in as can see it. |
 
+## The Managed Factory
+
+The service can run a Project's Factory for you: it starts `code-central-factory` on its host, restarts it when it crashes and stops it with the service. You set it up in the Project's Options; see [Managed Factory](running-the-factory.md#managed-factory). Only the service on the Managed Factory's **Host** runs it, and in a Shared Store one service at a time does. The Factory runs as the user the service runs as, with the service's environment and `PATH`.
+
+## Finding `claude` and `copilot`
+
+The Managed Factory runs the Harness's CLI, `claude` for Claude Code or `copilot` for Copilot CLI, which it finds on the service's `PATH`. A service gets a shorter `PATH` than your shell: launchd, for example, starts it with only the system folders, so a `claude` in `~/.local/bin`, `/opt/homebrew/bin` or an npm folder isn't found, and the Managed Factory goes Failed. Fix it one way:
+
+- put the CLI somewhere on the service's `PATH`, such as `/usr/local/bin`; or
+- give the service a `PATH` that has it, as in [Giving the service an environment variable](#giving-the-service-an-environment-variable) (on macOS, `launchctl setenv PATH "$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"`), then `code-central service restart`.
+
+The CLI also needs its login, and the Factory uses the service's user's: log in as that user, with `/login` in `claude` or `copilot login`. An expired login stops the Factory with exit code 78, so the Managed Factory is Failed until you log in again and **Start** it.
+
 ## Giving the service an environment variable
 
 The Azure Pipelines CI Provider reads its PAT from an environment variable (`ADO_PAT` unless the Project's **PAT environment variable** names another); see [Azure Pipelines](setting-up-a-project.md#azure-pipelines). The Pull Request Watcher for Azure Repos reads its PAT the same way, from the **PAT variable** (`ADO_PAT` by default), and that PAT needs **Code: Read & write**; one variable can serve both if its token has both scopes (Build: Read & execute and Code: Read & write). The service and its CI Watcher don't see your shell's variables, and `service install` copies none, so the PAT never lands in the unit. Set the variable for the service's own session, then restart it:

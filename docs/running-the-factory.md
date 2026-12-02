@@ -302,6 +302,42 @@ A Claim with no turn running prints `acme-shop-3: stopped by the human: holding 
 
 **Resume** in the Stopped panel clears the mark, and the Factory resumes the same session after the Stop, telling it that a human stopped it and has now resumed it. **Release…** gives the Claim up instead, and the panel's resume command lets you carry on by hand.
 
+## Managed Factory
+
+Instead of keeping `code-central-factory` running in a terminal, let the Project's service run it. The service starts the **Managed Factory** on its host, in the Home Repository's clone, restarts it when it crashes and stops it when you ask. A Project has at most one, and a Factory you start by hand runs beside it as before.
+
+### Setting it up
+
+In **Project Options**, under **Factories**, the **Managed Factory** block holds its settings:
+
+- **Host**: the host whose service runs it, and **Path**: the absolute path of the Home Repository's clone there.
+- **Harness**, **Model**, **Effort**, **Poll (seconds)**, **Bypass permissions**, **No chat**, **Verbose** and **Harness Args**: the same as the `--harness`, `--model`, `--effort`, `--poll`, `--bypass-permissions`, `--no-chat` and `--verbose` flags, and what follows `--`.
+- **Auto start**: the service starts it whenever it runs, with no Start from you. A Stop from you overrides it until your next Start.
+
+Click **Save**. The service runs `code-central-factory` from its `PATH`, and the Factory finds `claude` or `copilot` as the service's user does: see [Finding `claude` and `copilot`](running-as-a-service.md#finding-claude-and-copilot).
+
+### Controls and statuses
+
+The block shows the status, with the controls that apply to it:
+
+| Status | Meaning | Controls |
+| --- | --- | --- |
+| Stopped | Not running, and the service won't start it | **Start** |
+| Starting, Running | The Factory is up | **Drain**, **Force stop** |
+| Restarting | It crashed; the status shows the crashes and the last line it wrote, and the service restarts it after a wait that doubles from 1 second to 5 minutes, starting over once a run lasts 10 minutes | **Drain**, **Force stop** |
+| Failed | It refused to start or stopped for something only you can fix, such as `claude`'s login expiring; the service doesn't restart it | **Start** |
+| Waiting | Its service isn't running it yet | **Start**, **Drain**, **Force stop** |
+
+**Drain** is the first Ctrl-C and **Force stop** the second (see [Stop and Resume](#stop-and-resume)); the service stopping force-stops it. **Remove** takes the Managed Factory away. Changing a setting while it runs shows *Restart needed*: it keeps the settings it started with until it restarts. A Failed Managed Factory is a **Managed Factory failed** item in Needs Me, with its reason and a **Start**. In the Project's Factory list, its row is marked as managed.
+
+### The Factory Log
+
+The service keeps what the Managed Factory writes to stdout and stderr, as its terminal would show it, with its own line for each start, stop, exit and crash. It keeps the last 1000 lines of each Project in memory, so a service restart loses them.
+
+### Exit code 78
+
+`code-central-factory` exits with **78** (`EX_CONFIG`) when it refuses to start or stops for something only you can fix, such as an expired login, a flag it refuses or a Project it can't find. A script that checks the Factory's exit code must now treat 78 as this. The service reads it to mark a Managed Factory Failed instead of restarting it; any other non-zero exit is a crash.
+
 ## The Factory Status dot
 
 While `code-central-factory` runs, it sends Code Central a Heartbeat on every poll, and the Project's row in the left pane shows a dot before its name: green for Online, amber for Draining and grey for Offline. Hover or focus the dot to list each Factory as name on host, its status, its last Heartbeat and its note, and whether it has Chat support. Project Options has the same list under **Factories**, where the Project's **Parallel Turns** is set too. Archived Projects show no dot.
