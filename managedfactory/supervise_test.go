@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -237,9 +238,18 @@ func TestAKillFromOutsideIsACrash(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s.Logged("the Managed Factory for acme was killed", 1)
+	s.Logged("the Managed Factory for acme "+killedExit, 1)
 	s.Logged("the Managed Factory for acme crashed; restarting it in 1s (restart 1)", 1)
 }
+
+// Windows ends a killed process with exit code 1, which it can't tell from
+// the process choosing it.
+var killedExit = func() string {
+	if runtime.GOOS == "windows" {
+		return "exited with code 1"
+	}
+	return "was killed"
+}()
 
 var startedPid = regexp.MustCompile(`started the Managed Factory for acme \(pid (\d+)\)`)
 
@@ -439,7 +449,7 @@ func TestStoppingTheServiceKillsAManagedFactoryThatIgnoresItsStdin(t *testing.T)
 
 	s.Stop()
 	s.Logged("sent stop to the Managed Factory for acme", 1)
-	s.Logged("the Managed Factory for acme was killed", 1)
+	s.Logged("the Managed Factory for acme "+killedExit, 1)
 	s.Logged("stopped the Managed Factory for acme", 1)
 }
 
