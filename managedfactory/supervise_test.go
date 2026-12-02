@@ -2,7 +2,9 @@ package managedfactory_test
 
 import (
 	"context"
+	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -216,6 +218,30 @@ func TestAnExitWithCodeZeroIsACrash(t *testing.T) {
 	s.Logged("the Managed Factory for acme exited with code 0", 1)
 	s.Logged("the Managed Factory for acme crashed; restarting it in 1s (restart 1)", 1)
 }
+
+func TestAKillFromOutsideIsACrash(t *testing.T) {
+	s := newSupervising(t)
+	s.managed("acme", api.SetManagedFactoryInput{})
+	s.start(factorytest.Stubborn)
+	s.Logged("started the Managed Factory for acme (pid ", 1)
+
+	pid, err := strconv.Atoi(startedPid.FindStringSubmatch(s.Log.String())[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	process, err := os.FindProcess(pid)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+
+	s.Logged("the Managed Factory for acme was killed", 1)
+	s.Logged("the Managed Factory for acme crashed; restarting it in 1s (restart 1)", 1)
+}
+
+var startedPid = regexp.MustCompile(`started the Managed Factory for acme \(pid (\d+)\)`)
 
 func TestACrashStreakReachingTheLongestWaitCountsOnceForNotify(t *testing.T) {
 	s := newSupervising(t)

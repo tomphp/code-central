@@ -62,6 +62,14 @@ func (f *fixture) project(key string, n int) {
 	}
 }
 
+// managedFactory sets up project's Managed Factory, so it has one to go
+// Failed.
+func (f *fixture) managedFactory(project string) {
+	f.t.Helper()
+	human := api.WithActor(ctx, api.Human)
+	must(f.t)(f.core.SetManagedFactory(human, project, api.SetManagedFactoryInput{Host: "laptop", Path: "/src/" + project}))
+}
+
 // claim claims ticket in project and returns the Claim ID.
 func (f *fixture) claim(project, ticket string) string {
 	f.t.Helper()
@@ -538,6 +546,7 @@ func TestTicketsSharingAPushedCommitNotifyItsCIFailureOnce(t *testing.T) {
 func TestAManagedFactoryGoingFailedNotifiesOnceWithTheReason(t *testing.T) {
 	f := newFixture(t)
 	f.project("acme", 1)
+	f.managedFactory("acme")
 	f.start()
 	f.core.FailManagedFactory(ctx, "acme", "the login expired")
 	f.closeWindow()
@@ -568,6 +577,7 @@ func TestManagedFactoryEventsCountInASummary(t *testing.T) {
 	f := newFixture(t)
 	f.project("acme", 1)
 	f.project("beta", 1)
+	f.managedFactory("acme")
 	f.start()
 	f.core.FailManagedFactory(ctx, "acme", "the login expired")
 	f.core.ReportManagedFactoryRun(ctx, "beta", api.ManagedFactoryRunReport{Restarts: 10, LastLine: "panic: boom", Ceiling: true})

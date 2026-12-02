@@ -74,15 +74,20 @@ func (c *Core) HoldFactoryLease(_ context.Context, key string) (bool, error) {
 // it, and notify sends one Notification.
 func (c *Core) FailManagedFactory(_ context.Context, key, reason string) {
 	now := c.now()
+	went := false
 	_, err := c.writeManagedFactory(key, false, func(_ store.Reader, m *domain.ManagedFactory) (*domain.ManagedFactory, error) {
 		if m == nil {
 			return nil, nil
 		}
 		failed := m.Failed(reason, now)
+		went = true
 		return &failed, nil
 	})
 	if err != nil {
 		c.foundation.Logf("cannot mark %s's Managed Factory Failed: %v", key, err)
+	}
+	if !went {
+		return
 	}
 	c.supervised.failed(key, reason)
 	c.events.Publish(events.Event{Type: events.ProjectChanged, Project: key})
@@ -154,6 +159,7 @@ func (s *supervisedFactories) lease(key string) (store.Lease, bool) {
 	return l, ok
 }
 
+// failed counts one more Failure for key, with its reason, for notify.
 func (s *supervisedFactories) failed(key, reason string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -175,6 +181,8 @@ func (s *supervisedFactories) crashing(key string, run api.ManagedFactoryRunRepo
 	}
 }
 
+// cleared forgets key's crash streak, once its row is gone, so the next
+// streak to reach the longest wait counts again.
 func (s *supervisedFactories) cleared(key string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

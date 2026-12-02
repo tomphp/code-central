@@ -50,12 +50,14 @@ type ring struct {
 	n     int
 }
 
+// add keeps line, dropping the oldest once the ring is full.
 func (r *ring) add(line string) {
 	r.lines[r.next] = line
 	r.next = (r.next + 1) % len(r.lines)
 	r.n = min(r.n+1, len(r.lines))
 }
 
+// all is the lines held, oldest first.
 func (r *ring) all() []string {
 	out := make([]string, 0, r.n)
 	for i := range r.n {

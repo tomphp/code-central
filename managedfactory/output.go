@@ -21,6 +21,7 @@ type output struct {
 	last, reason   string
 }
 
+// output is where project's Managed Factory's stdout and stderr go.
 func (cfg Supervision) output(project string) *output {
 	o := &output{}
 	o.stdout.Line = func(line string) { cfg.wrote(project, line) }
@@ -31,6 +32,8 @@ func (cfg Supervision) output(project string) *output {
 	return o
 }
 
+// note keeps a stderr line as the last, and as the reason when it carries
+// one of the markers.
 func (o *output) note(line string) {
 	line = strings.TrimSpace(line)
 	if line == "" {

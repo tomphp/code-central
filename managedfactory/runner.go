@@ -59,6 +59,8 @@ func (r *runner) renew() {
 	r.wake()
 }
 
+// wake has run look at the runner's state again, once; a wake while one
+// is pending is enough.
 func (r *runner) wake() {
 	select {
 	case r.changed <- struct{}{}:
@@ -80,6 +82,9 @@ func (r *runner) state() (want bool, control string, renew bool) {
 	return r.want, control, renew
 }
 
+// run runs the Managed Factory until it stops or fails, restarting it
+// after each crash with the backoff, and clears its status row on the way
+// out; ctx ending is the service stopping.
 func (r *runner) run(ctx context.Context) {
 	defer func() {
 		select {
