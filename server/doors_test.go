@@ -54,6 +54,9 @@ type opCase struct {
 	// cliUsage says the CLI's rejected call is a usage error (exit 1):
 	// the operation takes no input the service could reject.
 	cliUsage bool
+	// cliText, for a command that prints text rather than JSON, checks
+	// what the successful call prints in place of check.
+	cliText func(t *testing.T, out string)
 }
 
 // Every case runs against a fresh server holding Project acme with Spec
@@ -623,7 +626,12 @@ func TestEveryDoorTranslatesEveryOperation(t *testing.T) {
 		t.Run(op.Name+"/cli", func(t *testing.T) {
 			srv := newServer(t, c.setup)
 			command := strings.ReplaceAll(op.Name, "_", "-")
-			c.check(t, cliOK(t, srv, append([]string{command}, c.ok.cli...)))
+			ok := append([]string{command}, c.ok.cli...)
+			if c.cliText != nil {
+				c.cliText(t, cliText(t, srv, ok))
+			} else {
+				c.check(t, cliOK(t, srv, ok))
+			}
 			if c.cliUsage {
 				if exit, _, _ := cliRun(t, srv, append([]string{command}, c.bad.cli...)); exit != 1 {
 					t.Fatalf("%v: exit %d, want the usage error 1", c.bad.cli, exit)
@@ -860,11 +868,16 @@ func cliRun(t *testing.T, srv *codecentraltest.Server, args []string) (int, []by
 
 func cliOK(t *testing.T, srv *codecentraltest.Server, args []string) map[string]any {
 	t.Helper()
+	return object(t, []byte(cliText(t, srv, args)))
+}
+
+func cliText(t *testing.T, srv *codecentraltest.Server, args []string) string {
+	t.Helper()
 	code, out, errOut := cliRun(t, srv, args)
 	if code != 0 {
 		t.Fatalf("%v: exit %d: %s", args, code, errOut)
 	}
-	return object(t, out)
+	return string(out)
 }
 
 func cliRejected(t *testing.T, srv *codecentraltest.Server, args []string, code api.Code) api.Error {

@@ -128,6 +128,7 @@ func NewServer(t testing.TB, opts ...Option) *Server {
 	c.SetIssuesCheck(o.issuesCheck)
 	c.SetAzureBoardsCheck(o.azureBoardsCheck)
 	c.SetPullRequestCheck(o.pullRequestCheck)
+	c.SearchIndex().Build()
 	hs := httptest.NewUnstartedServer(server.Versioned(server.Handler(c, web.Handler(), o.log), o.version))
 	// Before serving, so a comment written to an issue links back here.
 	c.SetUIURL("http://" + hs.Listener.Addr().String())

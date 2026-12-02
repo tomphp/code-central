@@ -83,6 +83,8 @@ func Status(code api.Code) int {
 		return http.StatusConflict
 	case api.Invalid:
 		return http.StatusUnprocessableEntity
+	case api.IndexBuilding:
+		return http.StatusServiceUnavailable
 	}
 	return http.StatusInternalServerError
 }

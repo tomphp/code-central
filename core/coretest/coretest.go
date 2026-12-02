@@ -41,8 +41,17 @@ func New(t *testing.T) Fixture {
 	return On(store.NewMemory(), clock.NewFake(T0))
 }
 
-// On is a Fixture whose Core is a new service on s, reading clk.
+// On is a Fixture whose Core is a new service on s, reading clk, with its
+// Search Index building.
 func On(s store.Store, clk *clock.Fake) Fixture {
+	f := Unbuilt(s, clk)
+	f.Core.SearchIndex().Build()
+	return f
+}
+
+// Unbuilt is On before the Search Index build starts, for a test that
+// sets the log first or holds the build.
+func Unbuilt(s store.Store, clk *clock.Fake) Fixture {
 	return Fixture{Core: core.New(s, clk, &ids.Sequence{}), Clock: clk, Store: s}
 }
 

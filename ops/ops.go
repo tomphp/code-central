@@ -217,6 +217,7 @@ var all = []entry{
 	defined(Cancel),
 	defined(GetSpec),
 	defined(FindSpecs),
+	defined(Search),
 
 	// Failure Reports and giving up (ticket 30).
 	defined(ReportFailure),

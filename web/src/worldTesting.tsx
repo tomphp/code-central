@@ -11,11 +11,11 @@ import { Live } from "./live";
 // focus is Focus Mode's main region.
 export const focus = () => screen.getByRole("main", { name: "Focus Mode" });
 
-// renderApp renders the App at url, over w and its clock, and settles, so
-// a test asserts with getBy* straight after.
-export async function renderApp(w: World, url = "/?view=focus") {
+// renderApp renders the App at url, over w and its clock, or api wrapping
+// w's, and settles, so a test asserts with getBy* straight after.
+export async function renderApp(w: World, url = "/?view=focus", api = w.api) {
   window.history.replaceState(null, "", url);
-  const r = render(<App api={w.api} now={w.now} />);
+  const r = render(<App api={api} now={w.now} />);
   await settle(w);
   return r;
 }

@@ -21,6 +21,7 @@ import { BoardView } from "./board/BoardView";
 import { FocusPopup } from "./board/FocusPopup";
 import { usePopupTrigger } from "./focus/session";
 import { LimitsPopup } from "./limits/LimitsPopup";
+import { SearchHost } from "./search/SearchHost";
 
 export interface AppProps {
   api: Api;
@@ -77,17 +78,20 @@ function Views({ now }: { now: () => Date }) {
     project: scope.project,
     needsMe: inbox.data && needsMe,
   });
+  const active = inbox.data?.projects.filter((p) => !p.archived).map((p) => p.key) ?? [];
 
   return (
     <ProjectScopeContext.Provider value={scope}>
       <NeedsMeProvider value={needsMe}>
         <IdLinksContext.Provider value={idLinks}>
+        <SearchHost loc={loc} navigate={navigate} project={scope.project} active={active}>
         {view()}
         <ChatDock project={project} />
         <LimitsPopup project={project} option={options.data?.limits_popup} now={now} />
         {popup.open && inbox.data && (
           <FocusPopup mode="queue" now={now()} data={inbox.data} project={scope.project} onClose={popup.close} navigate={navigate} />
         )}
+        </SearchHost>
         </IdLinksContext.Provider>
       </NeedsMeProvider>
     </ProjectScopeContext.Provider>

@@ -88,6 +88,7 @@ report_spec_merge	POST	/api/p/{key}/tickets/{n}/report_spec_merge
 report_work_item_watcher_status	POST	/api/p/{key}/integration/report_work_item_watcher_status
 rerun_ci	POST	/api/p/{key}/tickets/{n}/rerun_ci
 resume	POST	/api/p/{key}/tickets/{n}/resume
+search	GET	/api/p/{key}/search
 send_back	POST	/api/p/{key}/tickets/{n}/send_back
 send_chat_message	POST	/api/p/{key}/send_chat_message
 set_auto_accept	POST	/api/p/{key}/set_auto_accept
