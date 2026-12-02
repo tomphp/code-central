@@ -198,7 +198,7 @@ const mapResearch = "map-research"
 
 // briefing is the system prompt and first prompt of c's session, for a
 // Claim at stage in the worktrees ws with the Stage Guide g, conflicting
-// with the base in conflicts.
+// with the target in conflicts.
 func (f *factory) briefing(c claim, stage string, ws worktreeSet, g api.StageGuideView, conflicts []conflict, rebase bool) (system, first string) {
 	h := f.harness
 	if ws.several() {
@@ -219,17 +219,17 @@ func (f *factory) briefing(c claim, stage string, ws worktreeSet, g api.StageGui
 // (systemPrompt), which holds everything else.
 //
 // A conflict Claim (conflicts non-empty) starts no skill: the prompt
-// holds the instructions for resolving a merge of the base into the
-// Ticket's branch, or a rebase of the branch onto the base when rebase,
+// holds the instructions for resolving a merge of the target into the
+// Ticket's branch, or a rebase of the branch onto the target when rebase,
 // Rebase being in force (ADR 0067), which is all the work there is.
-func firstPrompt(h harness.Prompts, c claim, stage, base string, conflicts []string, rebase bool, check string) string {
+func firstPrompt(h harness.Prompts, c claim, stage, target string, conflicts []string, rebase bool, check string) string {
 	if len(conflicts) > 0 {
 		var b strings.Builder
-		do := fmt.Sprintf("Merge %s into the branch", base)
+		do := fmt.Sprintf("Merge %s into the branch", target)
 		if rebase {
-			do = fmt.Sprintf("Rebase the branch onto %s", base)
+			do = fmt.Sprintf("Rebase the branch onto %s", target)
 		}
-		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with %s. %s and resolve the conflicts in these files:\n\n", c.Ticket, c.Ticket, base, do)
+		fmt.Fprintf(&b, "Ticket %s's branch, %s, conflicts with %s. %s and resolve the conflicts in these files:\n\n", c.Ticket, c.Ticket, target, do)
 		for _, f := range conflicts {
 			fmt.Fprintf(&b, "- %s\n", f)
 		}
