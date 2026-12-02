@@ -297,34 +297,30 @@ func supervise(ctx context.Context, c *core.Core, clk clock.System, self, host, 
 	environ := append(os.Environ(), "CODE_CENTRAL_URL=http://"+bound)
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		tick, leases := supervisionTicks()
-		defer tick.Stop()
-		defer leases.Stop()
+	go superviseTicking(&wg, func(tick, leases <-chan time.Time) {
 		watchers.Supervise(ctx, watchers.Supervision{
 			Projects: c,
 			Kinds:    []watchers.Kind{ciwatcher.Kind, issuewatcher.Kind, pullrequestwatcher.Kind, workitemwatcher.Kind},
-			Program:  self, Clock: clk, Tick: tick.C, LeaseTick: leases.C, Log: log, Environ: environ,
+			Program:  self, Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Environ: environ,
 		})
-	}()
-	go func() {
-		defer wg.Done()
-		tick, leases := supervisionTicks()
-		defer tick.Stop()
-		defer leases.Stop()
+	})
+	go superviseTicking(&wg, func(tick, leases <-chan time.Time) {
 		managedfactory.Supervise(ctx, managedfactory.Supervision{
 			Projects: c, Program: filepath.Join(filepath.Dir(self), "code-central-factory"+exeSuffix), Host: host,
-			Clock: clk, Tick: tick.C, LeaseTick: leases.C, Log: log, Environ: environ,
+			Clock: clk, Tick: tick, LeaseTick: leases, Log: log, Environ: environ,
 		})
-	}()
+	})
 	wg.Wait()
 }
 
-// supervisionTicks are a supervision's tickers: a minute's, to look again
-// at what should run, and the Leases', every serviceRenewal.
-func supervisionTicks() (tick, leases *time.Ticker) {
-	return time.NewTicker(time.Minute), time.NewTicker(serviceRenewal)
+// superviseTicking runs one supervision with its tickers: a minute's, to
+// look again at what should run, and the Leases', every serviceRenewal.
+func superviseTicking(wg *sync.WaitGroup, supervise func(tick, leases <-chan time.Time)) {
+	defer wg.Done()
+	tick, leases := time.NewTicker(time.Minute), time.NewTicker(serviceRenewal)
+	defer tick.Stop()
+	defer leases.Stop()
+	supervise(tick.C, leases.C)
 }
 
 // exeSuffix ends the name of a program: .exe on Windows.

@@ -1,3 +1,7 @@
+// The supervisor's side of the Managed Factories (Spec code-central-1368):
+// what the service's supervision reads to decide which to run, and what it
+// reports: the Factory Lease it holds, the status row of each it runs, and
+// the Failures and crash streaks notify counts.
 package core
 
 import (
@@ -12,11 +16,6 @@ import (
 	"github.com/tomoram/code-central/events"
 	"github.com/tomoram/code-central/store"
 )
-
-// The supervisor's side of the Managed Factories (Spec code-central-1368):
-// what the service's supervision reads to decide which to run, and what it
-// reports: the Factory Lease it holds, the status row of each it runs, and
-// the Failures and crash streaks notify counts.
 
 // supervisedFactories is what the supervision reported, in memory only.
 type supervisedFactories struct {

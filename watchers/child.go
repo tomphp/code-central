@@ -1,7 +1,9 @@
+// A child process of the service, as the Watchers and the Managed
+// Factories are run: started with a pipe to its stdin, stopped by closing
+// it, and killed if it hasn't exited in the stop limit.
 package watchers
 
 import (
-	"errors"
 	"io"
 	"os/exec"
 	"sync"
@@ -58,13 +60,7 @@ func (c *Child) Err() error { return c.err }
 
 // ExitCode is the child's exit code, once Done is closed: -1 for one
 // killed by a signal.
-func (c *Child) ExitCode() int {
-	var exit *exec.ExitError
-	if errors.As(c.err, &exit) {
-		return exit.ExitCode()
-	}
-	return 0
-}
+func (c *Child) ExitCode() int { return c.cmd.ProcessState.ExitCode() }
 
 // WriteLine writes line and a newline to the child's stdin.
 func (c *Child) WriteLine(line string) error {

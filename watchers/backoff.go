@@ -1,3 +1,7 @@
+// The restart backoff the Watchers and the Managed Factories share: a
+// crashed child is restarted after FirstBackoff, doubling after each crash
+// to at most MaxBackoff, and back to FirstBackoff once one has run for
+// ResetAfter.
 package watchers
 
 import (
@@ -6,9 +10,6 @@ import (
 	"github.com/tomoram/code-central/api"
 )
 
-// The restart backoff: a crashed child is restarted after FirstBackoff,
-// doubling after each crash to at most MaxBackoff, and back to
-// FirstBackoff once one has run for ResetAfter.
 const (
 	FirstBackoff = time.Second
 	MaxBackoff   = 5 * time.Minute

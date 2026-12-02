@@ -1,3 +1,5 @@
+// Reading a child's output a line at a time, for its log and its last
+// line before a crash.
 package watchers
 
 import (

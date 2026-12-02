@@ -1,3 +1,5 @@
+// What a Managed Factory writes: its lines go to the logs, and its stderr
+// says why it exited.
 package managedfactory
 
 import (

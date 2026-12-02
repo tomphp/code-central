@@ -1,3 +1,5 @@
+// The Managed Factory's command line: code-central-factory's flags from
+// its settings, and the command the service starts it with.
 package managedfactory
 
 import (

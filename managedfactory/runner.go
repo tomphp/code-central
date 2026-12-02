@@ -1,3 +1,6 @@
+// One Project's Managed Factory as the service runs it: started while it
+// should run, sent the human's controls, restarted after a crash with the
+// backoff, and Failed when it exits for the human.
 package managedfactory
 
 import (

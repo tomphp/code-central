@@ -1,3 +1,5 @@
+// What the service's supervision of the Managed Factories reads from the
+// core and reports to it (Spec code-central-1368).
 package api
 
 import (

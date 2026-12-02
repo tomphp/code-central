@@ -1,3 +1,5 @@
+// The Factory Log: the last lines of each Project's Managed Factory, in
+// memory.
 package managedfactory
 
 import "sync"

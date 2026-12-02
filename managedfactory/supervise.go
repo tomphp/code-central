@@ -157,17 +157,14 @@ func (cfg Supervision) holds(ctx context.Context, held map[string]bool, project 
 }
 
 // say logs one of the service's own lines about project's Managed
-// Factory, to the Factory Log and the service's log alike.
+// Factory, marked as the service's, to the Factory Log and the service's
+// log alike.
 func (cfg Supervision) say(project, format string, args ...any) {
-	line := "code-central serve: " + fmt.Sprintf(format, args...)
-	cfg.Logs.Append(project, line)
-	if cfg.Log != nil {
-		fmt.Fprintln(cfg.Log, line)
-	}
+	cfg.wrote(project, "code-central serve: "+fmt.Sprintf(format, args...))
 }
 
-// wrote logs a line project's Managed Factory wrote: as it is to the
-// Factory Log, and prefixed with the Project to the service's log.
+// wrote logs a line of project's Factory Log: as it is to the Factory Log,
+// and prefixed with the Project to the service's log.
 func (cfg Supervision) wrote(project, line string) {
 	cfg.Logs.Append(project, line)
 	if cfg.Log != nil {

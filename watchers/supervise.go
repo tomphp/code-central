@@ -5,7 +5,9 @@
 // side, a Watcher runs until its stdin closes. It also runs any kind's
 // check mode for the service (Check). The service supervises the CI
 // Watcher, the Issue Watcher, the Pull Request Watcher and the Work Item
-// Watcher; a new kind is one more Kind.
+// Watcher; a new kind is one more Kind. The Managed Factories' supervision
+// (package managedfactory) shares its child processes (Child), restart
+// backoff (Backoff) and line reading (Lines).
 package watchers
 
 import (
