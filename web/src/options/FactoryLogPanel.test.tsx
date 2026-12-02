@@ -1,13 +1,11 @@
 // The live Factory Log panel in the Managed Factory block (code-central-1379).
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { newWorld, WORLD_HOST, type World } from "../api/core/core";
-import { renderApp, scenario } from "../worldTesting";
+import { renderApp, scenario, settle } from "../worldTesting";
 
 const logPanel = () => screen.getByRole("log", { name: "Factory Log" });
 const lines = () => within(logPanel()).queryAllByText(/^line /).map((e) => e.textContent);
-// waits: the stream's lines arrive after the panel opens
-const eventually = (check: () => void) => waitFor(check);
 
 const configured = async () => {
   const w = await newWorld();
@@ -24,21 +22,22 @@ describe("the Factory Log panel", () => {
     w.appendFactoryLog("acme", "line 2");
     await open(w);
 
-    await eventually(() => expect(lines()).toEqual(["line 1", "line 2"]));
+    expect(lines()).toEqual(["line 1", "line 2"]);
     w.appendFactoryLog("acme", "line 3");
-    await eventually(() => expect(lines()).toEqual(["line 1", "line 2", "line 3"]));
+    await settle(w);
+    expect(lines()).toEqual(["line 1", "line 2", "line 3"]);
   });
 
   it("resumes after a dropped stream without repeating or missing a line", async () => {
     const w = await configured();
     w.appendFactoryLog("acme", "line 1");
     await open(w);
-    await eventually(() => expect(lines()).toEqual(["line 1"]));
 
     w.dropStreams();
     w.appendFactoryLog("acme", "line 2");
+    await settle(w);
 
-    await eventually(() => expect(lines()).toEqual(["line 1", "line 2"]));
+    expect(lines()).toEqual(["line 1", "line 2"]);
   });
 
   it("says where the Log is when another service runs the Managed Factory", async () => {
@@ -46,7 +45,7 @@ describe("the Factory Log panel", () => {
     w.reportManagedFactoryRun("acme", "desktop");
     await open(w);
 
-    await eventually(() => expect(logPanel()).toHaveTextContent("This Log is on desktop."));
+    expect(logPanel()).toHaveTextContent("This Log is on desktop.");
     expect(lines()).toEqual([]);
   });
 

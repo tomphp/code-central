@@ -9,7 +9,7 @@ import {
   type TranscriptHandlers,
 } from "./api";
 import { OPERATIONS, type OperationInputs, type OperationName } from "./wire.gen";
-import { ApiError, type ChangeEvent, type FactoryLogLine,type ChatOutcome, type Conversation, type ChatItem, type ChatMessage, type HeldSessionEvent } from "./types";
+import { ApiError, type ChangeEvent, type FactoryLogLine, type ChatOutcome, type Conversation, type ChatItem, type ChatMessage, type HeldSessionEvent } from "./types";
 
 export interface HttpApiOptions {
   // baseUrl is the service's origin; "" (the default) is the page's own.
