@@ -24,6 +24,7 @@ var roots = []reflect.Type{
 	reflect.TypeFor[api.SpecQuestions](),
 	reflect.TypeFor[api.NeedsMeView](),
 	reflect.TypeFor[api.TranscriptView](),
+	reflect.TypeFor[api.FactoryLogLine](),
 	reflect.TypeFor[api.CIOverview](),
 	reflect.TypeFor[api.UsageView](),
 	reflect.TypeFor[api.SessionUsageView](),
