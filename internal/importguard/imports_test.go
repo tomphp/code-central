@@ -96,6 +96,16 @@ func TestDomainImportsNothingOfCodeCentral(t *testing.T) {
 	}
 }
 
+// search knows nothing of the domain or the Store, so an index on disk
+// can replace it without touching them (Spec code-central-1387).
+func TestSearchImportsNothingOfCodeCentral(t *testing.T) {
+	for _, imp := range goList(t, "../../search") {
+		if strings.HasPrefix(imp, module+"/") {
+			t.Errorf("search imports %s; it may import nothing of Code Central", imp)
+		}
+	}
+}
+
 // The clients of the service link neither core nor store, however
 // indirectly: they talk to the service over HTTP and name the wire
 // through api. factory/factorytest is not among them: it is test tooling
