@@ -49,12 +49,12 @@ func TestUnderRebaseAConflictFirstPromptInSeveralRepositoriesAsksForARebaseInEac
 	c := claim{Ticket: "acme-7", ClaimID: "C7"}
 	apiRepo := repositoryWorktree{r: &repository{name: "api"}, path: "/wt/api", base: "main", branch: "acme-7"}
 	ws := worktreeSet{apiRepo}
-	conflicts := []conflict{{w: apiRepo, files: []string{"endpoint.go"}}}
+	conflicts := []conflict{{w: apiRepo, target: "spec/acme-1", files: []string{"endpoint.go"}}}
 	p := severalFirstPrompt(claudePrompts, c, api.ImplementationStage, ws, conflicts, true)
-	if want := "In each one's worktree, rebase the branch onto its base and resolve the conflicts in these files:\n\napi, base main:\n- endpoint.go\n"; !strings.Contains(p, want) {
+	if want := "In each one's worktree, rebase the branch onto its target and resolve the conflicts in these files:\n\napi, target spec/acme-1:\n- endpoint.go\n"; !strings.Contains(p, want) {
 		t.Errorf("prompt %q lacks %q", p, want)
 	}
-	if m := severalFirstPrompt(claudePrompts, c, api.ImplementationStage, ws, conflicts, false); !strings.Contains(m, "In each one's worktree, merge its base into the branch") {
+	if m := severalFirstPrompt(claudePrompts, c, api.ImplementationStage, ws, conflicts, false); !strings.Contains(m, "In each one's worktree, merge its target into the branch") {
 		t.Errorf("merge prompt %q", m)
 	}
 }
@@ -78,11 +78,11 @@ func TestASeveralRepositoryConflictPromptEndsEachBlockWithItsOwnCheckInstruction
 	apiRepo.listedAs(api.RepositoryView{})
 	webWt := repositoryWorktree{r: web, path: "/wt/web", base: "main", branch: "acme-7"}
 	apiWt := repositoryWorktree{r: apiRepo, path: "/wt/api", base: "main", branch: "acme-7"}
-	conflicts := []conflict{{w: webWt, files: []string{"a.ts"}}, {w: apiWt, files: []string{"b.go"}}}
+	conflicts := []conflict{{w: webWt, target: "main", files: []string{"a.ts"}}, {w: apiWt, target: "main", files: []string{"b.go"}}}
 	p := severalFirstPrompt(claudePrompts, c, api.ImplementationStage, worktreeSet{webWt, apiWt}, conflicts, false)
 	for _, want := range []string{
-		"web, base main:\n- a.ts\nRun `npm run check` and the tests the resolution touches.\n",
-		"api, base main:\n- b.go\nRun the Repository's checks and the tests the resolution touches, as its own docs (such as CLAUDE.md or README) describe.\n",
+		"web, target main:\n- a.ts\nRun `npm run check` and the tests the resolution touches.\n",
+		"api, target main:\n- b.go\nRun the Repository's checks and the tests the resolution touches, as its own docs (such as CLAUDE.md or README) describe.\n",
 		"\nResolve them keeping the intent of both sides. Commit on the branch in each worktree",
 	} {
 		if !strings.Contains(p, want) {

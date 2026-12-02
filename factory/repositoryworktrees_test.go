@@ -454,7 +454,7 @@ func TestABranchConflictingInAnotherRepositoryMakesAConflictClaimListingItsFiles
 
 	c := callFor(t, h, id)
 	requireConflictClaim(t, c, "README.md")
-	if want := "\n\napi, base main:\n- README.md\n"; !strings.Contains(c.Prompt, want) {
+	if want := "\n\napi, target main:\n- README.md\n"; !strings.Contains(c.Prompt, want) {
 		t.Errorf("first prompt %q doesn't list api's conflicting files as %q", c.Prompt, want)
 	}
 	if strings.Contains(c.Prompt, "acme, base") {
