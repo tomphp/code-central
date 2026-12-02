@@ -15,25 +15,25 @@ import (
 	"github.com/tomoram/code-central/store"
 )
 
-// record is a Spec or Ticket a Change names.
+// record is a Spec or Ticket a Change names, or wholeProject.
 type record struct {
 	kind   search.Kind
 	number int
 }
 
+// wholeProject stands for every record in its Project: a project.changed
+// that reaches the Indexer comes from a write of many records, a new
+// Project or a Shared Store's missed notices.
+var wholeProject = record{}
+
 // indexed are the kinds of record each Change type that names one names.
 var indexed = map[string]search.Kind{events.TicketChanged: search.Ticket, events.SpecChanged: search.Spec}
 
-// Changed queues the Spec or Ticket ch names to be re-read, and returns
-// at once; any other Change is no text the Search Index holds.
+// Changed queues the records ch names to be re-read, and returns at once;
+// any other Change is no text the Search Index holds.
 func (x *SearchIndex) Changed(ch store.Change) {
-	kind, ok := indexed[ch.Type]
+	rec, ok := changedRecord(ch)
 	if !ok {
-		return
-	}
-	digits, ok := strings.CutPrefix(ch.ID, ch.Project+"-")
-	n, err := strconv.Atoi(digits)
-	if !ok || err != nil {
 		return
 	}
 	x.mu.Lock()
@@ -41,10 +41,23 @@ func (x *SearchIndex) Changed(ch store.Change) {
 	if x.pending[ch.Project] == nil {
 		x.pending[ch.Project] = map[record]bool{}
 	}
-	x.pending[ch.Project][record{kind, n}] = true
+	x.pending[ch.Project][rec] = true
 	if x.isBuilt() {
 		x.startDraining()
 	}
+}
+
+func changedRecord(ch store.Change) (record, bool) {
+	if ch.Type == events.ProjectChanged {
+		return wholeProject, true
+	}
+	kind, ok := indexed[ch.Type]
+	if !ok {
+		return record{}, false
+	}
+	digits, ok := strings.CutPrefix(ch.ID, ch.Project+"-")
+	n, err := strconv.Atoi(digits)
+	return record{kind, n}, ok && err == nil
 }
 
 // Build starts the start-up build in the background: every Project's
@@ -119,6 +132,11 @@ func (x *SearchIndex) reindex(key string, records map[record]bool) {
 	var docs []search.Document
 	err := x.f.Store.View(func(r store.Reader) error {
 		docs = nil
+		if records[wholeProject] {
+			specs, tickets := projectDocuments(r, key)
+			docs = append(specs, tickets...)
+			return nil
+		}
 		for rec := range records {
 			if rec.kind == search.Ticket {
 				docs = append(docs, ticketDocuments(r, key, rec.number)...)
