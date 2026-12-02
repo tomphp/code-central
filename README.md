@@ -55,6 +55,8 @@ cd hello-world
 code-central-factory
 ```
 
+Or let the service run it: set up the Managed Factory in Project Options (see [Running the Factory](docs/running-the-factory.md#managed-factory)).
+
 > [!IMPORTANT]
 > **Windows Users:
 > If you get an error about `git` missing from the `PATH`, then run `code-central-factory`
