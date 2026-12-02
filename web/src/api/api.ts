@@ -25,6 +25,7 @@ import type {
   SpecDetail,
   SpecQuestions,
   SpecRow,
+  SearchResult,
   SubmitMapResult,
   SubmitRequirementResult,
   FactoryLogLine,
@@ -157,6 +158,10 @@ export interface Api {
   newTicket(project: string, spec: string, text: string, draft?: boolean): Promise<TicketAcknowledgement>;
   // specQuestions rolls up a Spec's Questions: its Tickets' Rounds.
   specQuestions(project: string, spec: string): Promise<SpecQuestions>;
+  // search finds the Project's Specs and Tickets by Exact ID or ranked
+  // words, Exact Hits first; it refuses with index_building while the
+  // Search Index is still building.
+  search(project: string, query: string): Promise<SearchResult>;
   act<A extends TicketAction>(
     project: string,
     id: string,

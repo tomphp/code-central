@@ -104,6 +104,7 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     submitSmallChange: (project, text, draft) => operate("submit_small_change", project, { text, ...(draft && { draft }) }),
     newTicket: (project, spec, text, draft) => operate("new_ticket", project, { spec, text, ...(draft && { draft }) }),
     specQuestions: (project, spec) => operate("get_spec_questions", project, { spec: numberOf(spec) }),
+    search: (project, query) => operate("search", project, { query }),
     act: <A extends TicketAction>(project: string, id: string, action: A, body: TicketActions[A]["body"]) =>
       operate<A, TicketActions[A]["result"]>(action, project, { ...body, ticket: numberOf(id) } as OperationInputs[A]),
     editSpec: (project, spec, change) => operate("edit_spec", project, { ...change, spec: numberOf(spec) }),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { IdLinksContext, useIdKind } from "./idLinks";
 import type { Api } from "./api/api";
 import { projectOf } from "./api/api";
@@ -21,6 +21,9 @@ import { BoardView } from "./board/BoardView";
 import { FocusPopup } from "./board/FocusPopup";
 import { usePopupTrigger } from "./focus/session";
 import { LimitsPopup } from "./limits/LimitsPopup";
+import { SearchOpenerContext, useSearchShortcuts } from "./search/opener";
+import { SearchPalette } from "./search/SearchPalette";
+import { openPatch } from "./search/query";
 
 export interface AppProps {
   api: Api;
@@ -77,17 +80,37 @@ function Views({ now }: { now: () => Date }) {
     project: scope.project,
     needsMe: inbox.data && needsMe,
   });
+  // The search palette searches the current Project, or under All
+  // Projects every active one.
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => setSearching(true), []);
+  useSearchShortcuts(openSearch);
+  const activeKeys = inbox.data?.projects.filter((p) => !p.archived).map((p) => p.key).join(" ") ?? "";
+  const searched = useMemo(() => (scope.project ? [scope.project] : activeKeys.split(" ").filter(Boolean)), [scope.project, activeKeys]);
 
   return (
     <ProjectScopeContext.Provider value={scope}>
       <NeedsMeProvider value={needsMe}>
         <IdLinksContext.Provider value={idLinks}>
+        <SearchOpenerContext.Provider value={openSearch}>
         {view()}
+        {searching && (
+          <SearchPalette
+            projects={searched}
+            project={scope.project}
+            onClose={() => setSearching(false)}
+            onOpen={(id, kind) => {
+              setSearching(false);
+              navigate(openPatch(loc, id, kind));
+            }}
+          />
+        )}
         <ChatDock project={project} />
         <LimitsPopup project={project} option={options.data?.limits_popup} now={now} />
         {popup.open && inbox.data && (
           <FocusPopup mode="queue" now={now()} data={inbox.data} project={scope.project} onClose={popup.close} navigate={navigate} />
         )}
+        </SearchOpenerContext.Provider>
         </IdLinksContext.Provider>
       </NeedsMeProvider>
     </ProjectScopeContext.Provider>
