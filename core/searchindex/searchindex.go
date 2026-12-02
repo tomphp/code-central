@@ -26,8 +26,10 @@ const BuildWait = 5 * time.Second
 type SearchIndex struct {
 	f     *foundation.Foundation
 	index search.Index
-	// built is closed once the start-up build has put every record.
-	built chan struct{}
+	// building starts the start-up build once; built is closed once it
+	// has put every record.
+	building sync.Once
+	built    chan struct{}
 	// mu guards pending and draining; settled is signalled on it when
 	// the build ends and when the worker stops.
 	mu      sync.Mutex

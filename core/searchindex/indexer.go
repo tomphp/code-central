@@ -21,10 +21,13 @@ type record struct {
 	number int
 }
 
+// indexed are the kinds of record each Change type that names one names.
+var indexed = map[string]search.Kind{events.TicketChanged: search.Ticket, events.SpecChanged: search.Spec}
+
 // Changed queues the Spec or Ticket ch names to be re-read, and returns
 // at once; any other Change is no text the Search Index holds.
 func (x *SearchIndex) Changed(ch store.Change) {
-	kind, ok := map[string]search.Kind{events.TicketChanged: search.Ticket, events.SpecChanged: search.Spec}[ch.Type]
+	kind, ok := indexed[ch.Type]
 	if !ok {
 		return
 	}
@@ -45,16 +48,19 @@ func (x *SearchIndex) Changed(ch store.Change) {
 }
 
 // Build starts the start-up build in the background: every Project's
-// records are put, then the Changes queued meanwhile are re-read.
+// records are put, then the Changes queued meanwhile are re-read. Only
+// the first call builds.
 func (x *SearchIndex) Build() {
-	go func() {
-		x.build()
-		close(x.built)
-		x.mu.Lock()
-		defer x.mu.Unlock()
-		x.startDraining()
-		x.settled.Broadcast()
-	}()
+	x.building.Do(func() { go x.buildThenDrain() })
+}
+
+func (x *SearchIndex) buildThenDrain() {
+	x.build()
+	close(x.built)
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	x.startDraining()
+	x.settled.Broadcast()
 }
 
 // Settle waits until the build is done and every Change delivered so far

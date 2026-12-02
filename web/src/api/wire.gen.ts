@@ -2578,7 +2578,8 @@ export interface SearchHit {
   spec_title?: string;
   // Exact says the query was the record's ID.
   exact: boolean;
-  // Field is the field that matched best, as title or comment.
+  // Field is the field that matched best: title, body, description,
+  // comment, round or failure_report.
   field: string;
   snippet: SnippetSegment[];
 }

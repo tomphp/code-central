@@ -31,7 +31,7 @@ func specDocument(key string, s domain.Spec, tickets []domain.Ticket) search.Doc
 func ticketDocument(key string, t domain.Ticket, s domain.Spec) search.Document {
 	return search.Document{
 		Kind: search.Ticket, Project: key, ID: domain.DisplayID(key, t.Number), Number: t.Number,
-		State: string(t.State), Finished: ticketFinished(t.State), Labels: t.Labels,
+		State: string(t.State), Finished: t.State.Finished(), Labels: t.Labels,
 		SpecID: domain.DisplayID(key, s.Number), SpecTitle: s.Title,
 		Fields: fields(
 			search.Field{Name: search.FieldTitle, Texts: []string{t.Title}},
@@ -91,11 +91,9 @@ func fields(fs ...search.Field) []search.Field {
 	return out
 }
 
-func ticketFinished(s domain.State) bool { return s == domain.Done || s == domain.Cancelled }
-
 func specFinished(tickets []domain.Ticket) bool {
 	for _, t := range tickets {
-		if !ticketFinished(t.State) {
+		if !t.State.Finished() {
 			return false
 		}
 	}

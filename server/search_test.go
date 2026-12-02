@@ -7,46 +7,17 @@ import (
 
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/codecentraltest"
+	"github.com/tomoram/code-central/core/coretest"
 	"github.com/tomoram/code-central/core/searchindex"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
 
-// heldStore holds the Search Index's build: a View that lists the
-// Projects, as only the build does, waits for release once it has let go
-// of the Store, so writes go on meanwhile.
-type heldStore struct {
-	store.Store
-	release chan struct{}
-}
-
-func (s heldStore) View(fn func(store.Reader) error) error {
-	r := &listingReader{}
-	err := s.Store.View(func(inner store.Reader) error {
-		r.Reader = inner
-		return fn(r)
-	})
-	if r.listed {
-		<-s.release
-	}
-	return err
-}
-
-type listingReader struct {
-	store.Reader
-	listed bool
-}
-
-func (r *listingReader) Projects() []domain.Project {
-	r.listed = true
-	return r.Reader.Projects()
-}
-
 func TestASearchBeforeTheIndexIsBuiltIsUnavailable(t *testing.T) {
 	release := make(chan struct{})
 	defer close(release)
 	srv := codecentraltest.NewServer(t, codecentraltest.WithStore(func(s store.Store) store.Store {
-		return heldStore{s, release}
+		return coretest.HeldBuild(s, release)
 	}))
 	if _, err := srv.Client.CreateProject(context.Background(), api.CreateProjectInput{Key: "acme", DisplayName: "Acme"}); err != nil {
 		t.Fatal(err)

@@ -2,6 +2,8 @@ package searchindex_test
 
 import (
 	"bytes"
+	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -9,37 +11,15 @@ import (
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/core/coretest"
 	"github.com/tomoram/code-central/core/searchindex"
-	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/store"
 )
-
-// heldStore holds the build: its Readers' Projects, which only the build
-// lists, waits for release.
-type heldStore struct {
-	store.Store
-	release chan struct{}
-}
-
-func (s heldStore) View(fn func(store.Reader) error) error {
-	return s.Store.View(func(r store.Reader) error { return fn(heldReader{r, s.release}) })
-}
-
-type heldReader struct {
-	store.Reader
-	release chan struct{}
-}
-
-func (r heldReader) Projects() []domain.Project {
-	<-r.release
-	return r.Reader.Projects()
-}
 
 // held is a Fixture with Project acme and Spec acme-1 "Walrus", whose
 // build waits until release is closed.
 func held(t *testing.T) (f coretest.Fixture, release chan struct{}) {
 	t.Helper()
 	release = make(chan struct{})
-	f = coretest.Unbuilt(heldStore{store.NewMemory(), release}, clock.NewFake(coretest.T0))
+	f = coretest.Unbuilt(coretest.HeldBuild(store.NewMemory(), release), clock.NewFake(coretest.T0))
 	f.Project(t, "acme")
 	f.Spec(t, "acme", "Walrus")
 	f.Core.SearchIndex().Build()
@@ -75,6 +55,27 @@ func TestASearchDuringTheBuildAnswersOnceItEnds(t *testing.T) {
 	close(release)
 	if hits := <-done; len(hits) != 1 {
 		t.Errorf("Hits = %+v, want acme-1", hits)
+	}
+}
+
+func TestASearchDuringTheBuildEndsWithItsCaller(t *testing.T) {
+	f, release := held(t)
+	defer close(release)
+	ctx, cancel := context.WithCancel(coretest.Ctx)
+	cancel()
+	if _, err := f.Core.SearchIndex().Search(ctx, "acme", api.SearchInput{Query: "walrus"}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("error %v, want the caller's cancellation", err)
+	}
+}
+
+func TestAWriteDuringTheBuildIsFoundOnceItEnds(t *testing.T) {
+	f, release := held(t)
+	f.Ticket(t, "acme", api.CreateTicketInput{Spec: "1", Title: "Pelican"})
+	f.Core.SearchIndex().Build()
+	close(release)
+	hits := f.Search(t, "acme", api.SearchInput{Query: "pelican"})
+	if len(hits) != 1 || hits[0].ID != "acme-2" {
+		t.Fatalf("Hits = %+v, want acme-2", hits)
 	}
 }
 

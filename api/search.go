@@ -62,7 +62,8 @@ type SearchHit struct {
 	SpecTitle string `json:"spec_title,omitempty"`
 	// Exact says the query was the record's ID.
 	Exact bool `json:"exact"`
-	// Field is the field that matched best, as title or comment.
+	// Field is the field that matched best: title, body, description,
+	// comment, round or failure_report.
 	Field   string           `json:"field"`
 	Snippet []SnippetSegment `json:"snippet"`
 }
