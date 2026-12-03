@@ -296,7 +296,8 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
   };
   const canSubmit = !busy && (!!text.trim() || !!kind.optional) && !!chosen;
   const canDraft = !!kind.draftable && !busy && !!text.trim() && !!chosen;
-  const chord = (e: KeyboardEvent<HTMLFormElement>) => {
+  // chord is the popup's own keys: Mod↵ submits and Mod⇧↵ saves a draft, from anywhere in it.
+  const chord = (e: KeyboardEvent) => {
     if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
     const allowed = e.shiftKey ? canDraft : canSubmit;
     e.preventDefault();
@@ -308,6 +309,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
     <PopupShell
       title={kind.button}
       onClose={close}
+      onKeyDown={chord}
       actions={
         <>
           <span className="muted small">{kind.straight && straight ? kind.straight.creates : kind.creates}</span>
@@ -325,7 +327,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
         </>
       }
     >
-      <form id={formId} onSubmit={submit} onKeyDown={chord}>
+      <form id={formId} onSubmit={submit}>
         {ask && (
           <label className="modal-project small">
             Project{" "}

@@ -55,6 +55,7 @@ describe.each([
   it.each([
     ["the Project select", () => within(dialog()).getByRole("combobox", { name: "Project" })],
     ["the Straight to Spec checkbox", () => within(dialog()).getByRole("checkbox")],
+    ["the Cancel button", () => button("Cancel")],
   ])("submits from %s", async (_, target) => {
     onPlatform();
     const w = await openRequirement();
