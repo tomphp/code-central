@@ -475,6 +475,10 @@ var writesOnAcme = map[string]func(f fixture) error{
 		_, err := f.core.SubmitRetro(ctx, "acme", api.SubmitRetroInput{Target: "acme-2"})
 		return err
 	},
+	"submit_bug": func(f fixture) error {
+		_, err := f.core.SubmitBug(ctx, "acme", api.SubmitBugInput{Text: "Login fails"})
+		return err
+	},
 	"submit_map": func(f fixture) error {
 		_, err := f.core.SubmitMap(ctx, "acme", api.SubmitMapInput{Text: "Offline mode"})
 		return err

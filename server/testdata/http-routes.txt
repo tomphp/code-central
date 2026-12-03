@@ -116,6 +116,7 @@ start_conversation	POST	/api/p/{key}/start_conversation
 start_managed_factory	POST	/api/p/{key}/start_managed_factory
 stop	POST	/api/p/{key}/tickets/{n}/stop
 stop_chat_reply	POST	/api/p/{key}/stop_chat_reply
+submit_bug	POST	/api/p/{key}/submit_bug
 submit_map	POST	/api/p/{key}/submit_map
 submit_prototype	POST	/api/p/{key}/submit_prototype
 submit_requirement	POST	/api/p/{key}/submit_requirement

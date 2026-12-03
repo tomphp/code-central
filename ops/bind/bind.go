@@ -220,6 +220,8 @@ var all = []binding{
 	bind(ops.NewTicket, (*core.Core).NewTicket),
 	// Retros (Spec code-central-646).
 	bind(ops.SubmitRetro, (*core.Core).SubmitRetro),
+	// Bugs (Spec code-central-1397).
+	bind(ops.SubmitBug, (*core.Core).SubmitBug),
 
 	// Options, the human's global preferences (Spec code-central-160).
 	// HTTP only: no MCP tool and no CLI command.

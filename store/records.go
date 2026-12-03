@@ -59,6 +59,8 @@ type projectFile struct {
 	SmallChangesSpec int `yaml:"small_changes_spec,omitempty"`
 	// RetrosSpec is the Retros Spec's number, left out until it exists.
 	RetrosSpec int `yaml:"retros_spec,omitempty"`
+	// BugsSpec is the Bugs Spec's number, left out until it exists.
+	BugsSpec int `yaml:"bugs_spec,omitempty"`
 	// AutoAccept is the Auto-accept kinds that are on, left out while
 	// every kind is off.
 	AutoAccept []string `yaml:"auto_accept,omitempty"`
@@ -898,7 +900,7 @@ func encode(record any, project string) (string, []byte, error) {
 func projectFileOf(r domain.Project) projectFile {
 	return projectFile{Key: r.Key, DisplayName: r.DisplayName, Created: formatTime(r.Created), Mode: string(r.Mode), Archived: formatOptionalTime(r.Archived), Landing: encodeLanding(r.Landing), CI: encodeCI(r.CI),
 		GitHubIssues: encodeGitHubIssues(r.GitHubIssues), AzureBoards: encodeAzureBoards(r.AzureBoards), Models: encodeModels(r.Models),
-		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
+		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, BugsSpec: r.BugsSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
 		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Permissions: encodePermissions(r.Permissions), ManagedFactory: encodeManagedFactory(r.ManagedFactory), Repositories: encodeRepositories(r.Repositories)}
 }
 
@@ -1571,6 +1573,7 @@ func projectOf(pf projectFile) (domain.Project, *LoadError) {
 	p.CIFixesSpec = pf.CIFixesSpec
 	p.SmallChangesSpec = pf.SmallChangesSpec
 	p.RetrosSpec = pf.RetrosSpec
+	p.BugsSpec = pf.BugsSpec
 	p.CheckCommand = pf.CheckCommand
 	p.ParallelTurns = pf.ParallelTurns
 	if p.Permissions, at, err = decodePermissions(pf.Permissions); err != nil {
