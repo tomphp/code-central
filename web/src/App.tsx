@@ -22,6 +22,9 @@ import { FocusPopup } from "./board/FocusPopup";
 import { usePopupTrigger } from "./focus/session";
 import { LimitsPopup } from "./limits/LimitsPopup";
 import { SearchHost } from "./search/SearchHost";
+import { KeyboardShortcuts } from "./shortcuts/KeyboardShortcuts";
+import { ProjectPickerKey } from "./shortcuts/ProjectPickerKey";
+import { ShortcutsKey } from "./shortcuts/ShortcutsKey";
 
 export interface AppProps {
   api: Api;
@@ -84,14 +87,18 @@ function Views({ now }: { now: () => Date }) {
     <ProjectScopeContext.Provider value={scope}>
       <NeedsMeProvider value={needsMe}>
         <IdLinksContext.Provider value={idLinks}>
+        <KeyboardShortcuts loc={loc} navigate={navigate}>
         <SearchHost loc={loc} navigate={navigate} project={scope.project} active={active}>
         {view()}
         <ChatDock project={project} />
         <LimitsPopup project={project} option={options.data?.limits_popup} now={now} />
+        <ShortcutsKey />
+        <ProjectPickerKey view={loc.view} navigate={navigate} projects={inbox.data?.projects} />
         {popup.open && inbox.data && (
           <FocusPopup mode="queue" now={now()} data={inbox.data} project={scope.project} onClose={popup.close} navigate={navigate} />
         )}
         </SearchHost>
+        </KeyboardShortcuts>
         </IdLinksContext.Provider>
       </NeedsMeProvider>
     </ProjectScopeContext.Provider>

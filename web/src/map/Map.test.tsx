@@ -294,6 +294,19 @@ describe("Write the Spec", () => {
     expect(within(pane).queryByRole("button", { name: "Write the Spec" })).toBeNull();
   });
 
+  it("submits on Ctrl↵ from the dialog's Cancel-side buttons too", async () => {
+    const { w, s } = await newProject();
+    const { map } = await finished(s);
+    const pane = await open(w, map);
+
+    await userEvent.click(within(pane).getByRole("button", { name: "Write the Spec" }));
+    within(screen.getByRole("dialog", { name: "Write the Spec" })).getByRole("button", { name: "Cancel" }).focus();
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await settle(w);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(w.calls).toContain("submitRequirement");
+  });
+
   it("opens the New Requirement dialog prefilled from the Map, submits it with the Map and selects the new Requirement", async () => {
     const { w, s } = await newProject();
     const { map } = await finished(s);

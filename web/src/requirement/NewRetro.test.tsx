@@ -86,6 +86,18 @@ describe("Retro on a Ticket", () => {
     expect(within(detail()).getByRole("heading", { name: "Retro: Dark palette", level: 2 })).toBeInTheDocument();
   });
 
+  it("starts on Ctrl↵ with an empty note", async () => {
+    const { w, s, spec } = await acme();
+    const id = await s.ticket("acme", { title: "Dark palette", state: "Done", spec });
+    await renderApp(w, `/?view=inbox&ticket=${id}`);
+
+    await startRetro(w);
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await settle(w);
+    expect(w.calls).toContain("submitRetro");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("puts the note in the Retro, and selects it", async () => {
     const { w, s, spec } = await acme();
     const id = await s.ticket("acme", { title: "Dark palette", state: "Cancelled", spec });

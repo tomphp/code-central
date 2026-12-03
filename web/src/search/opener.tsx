@@ -2,7 +2,7 @@
 // isn't in a text field, and Cmd/Ctrl-K anywhere.
 import { createContext, useContext, useEffect, useRef } from "react";
 import { modalOpen } from "../controls/Modal";
-import { isTextField } from "../focus/session";
+import { mayShortcutAct } from "../shortcuts/mayAct";
 
 // SearchOpenerContext opens the palette; the header's search box shows
 // only under it.
@@ -20,16 +20,16 @@ export function SearchBox() {
   );
 }
 
-// useSearchShortcuts calls open on `/` outside a text field and on
-// Cmd/Ctrl-K, unless a modal is already open.
+// useSearchShortcuts calls open on `/` when a Keyboard shortcut may act,
+// and on Cmd/Ctrl-K unless a modal is already open.
 export function useSearchShortcuts(open: () => void) {
   const latest = useRef(open);
   latest.current = open;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const commandK = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey;
-      const slash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !isTextField(e.target);
-      if ((!commandK && !slash) || e.repeat || modalOpen()) return;
+      const commandK = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !e.repeat && !modalOpen();
+      const slash = e.key === "/" && mayShortcutAct(e);
+      if (!commandK && !slash) return;
       e.preventDefault();
       latest.current();
     };

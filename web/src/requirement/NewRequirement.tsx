@@ -9,7 +9,7 @@
 // render its own opening control in place of the button, such as a menu
 // item; the popup goes in a portal on the body, so it outlives a menu that
 // closes behind it.
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { Api } from "../api/api";
 import { projectOf } from "../api/api";
 import { useApi } from "../live";
@@ -17,6 +17,7 @@ import type { ApiError, ProjectRow, SpecAcknowledgement, TicketAcknowledgement }
 import { Button } from "../controls/Button";
 import { PopupShell } from "../controls/PopupShell";
 import { Select } from "../controls/Select";
+import { modKey } from "../shortcuts/platform";
 import { clearUnsent, storedLastProject, storedUnsent, storeLastProject, storeUnsent, type NewKind } from "../inbox/newPreference";
 
 export interface NewRequirementProps {
@@ -292,11 +293,22 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
     e.preventDefault();
     send(false);
   };
+  const canSubmit = !busy && (!!text.trim() || !!kind.optional) && !!chosen;
+  const canDraft = !!kind.draftable && !busy && !!text.trim() && !!chosen;
+  // chord is the popup's own keys: Mod↵ submits and Mod⇧↵ saves a draft, from anywhere in it.
+  const chord = (e: KeyboardEvent) => {
+    if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+    const allowed = e.shiftKey ? canDraft : canSubmit;
+    e.preventDefault();
+    if (allowed) send(e.shiftKey);
+  };
+  const mod = modKey();
 
   return (
     <PopupShell
       title={kind.button}
       onClose={close}
+      onKeyDown={chord}
       actions={
         <>
           <span className="muted small">{kind.straight && straight ? kind.straight.creates : kind.creates}</span>
@@ -304,11 +316,11 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
             Cancel
           </Button>
           {kind.draftable && (
-            <Button type="button" disabled={busy || !text.trim() || !chosen} onClick={() => send(true)}>
+            <Button type="button" title={`${mod}⇧↵`} disabled={!canDraft} onClick={() => send(true)}>
               Save as Draft
             </Button>
           )}
-          <Button type="submit" form={formId} variant="primary" disabled={busy || (!text.trim() && !kind.optional) || !chosen}>
+          <Button type="submit" form={formId} variant="primary" title={`${mod}↵`} disabled={!canSubmit}>
             {kind.submitLabel ?? `Submit ${kind.noun.toLowerCase()}`}
           </Button>
         </>

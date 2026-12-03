@@ -240,6 +240,18 @@ export function useUiLocation(): [UiLocation, (patch: Partial<UiLocation>) => vo
   return [loc, navigate, replace];
 }
 
+// boardPatch is the change to loc that opens the Board: on loc's Project
+// and grouping, with the browser's columns, returning to loc.
+export function boardPatch(loc: UiLocation): Partial<UiLocation> {
+  return { view: "board", project: loc.project, group: loc.group, hide: undefined, needs: undefined, back: loc };
+}
+
+// activityPatch is the change to loc that opens the Activity view on loc's
+// Project, returning to loc.
+export function activityPatch(loc: UiLocation): Partial<UiLocation> {
+  return { view: "activity", project: loc.project, back: loc };
+}
+
 // opensInPlace reports whether a click on a link is a plain one, for the
 // UI to navigate itself; a modified or middle click is left to the
 // browser, to open a tab.
