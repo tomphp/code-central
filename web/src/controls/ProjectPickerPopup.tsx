@@ -3,13 +3,14 @@
 // Project's name and key. Up and Down move the active entry, Enter chooses it.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ProjectRow } from "../api/types";
-import { pickerEntries, PickerEntryLabel, type PickerEntry, type PickerGroups } from "./ProjectPicker";
+import { inOrder, pickerEntries, PickerEntryLabel, type PickerEntry, type PickerGroups } from "./ProjectPicker";
 import { PopupShell } from "./PopupShell";
 
 export interface ProjectPickerPopupProps {
   projects: ProjectRow[];
   // value is the current Project's key, undefined for All Projects.
   value?: string;
+  // withoutAll drops the All Projects choice, while there is a Sole Project.
   withoutAll?: boolean;
   // onChoose is called with another Project than value, undefined for All Projects.
   onChoose(key: string | undefined): void;
@@ -20,7 +21,7 @@ export function ProjectPickerPopup({ projects, value, withoutAll, onChoose, onCl
   const listId = useId();
   const [query, setQuery] = useState("");
   const groups = filtered(pickerEntries(projects, value, withoutAll), query);
-  const entries = [...groups.all, ...groups.current, ...groups.archived, ...groups.unknown];
+  const entries = inOrder(groups);
   const [active, setActive] = useState(() => Math.max(entries.findIndex((e) => e.key === value), 0));
   const optionId = (i: number) => `${listId}-${i}`;
 

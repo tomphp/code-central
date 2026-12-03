@@ -493,7 +493,7 @@ a.link-badge:hover { text-decoration: underline; }
 .new-split .new-more { border-radius: 0 6px 6px 0; padding: 5px 9px; border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
 .new-menu { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .14); padding: 4px; display: flex; flex-direction: column; }
 .new-menu[hidden] { display: none; }
-.new-row kbd { margin-left: 4px; font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 3px; opacity: .8; }
+.new-row kbd, .view-picker .btn kbd { margin-left: 4px; font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 3px; opacity: .8; }
 .new-menu-item { display: flex; gap: 6px; align-items: flex-start; text-align: left; border: 0; background: transparent; color: var(--text); font: inherit; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
 .new-menu-item:hover { background: var(--surface-2); }
 .new-menu-icon { display: inline-block; width: 1.1em; text-align: center; }
@@ -752,7 +752,6 @@ a.pr-badge:hover, span.pr-badge:hover { text-decoration: underline; }
 .search-box kbd { font-family: var(--mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border); border-radius: 3px; }
 .inbox-nav .search-box { width: calc(100% - 16px); margin: 0 8px 12px; background: transparent; border-color: var(--rail-rule); color: var(--rail-muted); }
 .inbox-nav .search-box kbd { border-color: var(--rail-rule); }
-.view-picker .btn kbd { margin-left: 2px; font-family: var(--mono); font-size: 11px; padding: 0 4px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 3px; opacity: .8; }
 .project-popup { display: flex; flex-direction: column; gap: 8px; }
 .project-popup-list { display: flex; flex-direction: column; max-height: 60vh; overflow-y: auto; }
 .project-popup-list [role="option"] { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }

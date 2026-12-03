@@ -33,6 +33,9 @@ const byName = (a: ProjectRow, b: ProjectRow) =>
 
 export type PickerGroups = Record<"all" | "current" | "archived" | "unknown", PickerEntry[]>;
 
+// inOrder is every entry of groups, in the order they are listed.
+export const inOrder = (groups: PickerGroups) => [...groups.all, ...groups.current, ...groups.archived, ...groups.unknown];
+
 // pickerEntries orders the options of the picker and its popup: All
 // Projects, the current Projects, the Archived ones, then the chosen key
 // when no Project has it.
@@ -53,7 +56,7 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
   const listId = useId();
   const list = useRef<HTMLDivElement>(null);
   const groups = pickerEntries(projects, value, withoutAll);
-  const entries = [...groups.all, ...groups.current, ...groups.archived, ...groups.unknown];
+  const entries = inOrder(groups);
   const chosen = entries.findIndex((e) => e.key === value);
   const [active, setActive] = useState(0);
   const optionId = (i: number) => `${listId}-${i}`;
