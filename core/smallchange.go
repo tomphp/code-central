@@ -18,11 +18,27 @@ import (
 // whoever calls, a Ready (or with draft, Draft) Ticket titled with the text's first line, with the
 // text as its description, on the Small Changes Spec.
 func (c *Core) SubmitSmallChange(_ context.Context, key string, in api.SubmitSmallChangeInput) (api.Written[api.TicketView], error) {
-	title := titleLine(in.Text)
+	return c.submitText(key, textSubmit{"a Small Change", "submit_small_change", smallChangesSpec, nil}, in.Text, in.Draft, in.Full)
+}
+
+// textSubmit is a submit that writes one Ticket from the human's text on
+// one of the Project's own Specs.
+type textSubmit struct {
+	// what names the Ticket in the refusal of empty text.
+	what, via string
+	spec      projectSpec
+	labels    []string
+}
+
+// submitText writes, as human whoever calls, a Ready (or with draft,
+// Draft) Ticket titled with text's first line, with text as its
+// description, on s's Spec.
+func (c *Core) submitText(key string, s textSubmit, text string, draft, full bool) (api.Written[api.TicketView], error) {
+	title := titleLine(text)
 	if title == "" {
-		return api.Written[api.TicketView]{}, api.InvalidField("text", "a Small Change needs text; its first line becomes the Ticket's title")
+		return api.Written[api.TicketView]{}, api.InvalidField("text", "%s needs text; its first line becomes the Ticket's title", s.what)
 	}
-	spec, err := c.projectSpecNumber(key, smallChangesSpec)
+	spec, err := c.projectSpecNumber(key, s.spec)
 	if err != nil {
 		return api.Written[api.TicketView]{}, err
 	}
@@ -33,14 +49,14 @@ func (c *Core) SubmitSmallChange(_ context.Context, key string, in api.SubmitSma
 		}
 		now := c.now()
 		t := domain.Ticket{
-			Number: w.NextNumber(key), Title: title, State: submitState(in.Draft), Spec: spec,
-			Created: now, Updated: now, Description: in.Text,
-			Moves: submitMoves(in.Draft, now, "submit_small_change"),
+			Number: w.NextNumber(key), Title: title, State: submitState(draft), Spec: spec,
+			Labels: s.labels, Created: now, Updated: now, Description: text,
+			Moves: submitMoves(draft, now, s.via),
 		}
 		if err := whole.put(w, key, &t); err != nil {
 			return err
 		}
-		v, err = acknowledgeCreate(c.ticketView(w, key, domain.Ticket{}), c.ticketView(w, key, t), in.Full)
+		v, err = acknowledgeCreate(c.ticketView(w, key, domain.Ticket{}), c.ticketView(w, key, t), full)
 		return err
 	})
 	return v, err

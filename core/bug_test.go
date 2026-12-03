@@ -115,6 +115,17 @@ func TestAVerdictTagTakesOneOfTheThreeVerdictsOnATicket(t *testing.T) {
 	wantCode(t, err, api.Invalid, "tags")
 }
 
+func TestCreateTicketChecksTheBugTagsAsSetTagsDoes(t *testing.T) {
+	f := newFixture(t)
+	f.project(t, "acme")
+	f.spec(t, "acme", "Login") // acme-1
+	for _, tags := range []map[string]string{{"verdict": "maybe"}, {"bug": "the login one"}} {
+		_, err := f.core.CreateTicket(ctx, "acme", api.CreateTicketInput{Spec: "1", Title: "Fix it", Tags: tags})
+		wantCode(t, err, api.Invalid, "tags")
+	}
+	f.ticket(t, "acme", api.CreateTicketInput{Spec: "1", Title: "Fix it", Tags: map[string]string{"verdict": "confirmed", "bug": "acme-1"}})
+}
+
 func TestABugTagNamesABugTicketByItsID(t *testing.T) {
 	f := newFixture(t)
 	f.project(t, "acme")
@@ -131,7 +142,7 @@ func TestABugTagNamesABugTicketByItsID(t *testing.T) {
 	}
 }
 
-func TestABugFinishedWithABranchIsAcceptedAndLandsOnItsOwn(t *testing.T) {
+func TestABugFinishedWithABranchIsAcceptedAndNotSpecLanded(t *testing.T) {
 	f := landWorld(t, true)
 	tk := submitBug(t, f, brokenLogin)
 	if f.getTicket(t, tk.ID).SpecLanded {
@@ -141,7 +152,7 @@ func TestABugFinishedWithABranchIsAcceptedAndLandsOnItsOwn(t *testing.T) {
 	if _, err := f.core.Finish(ctx, "acme", api.FinishInput{Ticket: api.Ref(tk.ID), ClaimID: claim.ClaimID, Summary: "Fixed.", Branch: tk.ID, Commit: "abc123"}); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := record(f.core.Accept(human, "acme", api.TicketInput{Ticket: api.Ref(tk.ID), Full: true})); err != nil || v.State != domain.Accepted {
+	if v, err := record(f.core.Accept(human, "acme", api.TicketInput{Ticket: api.Ref(tk.ID), Full: true})); err != nil || v.State != domain.Accepted || v.SpecLanded {
 		t.Fatalf("accepted Bug %+v, %v", v, err)
 	}
 }

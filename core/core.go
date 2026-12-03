@@ -202,6 +202,9 @@ func (c *Core) CreateTicket(ctx context.Context, key string, in api.CreateTicket
 	if err := checkTagSyntax(in.Tags); err != nil {
 		return api.Written[api.TicketView]{}, err
 	}
+	if err := checkBugTags(key, in.Tags, false); err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
 	var v api.Written[api.TicketView]
 	err := c.store.Update(func(w store.Writer) error {
 		if err := foundation.Writable(w, key); err != nil {
