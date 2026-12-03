@@ -288,9 +288,10 @@ func TestAManagedFactoryThatExitsForTheHumanGoesFailedAndIsntRestarted(t *testin
 			}
 			s.srv.Clock.Advance(time.Minute)
 			s.runs(1)
-			if got := s.attention(); len(got) != 1 || got[0].Failures != 1 || got[0].LastFailure != reason {
-				t.Fatalf("attention %+v, want one failure with %q", got, reason)
-			}
+			codecentraltest.Eventually(t, func() bool {
+				got := s.attention()
+				return len(got) == 1 && got[0].Failures == 1 && got[0].LastFailure == reason
+			}, "attention %+v, want one failure with %q", s.attention(), reason)
 
 			s.startFactory("acme")
 			s.Logged("the Managed Factory for acme failed: "+reason, 2)
