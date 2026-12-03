@@ -31,8 +31,8 @@ export const Ignored: Story = {
 export const RunLinks: Story = {
   render: () => (
     <div style={{ display: "flex", gap: 16 }}>
-      <RunLink run={finished("acme", 1)} provider="github_actions" />
-      <RunLink run={finished("acme", 1)} provider="azure_pipelines" />
+      <RunLink run={finished("acme", 1, { provider: "github_actions" })} />
+      <RunLink run={finished("acme", 1, { provider: "azure_pipelines" })} />
     </div>
   ),
 };

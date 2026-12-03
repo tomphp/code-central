@@ -33,23 +33,23 @@ func allTickets(r store.Reader, p domain.Project) []domain.Ticket {
 	return r.FindTickets(p.Key, store.TicketFilter{})
 }
 
-// ticketCIView is t's CI as its view shows it, from a, its answers in p
-// whose Key is key: its latest pushed commit in the Home Repository, its
-// combined CI result, the commit the Home Repository's comes from, and
-// its runs in each Repository, latest pushed commit's first.
-func ticketCIView(key string, a *ci.TicketAnswers) (*api.PushedCommitView, api.CIResult, string, []api.CIRunView) {
+// ticketCIView is t's CI as its view shows it, from a, its answers in p:
+// its latest pushed commit in the Home Repository, its combined CI
+// result, the commit the Home Repository's comes from, and its runs in
+// each Repository, latest pushed commit's first.
+func ticketCIView(p domain.Project, a *ci.TicketAnswers) (*api.PushedCommitView, api.CIResult, string, []api.CIRunView) {
 	if len(a.Repositories) == 0 {
 		return nil, "", "", nil
 	}
 	var runs []api.CIRunView
 	for _, rc := range a.Repositories {
 		for _, run := range rc.RunsLatestFirst() {
-			runs = append(runs, ciRunView(key, run))
+			runs = append(runs, ciRunView(p, run))
 		}
 	}
 	var pushed *api.PushedCommitView
 	var commit string
-	if home := a.In(key); home != nil {
+	if home := a.In(p.Key); home != nil {
 		pushed, commit = &api.PushedCommitView{Commit: home.Latest.Commit, Pushed: home.Latest.Pushed}, home.Commit
 	}
 	return pushed, a.Result, commit, runs

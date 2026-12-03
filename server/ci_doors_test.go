@@ -37,7 +37,7 @@ func init() {
 			acknowledgement("acme", "ci")(t, out)
 		},
 		full: func(t *testing.T, out map[string]any) {
-			ciSettings(t, out, false, "", nil, "git@github.com:acme/web.git")
+			ciSettings(t, out, false, "acme/web", nil, "git@github.com:acme/web.git")
 		},
 		bad:  call{http: httpCall{"POST", "/api/p/nope/report_push_remote", `{"url":"git@github.com:acme/web.git"}`}},
 		code: api.UnknownProject,
@@ -182,7 +182,7 @@ func TestTheFactoryReportsThePushRemoteURL(t *testing.T) {
 	if status != 200 {
 		t.Fatalf("status %d: %s", status, b)
 	}
-	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "", nil, "https://github.com/acme/web.git")
+	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "acme/web", nil, "https://github.com/acme/web.git")
 
 	// The human's settings keep the reported URL, and a new report keeps
 	// the human's settings.
@@ -204,9 +204,9 @@ func TestTheFactoryReportsThePushRemoteURL(t *testing.T) {
 func TestAPushRemoteURLIsStoredWithoutItsLogin(t *testing.T) {
 	srv := newServer(t)
 	httpOK(t, srv, reportPushRemote(`{"url":"https://someone:ghp_secret@github.com/acme/web.git"}`))
-	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "", nil, "https://github.com/acme/web.git")
+	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "acme/web", nil, "https://github.com/acme/web.git")
 	httpOK(t, srv, reportPushRemote(`{"url":"ssh://git@github.com/acme/web.git"}`))
-	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "", nil, "ssh://git@github.com/acme/web.git")
+	ciSettings(t, httpOK(t, srv, httpCall{"GET", "/api/projects/acme", ""}), false, "acme/web", nil, "ssh://git@github.com/acme/web.git")
 }
 
 func TestTheSamePushRemoteURLWritesNothing(t *testing.T) {

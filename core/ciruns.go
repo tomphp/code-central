@@ -20,10 +20,11 @@ import (
 // reports each pushed commit on its Ticket with report_pushed_commit, the
 // CI Watcher reports the runs GitHub started for it with report_ci_runs,
 // and Code Central works the Ticket's CI result out on read.
-// ciRunView is r as reads return it.
-func ciRunView(key string, r domain.CIRun) api.CIRunView {
+// ciRunView is r, a run of p's, as reads return it.
+func ciRunView(p domain.Project, r domain.CIRun) api.CIRunView {
+	key := p.Key
 	v := api.CIRunView{Repository: r.Repository, ID: r.ID, Attempt: r.Attempt, Workflow: r.Workflow, Name: r.Name, Branch: r.Branch, Commit: r.Commit,
-		Status: r.Status, Conclusion: r.Conclusion, URL: r.URL, Jobs: []api.CIJobView{}, Ignored: r.Ignored}
+		Status: r.Status, Conclusion: r.Conclusion, URL: r.URL, Jobs: []api.CIJobView{}, Ignored: r.Ignored, Provider: runProvider(p, r)}
 	if !r.Started.IsZero() {
 		at := r.Started
 		v.Started = &at
@@ -42,6 +43,19 @@ func ciRunView(key string, r domain.CIRun) api.CIRunView {
 		v.Rule = domain.DisplayID(key, r.Rule)
 	}
 	return v
+}
+
+// runProvider is the CI Provider of the Repository r is a run in, as its
+// CI Watcher watches it: empty for a Repository p no longer has.
+func runProvider(p domain.Project, r domain.CIRun) domain.CIProvider {
+	name := r.Repository
+	if name == "" {
+		name = p.Key
+	}
+	if e, ok := ciEntryOf(p, name); ok {
+		return providerOrDefault(e.Provider)
+	}
+	return ""
 }
 
 // ReportPushedCommit is the Factory's report_pushed_commit: the commit it
@@ -169,7 +183,7 @@ func (f ciRunsFact) write(c *Core, w store.Writer, key string) (api.Written[api.
 		case at < 0:
 			runs = append(runs, run)
 		case reflect.DeepEqual(runs[at], run):
-			reported.Runs = append(reported.Runs, ciRunView(key, run))
+			reported.Runs = append(reported.Runs, ciRunView(p, run))
 			continue
 		default:
 			if runs[at].Ticket != 0 {
@@ -178,7 +192,7 @@ func (f ciRunsFact) write(c *Core, w store.Writer, key string) (api.Written[api.
 			runs[at] = run
 		}
 		written = append(written, run)
-		reported.Runs = append(reported.Runs, ciRunView(key, run))
+		reported.Runs = append(reported.Runs, ciRunView(p, run))
 	}
 	tell = append(tell, ticketsToTellOf(c.ciOf(w, p, ticketsPushing(w, key, written)), written)...)
 	if len(written) > 0 || pruned {

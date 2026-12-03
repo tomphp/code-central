@@ -129,8 +129,8 @@ export function ciContract(driver: () => Driver) {
     const running = await d.api.getTicket("acme", id);
     expect(running.ci_result).toBe("running");
     expect(running.ci_runs).toEqual([
-      { ...run(1, "ci.yml", "in_progress"), ignored: false },
-      { ...run(2, "nightly.yml", "completed", "failure"), ignored: true },
+      { ...run(1, "ci.yml", "in_progress"), ignored: false, provider: "github_actions" },
+      { ...run(2, "nightly.yml", "completed", "failure"), ignored: true, provider: "github_actions" },
     ]);
 
     await d.reportCIRuns("acme", [run(1, "ci.yml", "completed", "success")]);

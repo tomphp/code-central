@@ -28,7 +28,7 @@ func ciView(p domain.Project, watcher api.WatcherView) api.CIView {
 	for _, r := range c.Rules {
 		v.Rules = append(v.Rules, api.CIRuleView{Spec: domain.DisplayID(key, r.Spec), Workflow: r.Workflow, Branch: r.Branch, State: r.State, Created: r.Created})
 	}
-	home, _ := storedCIEntry(p, key)
+	home, _ := ciEntryOf(p, key)
 	v.Provider, v.Repository, v.ProjectURL = providerOrDefault(home.Provider), home.Repository, home.ProjectURL
 	for _, r := range p.RepositoryList() {
 		if !r.Home {

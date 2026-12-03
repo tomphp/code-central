@@ -47,6 +47,7 @@ func ciEntryOfRepository(p domain.Project, r domain.Repository) domain.CIReposit
 }
 
 // storedCIEntry is the CI entry p stores for its Repository name, if any.
+// It is not what the CI Watcher watches: read that with ciEntryOf.
 func storedCIEntry(p domain.Project, name string) (domain.CIRepository, bool) {
 	if i := slices.IndexFunc(p.CI.Repositories, func(e domain.CIRepository) bool { return e.Name == name }); i >= 0 {
 		return p.CI.Repositories[i], true

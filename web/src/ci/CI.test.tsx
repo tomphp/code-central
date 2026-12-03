@@ -285,7 +285,16 @@ describe("the runs", () => {
     );
   });
 
-  it("labels an Azure Pipelines run's link from its Project's CI Provider", async () => {
+  it("labels a run's link for Azure DevOps when the Home's Push remote is on Azure Repos (code-central-1412)", async () => {
+    const fake = await world();
+    await fake.s.reportPushRemote("acme", "https://dev.azure.com/acme/shop/_git/web");
+    await fake.w.api.setCITracking("acme", { tracking: true, ignored_workflows: [] });
+    await fake.s.reportCIRuns("acme", [run(fake, 1, "Build", -3)]);
+    await renderApp(fake, "/?view=ci&project=acme");
+    expect(within(rows()[0]).getByRole("link", { name: "View on Azure DevOps" })).toBeInTheDocument();
+  });
+
+  it("labels an Azure Pipelines run's link from its Repository's CI Provider", async () => {
     const fake = await world();
     await azure(fake, "acme");
     await tracked(fake, "beta");

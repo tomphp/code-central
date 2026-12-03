@@ -2319,6 +2319,10 @@ export interface CIRunView {
   // Ignored marks a run of an Ignored workflow, which never counts
   // towards a CI result; Code Central sets it.
   ignored: boolean;
+  // Provider is the CI Provider of the run's Repository, as its CI
+  // Watcher watches it, naming the CI system its URL opens; Code Central
+  // sets it.
+  provider?: CIProvider;
 }
 
 // CIAutoFixView is what Auto-fix does about a Ticket's CI failure in one

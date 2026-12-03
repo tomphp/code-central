@@ -12,7 +12,7 @@
 // The row and item grey an ignored run and mark it ignored; the card's
 // list holds only runs that count, so it has neither. The row and card
 // pulse when the run changes, and once on mounting if it joined the list.
-import type { CIProvider, CIRunRow, CIRunView } from "../api/types";
+import type { CIRunRow, CIRunView } from "../api/types";
 import { ShortId } from "../inbox/ShortId";
 import { usePulse } from "../focus/pulse";
 import { runDuration, shortCommit } from "../format";
@@ -26,7 +26,6 @@ export const runKey = (r: CIRunRow) => `${r.project}/${r.id}`;
 // row's and the card's.
 interface CIRunListedProps {
   run: CIRunRow;
-  provider?: CIProvider;
   now: Date;
   // joined is a run that wasn't in the list's first read: it pulses once.
   joined?: boolean;
@@ -64,7 +63,7 @@ export function CIRunEntry(props: CIRunEntryProps) {
 const entryClass = (run: CIRunView, className: string) => `ci-entry ${className}${run.ignored ? " ignored" : ""}`;
 
 // RunRow pulses when the run's status, conclusion or attempt changes.
-function RunRow({ run, provider, now, joined = false, projectName, navigate }: CIRunRowProps) {
+function RunRow({ run, now, joined = false, projectName, navigate }: CIRunRowProps) {
   const pulse = usePulse(entryClass(run, "ci-row"), `${run.status} ${run.conclusion ?? ""} ${run.attempt}`, joined);
   const tracked = run.ticket ?? run.rule;
   const to: UiLocation = run.ticket
@@ -99,7 +98,7 @@ function RunRow({ run, provider, now, joined = false, projectName, navigate }: C
       </td>
       {projectName !== undefined && <td>{projectName}</td>}
       <td>
-        <RunLink run={run} provider={provider} />
+        <RunLink run={run} />
       </td>
     </tr>
   );
@@ -138,7 +137,7 @@ function RunItem({ run }: CIRunItemProps) {
 // RunCard's Ticket link opens the run's Ticket, and its link to the CI
 // system sits beside it, since a link can't hold another. It pulses when
 // the run's status or attempt changes.
-function RunCard({ run, provider, now, joined = false, projectName, to, navigate }: CIRunCardProps) {
+function RunCard({ run, now, joined = false, projectName, to, navigate }: CIRunCardProps) {
   const pulse = usePulse("dashboard-ci-entry", `${run.status} ${run.attempt}`, joined);
   return (
     <li aria-label={runName(run)} {...pulse}>
@@ -153,7 +152,7 @@ function RunCard({ run, provider, now, joined = false, projectName, to, navigate
           {run.started && ` · ${runDuration(run, now)}`}
         </span>
       </a>
-      <RunLink run={run} provider={provider} className="dashboard-ci-github" />
+      <RunLink run={run} className="dashboard-ci-github" />
     </li>
   );
 }

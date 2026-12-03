@@ -42,7 +42,7 @@ describe("RunLink", () => {
   });
 
   it("is worded for Azure DevOps under Azure Pipelines", () => {
-    render(<RunLink run={finished("acme", 1)} provider="azure_pipelines" />);
+    render(<RunLink run={finished("acme", 1, { provider: "azure_pipelines" })} />);
     expect(screen.getByRole("link", { name: "View on Azure DevOps" })).toBeInTheDocument();
   });
 });

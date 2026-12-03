@@ -164,7 +164,6 @@ function CIRunningList({ now, data, runs, loc, project, navigate }: CIRunningLis
           key={runKey(r)}
           layout="card"
           run={r}
-          provider={overview.projects.find((p) => p.project === r.project)?.provider}
           now={now}
           joined={!first.current?.has(runKey(r))}
           projectName={project ? undefined : nameOf(data, r.project)}
