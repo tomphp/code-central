@@ -3,6 +3,7 @@
 import { NewSplit, type NewSplitProps } from "../requirement/NewSplit";
 import { Button } from "../controls/Button";
 import { Station } from "../controls/Icon";
+import { keysOf } from "../shortcuts/table";
 
 export interface SidebarTopProps {
   // newProps are what + New ▾ needs, all but its variant, which is primary.
@@ -15,8 +16,8 @@ export function SidebarTop({ newProps, onFocusMode }: SidebarTopProps) {
   return (
     <div className="new-row">
       <NewSplit variant="primary" {...newProps} />
-      <Button  onClick={onFocusMode}>
-        <Station /> Focus
+      <Button onClick={onFocusMode} aria-keyshortcuts={keysOf("go-focus")}>
+        <Station /> Focus <kbd aria-hidden="true">{keysOf("go-focus")}</kbd>
       </Button>
     </div>
   );

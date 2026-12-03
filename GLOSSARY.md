@@ -49,8 +49,12 @@ The short, permanent name that identifies a Project to anything connecting to Co
 _Avoid_: Slug, Project ID
 
 **Project picker**:
-The Projects menu at the top left of the Board, Activity, CI and Usage views. It lists All Projects, the current Projects, then the Archived ones under a heading, each with its Factory Status dot and Project ribbon.
+The Projects menu at the top left of the Board, Activity, CI and Usage views. It lists All Projects, the current Projects, then the Archived ones under a heading, each with its Factory Status dot and Project ribbon. The Project picker popup lists the same from the keyboard.
 _Avoid_: project selector, project dropdown
+
+**Project picker popup**:
+The popup that `p` opens on any view that has a Project scope. It lists what the Project picker lists, is filtered by typing, and sets the current view's Project. It is distinct from the **Project picker**, the menu at the top left of the Board, Activity, CI and Usage views.
+_Avoid_: project switcher, project selector
 
 **Project ribbon**:
 A Project's colour bar, whose colour is fixed by the Project's Key, so a Project has the same colour wherever it is shown.
@@ -695,6 +699,14 @@ _Avoid_: details popup, modal, quick view, peek
 The Board view's popup for a Lane header's Spec. It shows the Spec's pane as the Inbox shows it (Requirement, Map or Spec), actions included. Choosing one of its Tickets opens that Ticket's Focus popup or Ticket popup in its place.
 _Avoid_: lane popup
 
+**Keyboard shortcut**:
+A key or two-key sequence with no modifier that acts on the UI: a go-to (`g` + key), a New (`n` + key), `p` or `?`. It is ignored while a text field has focus, while a popup is open, or while ⌘, Ctrl or Alt is held. The popups' ⌘↵ and ⌘⇧↵, and ⌘K for Search, are not Keyboard shortcuts in this sense: they are a popup's own keys and Search's chord (ADR 0086).
+_Avoid_: hotkey, keybinding
+
+**Keyboard shortcuts popup**:
+The popup that `?` opens, listing every Keyboard shortcut and the popups' ⌘↵ and ⌘⇧↵.
+_Avoid_: cheat sheet, help popup
+
 **To merge**:
 The Needs Me reason of an Accepted Ticket under the Branch or Pull Request Landing Method, shown at once: the human merges its branch into the base, and the Factory lands it when it sees the merge. Under Pull Request it links the pull request and says conflicting while the Code Host reports so. Under Branch, and under Pull Request without Land per Spec, the human may send the Ticket back to fix with a note. For a Spec's pull request under Land per Spec, they may open a New fix Ticket.
 _Avoid_: Ready to merge, awaiting merge
@@ -744,7 +756,7 @@ The human's Land anyway or Re-run request for one pushed commit, or the fix Tick
 _Avoid_: CI choice, override record
 
 **Focus Mode**:
-A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped.
+A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped. The sidebar's Focus button opens it, as does the Keyboard shortcut `g f`.
 _Avoid_: Zen mode, queue view
 
 **Focus Item**:
