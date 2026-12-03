@@ -65,7 +65,6 @@ export function AllTicketsByTicket({
             t={t}
             link={link(t.id)}
             badge={kindLabel(t)}
-            verdict={t.verdict}
             chip
             detail={
               <>

@@ -29,7 +29,7 @@ export type InboxRowLinkFactory = (id: string) => RowLink;
 
 // TicketLineTicket is what a row shows of its Ticket; a Needs Me row has
 // it too.
-export type TicketLineTicket = Pick<TicketRow, "id" | "title" | "state" | "link" | "waiting_for_spec" | "partly_landed" | "latest_event">;
+export type TicketLineTicket = Pick<TicketRow, "id" | "title" | "state" | "link" | "waiting_for_spec" | "partly_landed" | "latest_event" | "verdict">;
 
 // TicketLineProps are a Ticket row's Ticket, its link, and the parts the
 // list shows.
@@ -38,8 +38,6 @@ export interface TicketLineProps {
   link: RowLink;
   // badge is the Ticket's Stage or other kind, as a Stage badge.
   badge?: string;
-  // verdict is a Bug's verdict Tag, shown as a chip after the badge.
-  verdict?: string;
   // chip shows the Ticket's State, in a list of several States.
   chip?: boolean;
   // dotless leaves out the needs-you dot, as Needs Me's rows do (every
@@ -56,13 +54,13 @@ export interface TicketLineProps {
 }
 
 // TicketLine is the Ticket row.
-export function TicketLine({ t, link, badge, verdict, chip, dotless, quiet, now, detail, children }: TicketLineProps) {
+export function TicketLine({ t, link, badge, chip, dotless, quiet, now, detail, children }: TicketLineProps) {
   return (
     <a className={quiet ? "row quiet" : "row"} {...link}>
       <span className="row-top">
         <ShortId id={t.id} />
         {badge && <StageBadge label={badge} />}
-        <VerdictChip verdict={verdict} />
+        <VerdictChip verdict={t.verdict} />
         <span className="row-title">{t.title}</span>
         {chip && <StateChip state={t.state} />}
         {t.link && <LinkBadge link={t.link} plain />}
