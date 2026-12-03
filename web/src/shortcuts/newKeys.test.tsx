@@ -39,6 +39,17 @@ describe("the New keys", () => {
     expect(screen.getByText("Small Change added")).toBeInTheDocument();
   });
 
+  it("open what was made on the Inbox, as the menu item does", async () => {
+    const w = await world();
+    await renderApp(w, "/?view=inbox&project=acme");
+    await userEvent.keyboard("ns");
+    const modal = screen.getByRole("dialog", { name: "New Small Change" });
+    await userEvent.type(within(modal).getByRole("textbox"), "Offline mode");
+    await userEvent.click(within(modal).getByRole("button", { name: "Submit small change" }));
+    await settle(w);
+    expect(window.location.search).toContain("ticket=");
+  });
+
   it("apply the Last Project", async () => {
     await renderApp(await world(), "/?view=inbox");
     await userEvent.keyboard("nb");

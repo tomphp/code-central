@@ -9,7 +9,7 @@ import { Button } from "../controls/Button";
 import { BugMark, Caret, MapMark, RequirementMark, StopMark } from "../controls/Icon";
 import type { SpecAcknowledgement, TicketAcknowledgement } from "../api/types";
 import { useShortcutHandlers } from "../shortcuts/KeyboardShortcuts";
-import { keysOf, type ShortcutAction } from "../shortcuts/table";
+import { keysOf, SHORTCUTS, type ShortcutAction } from "../shortcuts/table";
 import { NewBug, NewMap, NewRequirement, NewSmallChange, type NewRequirementProps } from "./NewRequirement";
 
 // NewKind is what + New ▾ can make.
@@ -153,7 +153,7 @@ export function NewSplit({ variant, onSubmitted, ...newProps }: NewSplitProps) {
   );
 }
 
-const NEW_ACTIONS: ShortcutAction[] = ["new-requirement", "new-map", "new-small-change", "new-bug"];
+const NEW_ACTIONS = SHORTCUTS.filter((s) => s.group === "New").map((s) => s.action);
 
 // MenuItem is named by its label and described by its hint, and shows its key.
 function MenuItem({ icon, label, hint, action, onClick }: { icon: ReactNode; label: string; hint: string; action: ShortcutAction; onClick(): void }) {
