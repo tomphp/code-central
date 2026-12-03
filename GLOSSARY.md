@@ -185,7 +185,7 @@ How the UI shows a Ticket's or Spec's ID while one Project is selected, or there
 _Avoid_: Ticket number, short key
 
 **Long-lived Spec**:
-A Spec labelled `long-lived`, which never finishes, such as a CI Rule's Spec, the GitHub Issues Spec, the CI Fixes Spec or the Small Changes Spec, so its Tickets land one by one, outside Land per Spec. Code Central labels the Specs it makes for CI Rules, GitHub Issues, CI fixes and Small Changes; the human may label or unlabel any Spec.
+A Spec labelled `long-lived`, which never finishes, such as a CI Rule's Spec, the GitHub Issues Spec, the CI Fixes Spec, the Small Changes Spec or the Bugs Spec, so its Tickets land one by one, outside Land per Spec. Code Central labels the Specs it makes for CI Rules, GitHub Issues, CI fixes, Small Changes and Bugs; the human may label or unlabel any Spec.
 _Avoid_: Bucket Spec, standing Spec
 
 **Section**:
@@ -259,6 +259,22 @@ _Avoid_: Retro Spec, Lessons Spec
 The human's action on a Finished Ticket's or Finished Spec's view that opens a Retro on it, with an optional note.
 _Avoid_: Run retro, review
 
+**Bug**:
+The human's choice in **+ New ▾**, and also `submit_bug`. It opens one Ticket labelled `bug`, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Bugs Spec. A Factory investigates it in the Ticket's own worktree, committing nothing, and ends with a Verdict. After a Confirmed Verdict it posts a Round of Remediation actions and carries out the ones the human picks, so it lands only when it finishes with a branch, after "Fix it now" ([ADR 0085](docs/adr/0085-a-bug-investigates-and-may-fix-in-one-ticket-and-lands-only-when-it-fixes.md)). Distinct from Azure DevOps' Bug work item type, which arrives as an Incoming Issue.
+_Avoid_: Defect, issue, Azure DevOps Bug
+
+**Bugs Spec**:
+The Long-lived Spec, one per Project, that Bugs open on, and that the Tickets for their picked Remediation actions open on too. Code Central creates it on first use, titled `Bugs` and labelled `long-lived`, and finds it by its stored number, so retitling it breaks nothing.
+_Avoid_: Defects Spec, Bug Spec
+
+**Verdict**:
+The outcome of a Bug's investigation, set as the Ticket's `verdict` Tag and explained, with its evidence, in the resolution comment: `confirmed` (reproduced, with the root cause where found), `not-reproduced` (tried and couldn't make it happen, with what was tried) or `not-a-bug` (the behaviour is as designed, citing the glossary, an ADR or the code).
+_Avoid_: Result, diagnosis, outcome
+
+**Remediation action**:
+One Question in the Round a Bug posts after a Confirmed Verdict, tailored to the bug, such as "Fix it now", "Plan a bigger fix" or "Add a regression check for X". The human picks actions and adds a note on each. "Fix it now" fixes the bug on the Bug's own branch, "Plan a bigger fix" submits a Requirement with a `bug` Tag naming the Bug, and any other action becomes a Ready Ticket on the Bugs Spec.
+_Avoid_: Fix option, next step, follow-up
+
 **Small Change**:
 The human's choice in **+ New ▾**, and also `submit_small_change`. It opens one implementation Ticket, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Small Changes Spec, with no Stages, so the Ticket is built and lands on its own. The first line is the title and the whole text the description.
 _Avoid_: Quick change, task, hotfix
@@ -288,7 +304,7 @@ One of the three fixed steps that turn a Requirement's text into implementation 
 _Avoid_: Phase, step, definition Ticket
 
 **Stage Guide**:
-Code Central's instructions telling an agent what a Stage must produce, how to finish it and what to do when it can't carry on. Implementation Tickets, a Map's Tickets, Prototypes and Retros get one too, though they are not Stages. A Project can change what its guide says only through a named Project setting, such as Subagent Exploration or Model Assignment.
+Code Central's instructions telling an agent what a Stage must produce, how to finish it and what to do when it can't carry on. Implementation Tickets, a Map's Tickets, Prototypes, Retros and Bugs get one too, though they are not Stages. A Project can change what its guide says only through a named Project setting, such as Subagent Exploration or Model Assignment.
 _Avoid_: Prompt, playbook, skill
 
 **Model Assignment**:
@@ -365,7 +381,7 @@ The Needs Me reason of a Repository whose local base the Factory can't bring lev
 _Avoid_: Out of sync, base conflict
 
 **Land per Spec**:
-A Merge and Pull Request option, on by default and kept whatever the method, which applies in a Repository by that Repository's Landing Policy, and by which a Spec's work gathers on one Spec Branch and lands in the base together, instead of Ticket by Ticket. It covers a Spec's implementation Tickets, not Stage Tickets, Map Tickets, Prototypes, Retros or the Tickets of a Long-lived Spec, and under Branch it has no effect. A Requirement is ready to land once its tickets Stage is finished and each of its Tickets is Accepted, Done or Cancelled; any other Spec once each of its Tickets is, so a Ticket added after its Spec has landed lands with a second batch. Under Pull Request the Spec gets one pull request instead of landing Ticket by Ticket. Turning it on, or taking a Spec's `long-lived` Label off, affects only Tickets accepted afterwards; turning it off, or labelling a Spec `long-lived`, lands the Spec's waiting Tickets together at once, ready or not.
+A Merge and Pull Request option, on by default and kept whatever the method, which applies in a Repository by that Repository's Landing Policy, and by which a Spec's work gathers on one Spec Branch and lands in the base together, instead of Ticket by Ticket. It covers a Spec's implementation Tickets, not Stage Tickets, Map Tickets, Prototypes, Retros or the Tickets of a Long-lived Spec, such as a Bug's, and under Branch it has no effect. A Requirement is ready to land once its tickets Stage is finished and each of its Tickets is Accepted, Done or Cancelled; any other Spec once each of its Tickets is, so a Ticket added after its Spec has landed lands with a second batch. Under Pull Request the Spec gets one pull request instead of landing Ticket by Ticket. Turning it on, or taking a Spec's `long-lived` Label off, affects only Tickets accepted afterwards; turning it off, or labelling a Spec `long-lived`, lands the Spec's waiting Tickets together at once, ready or not.
 _Avoid_: Spec landing, batch landing, release train
 
 **Rebase**:
@@ -776,7 +792,7 @@ An agent's permanent record of what broke on a Ticket, why, and what to fix, pos
 _Avoid_: Error, incident
 
 **Label**:
-A free-form name on a Spec or Ticket, with no workflow meaning. Stage Labels, Wayfinder Labels, `prototype`, `retro` and `long-lived` are reserved: they mark a Ticket's Stage, a Map or a Map's Ticket type, a Prototype, a Retro, and a Long-lived Spec. `long-lived` goes only on a Spec. A Ticket carries at most one reserved type Label (a Stage Label, a Map Ticket type's Wayfinder Label, `prototype` or `retro`), which chooses its Stage Guide. `auto-accept` is also reserved, goes on a Spec or a Ticket, and is not a type Label, so it doesn't count toward that limit.
+A free-form name on a Spec or Ticket, with no workflow meaning. Stage Labels, Wayfinder Labels, `prototype`, `retro`, `bug` and `long-lived` are reserved: they mark a Ticket's Stage, a Map or a Map's Ticket type, a Prototype, a Retro, a Bug, and a Long-lived Spec. `long-lived` goes only on a Spec. A Ticket carries at most one reserved type Label (a Stage Label, a Map Ticket type's Wayfinder Label, `prototype`, `retro` or `bug`), which chooses its Stage Guide. `auto-accept` is also reserved, goes on a Spec or a Ticket, and is not a type Label, so it doesn't count toward that limit.
 _Avoid_: Category
 
 **Auto-accept**:
