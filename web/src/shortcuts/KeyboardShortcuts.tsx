@@ -3,7 +3,7 @@
 // runs what the controls showing register through useShortcutHandlers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { UiLocation } from "../url";
-import { goToPatch, type GoTo } from "./goTo";
+import { GO_TOS, goToPatch, type GoTo } from "./goTo";
 import { mayShortcutAct } from "./mayAct";
 import { readKey, type Pending } from "./sequence";
 import type { ShortcutAction } from "./table";
@@ -25,6 +25,7 @@ export interface KeyboardShortcutsProps {
   children: ReactNode;
 }
 
+// KeyboardShortcuts runs the Keyboard shortcuts for everything under it.
 export function KeyboardShortcuts({ loc, navigate, children }: KeyboardShortcutsProps) {
   const handlers = useRef(new Map<ShortcutAction, () => void>());
   const register = useCallback((more: ShortcutHandlers) => {
@@ -45,14 +46,7 @@ function goToHandlers(loc: UiLocation, navigate: (patch: Partial<UiLocation>) =>
     const patch = goToPatch(loc, to);
     if (patch) navigate(patch);
   };
-  return {
-    "go-inbox": go("go-inbox"),
-    "go-requirements": go("go-requirements"),
-    "go-tickets": go("go-tickets"),
-    "go-board": go("go-board"),
-    "go-activity": go("go-activity"),
-    "go-focus": go("go-focus"),
-  };
+  return Object.fromEntries(GO_TOS.map((to) => [to, go(to)]));
 }
 
 // MODIFIERS are keys pressed on their own to modify another, as Shift for
@@ -63,7 +57,11 @@ function useShortcutKeys(handlers: Map<ShortcutAction, () => void>) {
   useEffect(() => {
     let pending: Pending | undefined;
     const onKey = (e: KeyboardEvent) => {
-      if (MODIFIERS.has(e.key) || !mayShortcutAct(e)) return;
+      if (MODIFIERS.has(e.key)) return;
+      if (!mayShortcutAct(e)) {
+        pending = undefined;
+        return;
+      }
       const read = readKey(pending, e.key, e.timeStamp);
       pending = read.pending;
       const run = read.action && handlers.get(read.action);

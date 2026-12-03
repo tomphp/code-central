@@ -1,3 +1,4 @@
+// When a key may act as a Keyboard shortcut, one rule for them and `/`.
 import { modalOpen } from "../controls/Modal";
 import { isTextField } from "../focus/session";
 

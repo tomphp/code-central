@@ -4,7 +4,7 @@ import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { newWorld } from "../api/core/core";
-import { renderApp, scenario } from "../focus/worldTesting";
+import { renderApp, scenario, settle } from "../focus/worldTesting";
 
 async function world({ focusPopup = false } = {}) {
   const w = await newWorld();
@@ -29,9 +29,11 @@ async function unmoved(keys: () => Promise<unknown> | void) {
 
 describe("the go-to keys", () => {
   it("g b opens the Board on the Project, and its Back returns to where it came from", async () => {
-    await renderApp(await world(), "/?view=inbox&project=acme&list=tickets");
+    const w = await world();
+    await renderApp(w, "/?view=inbox&project=acme&list=tickets");
     await userEvent.keyboard("gb");
     expect(address()).toEqual({ view: "board", project: "acme", back: "view=inbox&project=acme&list=tickets" });
+    await settle(w);
     await userEvent.click(screen.getByRole("button", { name: "Back to the Inbox" }));
     expect(address()).toEqual({ view: "inbox", project: "acme", list: "tickets" });
   });
@@ -43,9 +45,11 @@ describe("the go-to keys", () => {
   });
 
   it("g b from a view the Board doesn't return to returns to the Inbox, as its address always does", async () => {
-    await renderApp(await world(), "/?view=usage&project=acme");
+    const w = await world();
+    await renderApp(w, "/?view=usage&project=acme");
     await userEvent.keyboard("gb");
     expect(address()).toMatchObject({ view: "board", project: "acme" });
+    await settle(w);
     await userEvent.click(screen.getByRole("button", { name: "Back to the Inbox" }));
     expect(address()).toMatchObject({ view: "inbox" });
   });
@@ -83,6 +87,11 @@ describe("the go-to keys", () => {
     await unmoved(() => userEvent.keyboard("gxb"));
   });
 
+  it("drops a sequence on a key that may not act", async () => {
+    await renderApp(await world(), "/?view=inbox&project=acme");
+    await unmoved(() => userEvent.keyboard("g{Alt>}x{/Alt}b"));
+  });
+
   it("shows g f on the Focus button", async () => {
     await renderApp(await world(), "/?view=inbox");
     const focus = within(nav()).getByRole("button", { name: "Focus" });
@@ -104,7 +113,7 @@ describe("the keys are ignored", () => {
     await unmoved(() => userEvent.keyboard("gb"));
   });
 
-  it("while the Search popup is open, focus off its field", async () => {
+  it("while Search is open, focus off its field", async () => {
     await renderApp(await world(), "/?view=inbox&project=acme");
     await userEvent.keyboard("/");
     (document.activeElement as HTMLElement).blur();
@@ -125,8 +134,10 @@ describe("the keys are ignored", () => {
   });
 
   it("from + New ▾'s open menu", async () => {
-    await renderApp(await world(), "/?view=inbox&project=acme");
+    const w = await world();
+    await renderApp(w, "/?view=inbox&project=acme");
     await userEvent.click(within(nav()).getByRole("button", { name: "More to create" }));
+    await settle(w);
     expect(screen.getByRole("menu")).toContainElement(document.activeElement as HTMLElement);
     await unmoved(() => userEvent.keyboard("gb"));
   });

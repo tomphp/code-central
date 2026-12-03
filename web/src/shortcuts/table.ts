@@ -11,6 +11,7 @@ export interface Shortcut {
   group: "Go to";
 }
 
+// SHORTCUTS are every Keyboard shortcut, in the order the popup lists them.
 export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ["g", "i"], action: "go-inbox", does: "Inbox", group: "Go to" },
   { keys: ["g", "r"], action: "go-requirements", does: "Requirements view", group: "Go to" },

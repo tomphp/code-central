@@ -1,3 +1,4 @@
+// The Keyboard shortcuts' sequence reader, read key by key against the table.
 import { describe, expect, it } from "vitest";
 import { readKey, SEQUENCE_TIMEOUT_MS } from "./sequence";
 
