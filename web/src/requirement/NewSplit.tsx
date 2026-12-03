@@ -4,10 +4,12 @@
 // items outlives it. The ▾ and its menu follow the usual menu-button
 // keyboard pattern. The menu is placed against the nearest positioned
 // ancestor, which the caller provides.
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "../controls/Button";
 import { BugMark, Caret, MapMark, RequirementMark, StopMark } from "../controls/Icon";
 import type { SpecAcknowledgement, TicketAcknowledgement } from "../api/types";
+import { useShortcutHandlers } from "../shortcuts/KeyboardShortcuts";
+import { keysOf, type ShortcutAction } from "../shortcuts/table";
 import { NewBug, NewMap, NewRequirement, NewSmallChange, type NewRequirementProps } from "./NewRequirement";
 
 // NewKind is what + New ▾ can make.
@@ -86,11 +88,18 @@ export function NewSplit({ variant, onSubmitted, ...newProps }: NewSplitProps) {
     all[(at + step + all.length) % all.length]?.focus();
   };
 
-  // pick closes the menu and opens the item's modal.
-  const pick = (show: () => void) => () => {
-    setOpen(false);
-    show();
+  // pick closes the menu and opens the item's modal; the New keys take the
+  // same path, through the show each item's trigger last handed over.
+  const shows = useRef(new Map<ShortcutAction, () => void>());
+  const pick = (action: ShortcutAction, show: () => void) => {
+    shows.current.set(action, show);
+    return () => {
+      setOpen(false);
+      show();
+    };
   };
+  const openers = useMemo(() => Object.fromEntries(NEW_ACTIONS.map((a) => [a, () => shows.current.get(a)?.()])), []);
+  useShortcutHandlers(openers);
 
   return (
     <>
@@ -122,33 +131,35 @@ export function NewSplit({ variant, onSubmitted, ...newProps }: NewSplitProps) {
         <NewRequirement
           {...newProps}
           onSubmitted={made("Requirement")}
-          trigger={(show) => <MenuItem icon={<RequirementMark />} label="Requirement" hint="Grilled into a Spec and Tickets" onClick={pick(show)} />}
+          trigger={(show) => <MenuItem icon={<RequirementMark />} label="Requirement" hint="Grilled into a Spec and Tickets" action="new-requirement" onClick={pick("new-requirement", show)} />}
         />
         <NewMap
           {...newProps}
           onSubmitted={made("Map")}
-          trigger={(show) => <MenuItem icon={<MapMark />} label="Map" hint="Charts the decisions to get somewhere" onClick={pick(show)} />}
+          trigger={(show) => <MenuItem icon={<MapMark />} label="Map" hint="Charts the decisions to get somewhere" action="new-map" onClick={pick("new-map", show)} />}
         />
         <NewSmallChange
           {...newProps}
           onSubmitted={(ticket) => onSubmitted({ kind: "Small Change", ticket })}
-          trigger={(show) => <MenuItem icon={<StopMark />} label="Small Change" hint="One Ticket, built and landed as it is" onClick={pick(show)} />}
+          trigger={(show) => <MenuItem icon={<StopMark />} label="Small Change" hint="One Ticket, built and landed as it is" action="new-small-change" onClick={pick("new-small-change", show)} />}
         />
         <NewBug
           {...newProps}
           onSubmitted={(ticket) => onSubmitted({ kind: "Bug", ticket })}
-          trigger={(show) => <MenuItem icon={<BugMark />} label="Bug" hint="Investigated, then fixed or planned" onClick={pick(show)} />}
+          trigger={(show) => <MenuItem icon={<BugMark />} label="Bug" hint="Investigated, then fixed or planned" action="new-bug" onClick={pick("new-bug", show)} />}
         />
       </div>
     </>
   );
 }
 
-// MenuItem is named by its label and described by its hint.
-function MenuItem({ icon, label, hint, onClick }: { icon: ReactNode; label: string; hint: string; onClick(): void }) {
+const NEW_ACTIONS: ShortcutAction[] = ["new-requirement", "new-map", "new-small-change", "new-bug"];
+
+// MenuItem is named by its label and described by its hint, and shows its key.
+function MenuItem({ icon, label, hint, action, onClick }: { icon: ReactNode; label: string; hint: string; action: ShortcutAction; onClick(): void }) {
   const id = useId();
   return (
-    <button role="menuitem" tabIndex={-1} className="new-menu-item" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`} onClick={onClick}>
+    <button role="menuitem" tabIndex={-1} className="new-menu-item" aria-labelledby={`${id}-label`} aria-describedby={`${id}-hint`} aria-keyshortcuts={keysOf(action)} onClick={onClick}>
       <span className="new-menu-icon" aria-hidden="true">
         {icon}
       </span>
@@ -158,6 +169,7 @@ function MenuItem({ icon, label, hint, onClick }: { icon: ReactNode; label: stri
           {hint}
         </span>
       </span>
+      <kbd aria-hidden="true">{keysOf(action)}</kbd>
     </button>
   );
 }
