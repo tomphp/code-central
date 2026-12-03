@@ -17,6 +17,7 @@ import type { ApiError, ProjectRow, SpecAcknowledgement, TicketAcknowledgement }
 import { Button } from "../controls/Button";
 import { PopupShell } from "../controls/PopupShell";
 import { Select } from "../controls/Select";
+import { modKey } from "../shortcuts/platform";
 import { clearUnsent, storedLastProject, storedUnsent, storeLastProject, storeUnsent, type NewKind } from "../inbox/newPreference";
 
 export interface NewRequirementProps {
@@ -210,8 +211,6 @@ export function NewRetro({ target, onSubmitted }: NewRetroProps) {
   return <NewFromText kind={retroOn(target)} projects={[]} project={projectOf(target)} onSubmitted={onSubmitted} />;
 }
 
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
-
 interface NewFromTextProps<R> {
   kind: Kind<R>;
   projects: ProjectRow[];
@@ -303,7 +302,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
     e.preventDefault();
     if (allowed) send(e.shiftKey);
   };
-  const mod = isMac() ? "⌘" : "Ctrl";
+  const mod = modKey();
 
   return (
     <PopupShell
