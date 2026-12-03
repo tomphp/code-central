@@ -44,7 +44,7 @@ func isWayfinderType(l string) bool {
 // isTypeLabel reports whether l is a reserved type Label.
 func isTypeLabel(l string) bool {
 	_, ok := api.TypeGuide(l)
-	return ok || l == domain.BugLabel
+	return ok
 }
 
 // checkReservedNames rejects a reserved-prefix Label that names nothing:

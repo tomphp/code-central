@@ -20,7 +20,7 @@ import (
 // operations, so any agent on any door can follow them.
 
 // GuideNames are the names with a guide: each Stage, each Map Ticket
-// type, prototype, retro, then implementation.
+// type, prototype, retro, bug, then implementation.
 var GuideNames = func() []string {
 	var names []string
 	for _, s := range domain.Stages() {
@@ -29,7 +29,7 @@ var GuideNames = func() []string {
 	for _, t := range api.WayfinderTypes() {
 		names = append(names, api.MapGuidePrefix+string(t))
 	}
-	return append(names, domain.PrototypeLabel, domain.RetroLabel, api.ImplementationStage)
+	return append(names, domain.PrototypeLabel, domain.RetroLabel, domain.BugLabel, api.ImplementationStage)
 }()
 
 //go:embed stageguides/*.md

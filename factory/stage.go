@@ -13,7 +13,7 @@ import (
 
 // stageGuide is the Stage Guide from the claim, or, from a service whose
 // claim gives none, the one get_stage_guide serves. stage is the guide's
-// name, a domain Stage name, or prototype, retro or implementation.
+// name, a domain Stage name, or prototype, retro, bug or implementation.
 func (f *factory) stageGuide(ctx context.Context, fromClaim *api.StageGuideView, stage string) api.StageGuideView {
 	if fromClaim != nil {
 		return *fromClaim
@@ -62,6 +62,7 @@ var stageSkills = map[string]guideSkill{
 	"map-task":              {},
 	domain.PrototypeLabel:   {skill: "prototype"},
 	domain.RetroLabel:       {skill: "retro"},
+	domain.BugLabel:         {skill: "diagnosing-bugs"},
 	api.ImplementationStage: {skill: "implement"},
 }
 
@@ -72,12 +73,13 @@ func runs(guide string) bool {
 }
 
 // workBranch is the branch a Ticket with the named guide works on: its
-// own ID for implementation, which lands, and prototype/<ticket> for a
-// Prototype or research/<ticket> for a Map's research, which are local
-// and never land. Any other guide works detached, on no branch.
+// own ID for implementation, and for a Bug, which lands when it commits a
+// fix, and prototype/<ticket> for a Prototype or research/<ticket> for a
+// Map's research, which are local and never land. Any other guide works
+// detached, on no branch.
 func workBranch(guide, ticket string) string {
 	switch guide {
-	case api.ImplementationStage:
+	case api.ImplementationStage, domain.BugLabel:
 		return ticket
 	case domain.PrototypeLabel:
 		return domain.PrototypeLabel + "/" + ticket
@@ -161,12 +163,13 @@ func (f *factory) rebases(ctx context.Context, conflicts []conflict) bool {
 }
 
 // conflictFiles is the files merging target's tip in r into the Ticket's
-// existing branch in r conflicts in, for an implementation Ticket; none
-// for any other, for a branch not yet cut (but a Spec merge Ticket's,
-// checked at the Spec Branch), or when the merge is clean.
+// existing branch in r conflicts in, for a Ticket whose branch lands (an
+// implementation Ticket or a Bug); none for any other, for a branch not
+// yet cut (but a Spec merge Ticket's, checked at the Spec Branch), or
+// when the merge is clean.
 func (f *factory) conflictFiles(r *repository, target, stage string, tk api.TicketView) []string {
 	branch := workBranch(stage, tk.ID)
-	if stage != api.ImplementationStage || branch == "" {
+	if branch != tk.ID {
 		return nil
 	}
 	head, err := r.git.Commit("refs/heads/" + branch)
@@ -327,6 +330,8 @@ func claimIntro(h harness.Prompts, c claim, stage, wt string) string {
 	switch branch := workBranch(stage, c.Ticket); stage {
 	case api.ImplementationStage:
 		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree on branch %s. %s Commit on this branch only, with no push and no PR, and finish the Ticket when it is done.", branch, claimed)
+	case domain.BugLabel:
+		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree on branch %s. %s Commit nothing while you investigate. Only after the human picks \"Fix it now\", commit the fix on this branch only, with no push and no PR. `finish` with `branch` and `commit` only when you have committed a fix, and with no branch otherwise.", branch, claimed)
 	case domain.PrototypeLabel:
 		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree, %s, on the local branch %s. %s Commit on this branch only, with no push and no PR. Record the prototype Tag as `%s@<commit> %s`, with the branch's head commit; open the first Round with a \"Try it\" Question; and finish with no branch, since a Prototype never lands.", wt, branch, claimed, branch, wt)
 	case mapResearch:

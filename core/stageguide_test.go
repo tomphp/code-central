@@ -17,7 +17,7 @@ import (
 func TestEachStageHasAGuide(t *testing.T) {
 	f := newFixture(t)
 	f.project(t, "acme")
-	for _, stage := range []string{"grilling", "spec", "tickets", "map-chart", "map-grilling", "map-research", "map-task", "prototype", "retro", "implementation"} {
+	for _, stage := range []string{"grilling", "spec", "tickets", "map-chart", "map-grilling", "map-research", "map-task", "prototype", "retro", "bug", "implementation"} {
 		g, err := f.core.GetStageGuide(ctx, "acme", api.StageGuideInput{Stage: stage})
 		if err != nil {
 			t.Fatalf("get_stage_guide %s: %v", stage, err)
@@ -243,6 +243,25 @@ func TestClaimCarriesTheRetroGuideForATicketLabelledRetro(t *testing.T) {
 	}
 }
 
+func TestClaimCarriesTheBugGuideForATicketLabelledBug(t *testing.T) {
+	f := newFixture(t)
+	f.project(t, "acme")
+	f.spec(t, "acme", "Bugs")
+	f.ticket(t, "acme", api.CreateTicketInput{Spec: "acme-1", Title: "Save loses the title", State: domain.Ready, Labels: []string{"bug"}})
+	res, err := f.core.Claim(ctx, "acme", api.ClaimInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StageGuide == nil || res.StageGuide.Stage != "bug" || res.StageGuide.Guide != guide(t, f, "bug") {
+		t.Fatalf("claim carried %+v", res.StageGuide)
+	}
+	wantAll(t, "bug", res.StageGuide.Guide,
+		"commit nothing", "`verdict` Tag", "`confirmed`", "`not-reproduced`", "`not-a-bug`",
+		"Fix it now", "Plan a bigger fix", "`submit_requirement`", "`create_ticket`",
+		"finish with no branch", "`branch` (the Ticket's ID) and `commit`",
+	)
+}
+
 func TestClaimCarriesTheImplementationGuideForATicketWithNoStage(t *testing.T) {
 	f := newFixture(t)
 	f.project(t, "acme")
@@ -371,7 +390,7 @@ func TestNoServedGuideHasAnUnreplacedPlaceholder(t *testing.T) {
 
 // severalRepositoriesGuides are the guides whose Tickets commit, which
 // say how to finish in a Project with several Repositories.
-var severalRepositoriesGuides = []string{"implementation", "prototype", "map-research"}
+var severalRepositoriesGuides = []string{"implementation", "prototype", "map-research", "bug"}
 
 func TestASecondRepositoryAddsTheRepositoriesFinishToTheGuidesWhoseTicketsCommit(t *testing.T) {
 	f := newFixture(t)

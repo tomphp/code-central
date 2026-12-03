@@ -583,7 +583,7 @@
       "additionalProperties": false,
       "properties": {
         "stage": {
-          "description": "The guide's name: the Ticket's Stage Label without stage:, map-<type> for a Wayfinder Label wayfinder:<type>, prototype, retro, or implementation when it has none of these.",
+          "description": "The guide's name: the Ticket's Stage Label without stage:, map-<type> for a Wayfinder Label wayfinder:<type>, prototype, retro, bug, or implementation when it has none of these.",
           "enum": [
             "grilling",
             "spec",
@@ -594,6 +594,7 @@
             "map-task",
             "prototype",
             "retro",
+            "bug",
             "implementation"
           ],
           "type": "string"
