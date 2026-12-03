@@ -44,7 +44,7 @@ func isWayfinderType(l string) bool {
 // isTypeLabel reports whether l is a reserved type Label.
 func isTypeLabel(l string) bool {
 	_, ok := api.TypeGuide(l)
-	return ok
+	return ok || l == domain.BugLabel
 }
 
 // checkReservedNames rejects a reserved-prefix Label that names nothing:
@@ -86,6 +86,8 @@ func checkPlacement(field string, labels []string, onSpec bool) error {
 			return api.InvalidField(field, "%q marks a Ticket as a Prototype; a Spec can't carry it", l)
 		case onSpec && l == domain.RetroLabel:
 			return api.InvalidField(field, "%q marks a Ticket as a Retro; a Spec can't carry it", l)
+		case onSpec && l == domain.BugLabel:
+			return api.InvalidField(field, "%q marks a Ticket as a Bug; a Spec can't carry it", l)
 		case onSpec && l != domain.MapLabel && strings.HasPrefix(l, domain.WayfinderPrefix):
 			return api.InvalidField(field, "%q marks a Map's Ticket; a Spec can only carry %q", l, domain.MapLabel)
 		}
@@ -103,7 +105,7 @@ func checkOneType(field string, labels []string) error {
 		}
 	}
 	if len(types) > 1 {
-		return api.InvalidField(field, "a Ticket carries at most one of the reserved type Labels (stage:*, wayfinder:*, prototype or retro), not %s", strings.Join(types, " and "))
+		return api.InvalidField(field, "a Ticket carries at most one of the reserved type Labels (stage:*, wayfinder:*, prototype, retro or bug), not %s", strings.Join(types, " and "))
 	}
 	return nil
 }

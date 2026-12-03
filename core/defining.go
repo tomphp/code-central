@@ -217,7 +217,7 @@ var tagKey = regexp.MustCompile(`^[a-z0-9._-]+$`)
 
 // SetTags is set_tags(target, {k: v}). It merges, overwriting only the
 // keys it names. A Spec's branch Tag is checked as checkBranchTagChange
-// says.
+// says, and the Bug Tags as checkBugTags says.
 func (c *Core) SetTags(_ context.Context, key string, in api.SetTagsInput) (api.TargetView, error) {
 	if len(in.Tags) == 0 {
 		return api.TargetView{}, api.InvalidField("tags", "name at least one Tag")
@@ -230,6 +230,9 @@ func (c *Core) SetTags(_ context.Context, key string, in api.SetTagsInput) (api.
 			if err := checkTicketTags(r, key, in.Tags); err != nil {
 				return err
 			}
+		}
+		if err := checkBugTags(key, in.Tags, onSpec); err != nil {
+			return err
 		}
 		if name, ok := in.Tags[domain.BranchTag]; ok && onSpec {
 			if err := checkBranchTagChange(r, key, "tags", n, tags, name); err != nil {

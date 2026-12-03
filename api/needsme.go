@@ -140,6 +140,8 @@ type NeedsMeRow struct {
 	Prototype bool `json:"prototype,omitempty"`
 	// Retro is set on a Ticket labelled retro, for its badge.
 	Retro bool `json:"retro,omitempty"`
+	// Bug is set on a Ticket labelled bug, for its badge.
+	Bug bool `json:"bug,omitempty"`
 	// CIResult is the Ticket's CI result, whatever the reason, or a CI
 	// item's commit's, for the row's badge; left out for a Ticket never
 	// pushed while CI Tracking was on.

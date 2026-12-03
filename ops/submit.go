@@ -53,6 +53,13 @@ var SubmitRetro = &Definition[api.SubmitRetroInput, api.Written[api.TicketView]]
 	Doc:  "Start a Retro on finished work, a Done or Cancelled Ticket or a Finished Spec: a Ready Ticket labelled retro on the Project's Retros Spec, titled \"Retro: <target title>\", whose description lists every Claim on the work to read; returns its acknowledgement, or the Ticket with full.",
 }
 
+// SubmitBug is submit_bug.
+var SubmitBug = &Definition[api.SubmitBugInput, api.Written[api.TicketView]]{
+	Name: "submit_bug", Audience: AgentAndHuman, Write: true,
+	HTTP: "POST /api/p/{key}/submit_bug",
+	Doc:  "Report a Bug: a Ready Ticket labelled bug on the Project's Bugs Spec, titled with the text's first line and carrying the text as its description, which a Factory investigates to a Verdict before fixing it or planning a fix; returns its acknowledgement, or the Ticket with full.",
+}
+
 // OpenSpecMerge is the Factory's open_spec_merge (code-central-542): it
 // asks Code Central to open the Ticket that merges the base into a
 // conflicting Spec Branch.

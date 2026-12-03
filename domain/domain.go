@@ -97,6 +97,9 @@ type Project struct {
 	// RetrosSpec is the number of the Project's Retros Spec, the Long-lived
 	// Spec its Retros open on; 0 until the first one.
 	RetrosSpec int
+	// BugsSpec is the number of the Project's Bugs Spec, the Long-lived
+	// Spec its Bugs open on; 0 until the first one.
+	BugsSpec int
 	// AutoAccept is the Project's Auto-accept setting: the kinds it is on
 	// for, in AutoAcceptKinds order (ADR 0037). It is stored as on, so a
 	// Project stored without it reads every kind off (ADR 0059).
