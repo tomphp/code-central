@@ -236,7 +236,7 @@ func guideLabels(guide string) []string {
 	switch {
 	case guide == api.ImplementationStage:
 		return nil
-	case guide == domain.PrototypeLabel || guide == domain.RetroLabel:
+	case guide == domain.PrototypeLabel || guide == domain.RetroLabel || guide == domain.BugLabel:
 		return []string{guide}
 	case strings.HasPrefix(guide, "map-"):
 		return []string{domain.WayfinderPrefix + strings.TrimPrefix(guide, "map-")}

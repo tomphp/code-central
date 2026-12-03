@@ -41,6 +41,7 @@ var guideBudgets = map[string]int{
 	"map-task":       3000,
 	"prototype":      3300,
 	"retro":          3900,
+	"bug":            5400, // a Verdict, then a Round of remediation actions and each one carried out
 }
 
 func TestTheMCPInstructionsStayWithinAbout150Words(t *testing.T) {
