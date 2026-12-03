@@ -291,7 +291,7 @@ func TestAManagedFactoryThatExitsForTheHumanGoesFailedAndIsntRestarted(t *testin
 			codecentraltest.Eventually(t, func() bool {
 				got := s.attention()
 				return len(got) == 1 && got[0].Failures == 1 && got[0].LastFailure == reason
-			}, "attention %+v, want one failure with %q", s.attention(), reason)
+			}, "attention never showed one failure with %q", reason)
 
 			s.startFactory("acme")
 			s.Logged("the Managed Factory for acme failed: "+reason, 2)
