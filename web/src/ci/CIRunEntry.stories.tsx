@@ -19,8 +19,7 @@ export const Row: Story = {
         <CIRunEntry layout="row" run={finished("acme", 2, { conclusion: "failure", attempt: 2, ticket: "acme-1" })} now={NOW} projectName="Acme" navigate={navigate} />
         <CIRunEntry
           layout="row"
-          run={finished("beta", 1, { ignored: true, workflow: "nightly.yml", name: "Nightly", rule: "beta-r1" })}
-          provider="azure_pipelines"
+          run={finished("beta", 1, { ignored: true, workflow: "nightly.yml", name: "Nightly", rule: "beta-r1", provider: "azure_pipelines" })}
           now={NOW}
           projectName="Beta"
           navigate={navigate}
@@ -60,8 +59,7 @@ export const Card: Story = {
       <CIRunEntry layout="card" run={{ ...running("acme", 1), ticket: "acme-1" }} now={NOW} projectName="Acme" to={{ view: "inbox", ticket: "acme-1" }} navigate={navigate} />
       <CIRunEntry
         layout="card"
-        run={{ ...running("beta", 2), status: "queued", started: undefined, ticket: "beta-4" }}
-        provider="azure_pipelines"
+        run={{ ...running("beta", 2), status: "queued", started: undefined, ticket: "beta-4", provider: "azure_pipelines" }}
         now={NOW}
         projectName="Beta"
         to={{ view: "inbox", ticket: "beta-4" }}

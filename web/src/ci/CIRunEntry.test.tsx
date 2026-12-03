@@ -45,7 +45,7 @@ describe("CIRunEntry's row", () => {
   });
 
   it("names the link from the CI Provider", () => {
-    inTable(<CIRunEntry layout="row" run={running("acme", 1)} provider="azure_pipelines" now={NOW} navigate={() => {}} />);
+    inTable(<CIRunEntry layout="row" run={{ ...running("acme", 1), provider: "azure_pipelines" }} now={NOW} navigate={() => {}} />);
     expect(screen.getByRole("link", { name: "View on Azure DevOps" })).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe("CIRunEntry's card", () => {
   });
 
   it("opens its Ticket, and links the run beside it", async () => {
-    const { entry, navigate } = card({ provider: "azure_pipelines" });
+    const { entry, navigate } = card({ run: { ...running("acme", 1), ticket: "acme-1", provider: "azure_pipelines" } });
     await userEvent.click(within(entry).getAllByRole("link")[0]);
     expect(navigate).toHaveBeenCalledWith({ view: "inbox", ticket: "acme-1" });
     expect(within(entry).getByRole("link", { name: "View on Azure DevOps" })).toHaveAttribute("href", "https://example.com/run");

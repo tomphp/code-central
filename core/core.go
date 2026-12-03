@@ -501,7 +501,7 @@ func (c *Core) ticketViewIn(r store.Reader, e *evaluation, t domain.Ticket) api.
 		v.Moves = append(v.Moves, moveView(m))
 	}
 	d := e.projectCI()
-	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = ticketCIView(key, d.Ticket(t))
+	v.PushedCommit, v.CIResult, v.CICommit, v.CIRuns = ticketCIView(pr, d.Ticket(t))
 	v.PullRequest = pullRequestView(homePullRequest(key, t))
 	if t.SpecMerge != nil {
 		v.SpecMerge = &api.SpecMergeView{Repository: t.SpecMerge.Repository, Commit: t.SpecMerge.Commit, Merged: t.SpecMerge.Merged, Counts: specMergeCounts(t)}

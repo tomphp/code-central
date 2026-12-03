@@ -256,7 +256,7 @@ func TestAReportedRunCarriesEverythingTheCIWatcherSaid(t *testing.T) {
 	want.Jobs = []api.CIJobView{{Name: "build", Conclusion: domain.CISuccess, URL: "https://github.com/acme/web/actions/runs/7/job/1"},
 		{Name: "test", Conclusion: domain.CIFailure, URL: "https://github.com/acme/web/actions/runs/7/job/2"}}
 	reportRuns(t, srv, want)
-	want.Ignored = true
+	want.Ignored, want.Provider = true, domain.CIGitHubActions
 	got := ticket3(t, srv).CIRuns
 	a, _ := json.Marshal(got)
 	b, _ := json.Marshal([]api.CIRunView{want})

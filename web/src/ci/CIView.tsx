@@ -114,7 +114,6 @@ export function CIBody({ overview: data, error, now, project, projectName, navig
                     key={runKey(r)}
                     layout="row"
                     run={r}
-                    provider={data.projects.find((p) => p.project === r.project)?.provider}
                     now={now}
                     joined={!first.current?.has(runKey(r))}
                     projectName={project ? undefined : projectName(r.project)}

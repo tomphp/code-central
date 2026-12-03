@@ -29,7 +29,7 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 	out := api.CIOverview{Projects: []api.CIProjectStatus{}, Runs: []api.CIRunRow{}}
 	now := c.now()
 	type listed struct {
-		project string
+		project domain.Project
 		run     domain.CIRun
 	}
 	var rows []listed
@@ -58,12 +58,12 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 			for _, run := range latestAttempts(ci.Kept(r.CIRuns(p.Key), now)) {
 				if in.Running {
 					if runningForTicket(derived, run) {
-						rows = append(rows, listed{p.Key, run})
+						rows = append(rows, listed{p, run})
 					}
 					continue
 				}
 				if ended := ci.RunEnded(run); run.Status != domain.CICompleted || (!ended.IsZero() && now.Sub(ended) <= ciViewDays*24*time.Hour) {
-					rows = append(rows, listed{p.Key, run})
+					rows = append(rows, listed{p, run})
 				}
 			}
 		}
@@ -86,7 +86,7 @@ func (c *Core) CIOverview(_ context.Context, in api.CIOverviewInput) (api.CIOver
 		return bEnded.Compare(aEnded)
 	})
 	for _, row := range rows {
-		out.Runs = append(out.Runs, api.CIRunRow{Project: row.project, CIRunView: ciRunView(row.project, row.run)})
+		out.Runs = append(out.Runs, api.CIRunRow{Project: row.project.Key, CIRunView: ciRunView(row.project, row.run)})
 	}
 	return out, nil
 }
