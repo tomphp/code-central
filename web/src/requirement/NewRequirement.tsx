@@ -17,6 +17,7 @@ import type { ApiError, ProjectRow, SpecAcknowledgement, TicketAcknowledgement }
 import { Button } from "../controls/Button";
 import { PopupShell } from "../controls/PopupShell";
 import { Select } from "../controls/Select";
+import { clearUnsent, storedLastProject, storedUnsent, storeLastProject, storeUnsent, type NewKind } from "../inbox/newPreference";
 
 export interface NewRequirementProps {
   // projects are the Projects a Requirement, Map or Small Change can go to:
@@ -50,6 +51,8 @@ interface Kind<R> {
   submitLabel?: string;
   // optional lets the text be empty.
   optional?: boolean;
+  // remember keeps the Unsent text under this kind, and the Last Project.
+  remember?: NewKind;
   submit(api: Api, project: string, text: string, draft: boolean, straight: boolean): Promise<R>;
 }
 
@@ -61,6 +64,7 @@ const REQUIREMENT: Kind<{ spec: SpecAcknowledgement }> = {
   creates: "Creates a Spec and its Grilling, Spec and Tickets Stages. A Factory picks up Grilling.",
   straight: { creates: "Creates a Spec and its Spec and Tickets Stages. A Factory picks up Spec." },
   draftable: true,
+  remember: "requirement",
   submit: (api, project, text, draft, straight) => api.submitRequirement(project, text, undefined, straight, draft),
 };
 
@@ -71,6 +75,7 @@ const MAP: Kind<{ spec: SpecAcknowledgement }> = {
   placeholder: "Describe where you want to get to. The first line becomes the working title.",
   creates: "Creates a Map and its Charting Ticket. A Factory picks up Charting.",
   draftable: true,
+  remember: "map",
   submit: (api, project, text, draft) => api.submitMap(project, text, draft),
 };
 
@@ -81,6 +86,7 @@ const SMALL_CHANGE: Kind<TicketAcknowledgement> = {
   placeholder: "Describe the change you want. The first line becomes the Ticket's title.",
   creates: "Creates a Ready Ticket on the Small Changes Spec. A Factory builds it and it lands on its own.",
   draftable: true,
+  remember: "small-change",
   submit: (api, project, text, draft) => api.submitSmallChange(project, text, draft),
 };
 
@@ -91,6 +97,7 @@ const BUG: Kind<TicketAcknowledgement> = {
   placeholder: "Describe the bug: what you did, what happened, what you expected. The first line becomes the Ticket's title.",
   creates: "Creates a Ready Bug on the Bugs Spec. A Factory investigates it and suggests how to fix it.",
   draftable: true,
+  remember: "bug",
   submit: (api, project, text, draft) => api.submitBug(project, text, draft),
 };
 
@@ -162,6 +169,7 @@ export function WriteTheSpec({ map, onSubmitted }: WriteTheSpecProps) {
     ...REQUIREMENT,
     straight: undefined,
     draftable: false,
+    remember: undefined,
     button: "Write the Spec",
     submitLabel: "Write the Spec",
     variant: "default",
@@ -240,25 +248,45 @@ function NewFromText<R>({ kind, projects, project, onSubmitted, trigger }: NewFr
 // NewFromTextPopup is the one free-text box's popup, with its actions.
 function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: NewFromTextProps<R> & { onClose(): void }) {
   const api = useApi();
-  const [text, setText] = useState(kind.text ?? "");
+  const [text, setText] = useState(() => (kind.remember ? storedUnsent(kind.remember) : kind.text ?? ""));
+  const ask = !project && projects.length > 1;
+  const [lastProject] = useState(() => (kind.remember ? storedLastProject() : undefined));
+  const lastOffered = projects.find((p) => p.key === lastProject)?.key;
   // Until the human picks one, the Project follows the props, so a popup
   // opened before the Projects are read still has one once they are.
   const [picked, setPicked] = useState<string>();
-  const chosen = picked ?? project ?? projects[0]?.key ?? "";
+  const chosen = picked ?? project ?? lastOffered ?? projects[0]?.key ?? "";
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [straight, setStraight] = useState(false);
   const formId = useId();
-  const ask = !project && projects.length > 1;
 
+  const recordProject = () => {
+    if (kind.remember && ask && chosen) storeLastProject(chosen);
+  };
+  const close = () => {
+    recordProject();
+    onClose();
+  };
+  const edit = (next: string) => {
+    setText(next);
+    if (kind.remember) storeUnsent(kind.remember, next);
+  };
   const send = (draft: boolean) => {
     if ((!text.trim() && !kind.optional) || !chosen) return;
     setBusy(true);
     setError(undefined);
-    kind.submit(api, chosen, text, draft, straight).then(onSubmitted, (e: ApiError) => {
-      setBusy(false);
-      setError(e.message);
-    });
+    kind.submit(api, chosen, text, draft, straight).then(
+      (r) => {
+        if (kind.remember) clearUnsent(kind.remember);
+        recordProject();
+        onSubmitted(r);
+      },
+      (e: ApiError) => {
+        setBusy(false);
+        setError(e.message);
+      },
+    );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -268,11 +296,11 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
   return (
     <PopupShell
       title={kind.button}
-      onClose={onClose}
+      onClose={close}
       actions={
         <>
           <span className="muted small">{kind.straight && straight ? kind.straight.creates : kind.creates}</span>
-          <Button type="button" onClick={onClose}>
+          <Button type="button" onClick={close}>
             Cancel
           </Button>
           {kind.draftable && (
@@ -303,7 +331,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
           rows={8}
           value={text}
           autoFocus
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => edit(e.target.value)}
         />
         {kind.straight && (
           <label className="modal-straight small">

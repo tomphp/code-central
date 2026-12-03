@@ -180,6 +180,14 @@ The Board view's column, shown or hidden in Columns ▾ and off unless the human
 The only Project that isn't Archived. While there is one and the URL names no Project, the UI treats it as the selected Project: every view is scoped to it, IDs show as Short IDs, its Chat is offered and All Projects isn't offered. The UI works this out and never writes it into the URL. With no Project, or two or more Projects that aren't Archived, there is no Sole Project. A Project the URL names, an Archived one included, always wins.
 _Avoid_: Only Project, Default Project
 
+**Last Project**:
+The Project a New Requirement, Map, Small Change or Bug popup was last closed on while All Projects was selected, kept per browser. Under All Projects the next such popup opens on it, if it's still offered.
+_Avoid_: remembered project, default project
+
+**Unsent text**:
+The text typed in a New Requirement, Map, Small Change or Bug popup that hasn't yet been submitted or saved as Draft, kept per kind and per browser until a submit succeeds.
+_Avoid_: draft (Draft is a State and the Save as Draft action)
+
 **Short ID**:
 How the UI shows a Ticket's or Spec's ID while one Project is selected, or there is a Sole Project, its number alone as `#123`. With All Projects selected the full ID shows instead. Either way, clicking it copies the full ID.
 _Avoid_: Ticket number, short key
