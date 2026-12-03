@@ -75,6 +75,7 @@ describe("the sidebar's top row: + New and Focus", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     const created = (await w.api.findTickets("acme")).find((t) => t.title === "Save does nothing")!;
     expect(created.state).toBe("Draft");
+    expect((await w.api.getTicket("acme", created.id)).spec.title).toBe("Bugs");
     expect(params().get("ticket")).toBe(created.id);
     expect(params().get("requirement")).toBeNull();
   });
