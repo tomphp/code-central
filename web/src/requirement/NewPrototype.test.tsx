@@ -100,6 +100,22 @@ describe("New Prototype", () => {
     expect(w.calls).not.toContain("submitPrototype");
   });
 
+  it("submits on Ctrl↵, and ignores Ctrl⇧↵ since it has no draft", async () => {
+    const { w, s } = await acme();
+    const spec = await s.spec("acme", { title: "Theming" });
+    await renderApp(w, `/?view=inbox&requirement=${spec}`);
+
+    await prototype(w, "Spec", "A theme picker");
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Save as Draft" })).toBeNull();
+    await userEvent.keyboard("{Control>}{Shift>}{Enter}{/Shift}{/Control}");
+    await settle(w);
+    expect(w.calls).not.toContain("submitPrototype");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+    await settle(w);
+    expect(w.calls).toContain("submitPrototype");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("shows why a Prototype was refused, and keeps the text", async () => {
     const { w, s } = await acme();
     const spec = await s.spec("acme", { title: "Theming" });

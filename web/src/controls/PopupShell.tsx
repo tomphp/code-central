@@ -28,13 +28,15 @@ export type PopupShellProps = (
   // uncounted is Modal's: the automatic Focus popup's own shell.
   uncounted?: boolean;
   onClose(): void;
+  // onKeyDown is Modal's: the popup's own keys.
+  onKeyDown?(e: React.KeyboardEvent): void;
   children: ReactNode;
 };
 
-export function PopupShell({ title, label, size, head, actions, uncounted, onClose, children }: PopupShellProps) {
+export function PopupShell({ title, label, size, head, actions, uncounted, onClose, onKeyDown, children }: PopupShellProps) {
   const titleId = useId();
   return (
-    <Modal labelledBy={title === undefined ? undefined : titleId} label={label} size={size} uncounted={uncounted} onClose={onClose}>
+    <Modal labelledBy={title === undefined ? undefined : titleId} label={label} size={size} uncounted={uncounted} onClose={onClose} onKeyDown={onKeyDown}>
       <div className="popup-head">
         {title !== undefined && <h2 id={titleId}>{title}</h2>}
         {head}

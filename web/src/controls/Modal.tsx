@@ -20,6 +20,8 @@ export interface ModalProps {
   // popup's own, which doesn't wait on itself.
   uncounted?: boolean;
   onClose(): void;
+  // onKeyDown sees every key pressed inside the dialog, after bubbling.
+  onKeyDown?(e: React.KeyboardEvent): void;
   children: ReactNode;
 }
 
@@ -32,6 +34,7 @@ export function Modal({
   size = "narrow",
   uncounted = false,
   onClose,
+  onKeyDown,
   children,
 }: ModalProps) {
   const card = useRef<HTMLDivElement>(null);
@@ -108,7 +111,10 @@ export function Modal({
         aria-labelledby={labelledBy}
         aria-label={label}
         tabIndex={-1}
-        onKeyDown={trap}
+        onKeyDown={(e) => {
+          trap(e);
+          onKeyDown?.(e);
+        }}
       >
         {children}
       </div>
