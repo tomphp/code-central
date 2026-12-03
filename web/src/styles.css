@@ -771,3 +771,8 @@ a.pr-badge:hover, span.pr-badge:hover { text-decoration: underline; }
 .search-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 .search-snippet { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search-snippet mark { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--text); border-radius: 2px; }
+.shortcuts-group { margin-bottom: 12px; }
+.shortcuts-row { display: flex; align-items: center; gap: 12px; padding: 3px 0; }
+.shortcuts-row dt { min-width: 72px; }
+.shortcuts-row dd { margin: 0; }
+.shortcuts-row kbd { font-family: var(--mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border); border-radius: 3px; }
