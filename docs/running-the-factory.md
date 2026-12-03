@@ -86,6 +86,8 @@ Compared with working by hand, you type no prompts and run no sessions, and you 
 
    Check: `acme-shop-2` is In Progress, and the Requirement's row reads *Grilling: a Factory is on it*. Nothing needs you yet.
 
+   With All Projects selected, the dialog opens on the Project you last closed a New requirement, Map, Small Change or Bug dialog on (your Last Project), if it is still active. Text you typed and didn't submit stays in its dialog, per kind, until a submit or **Save as Draft** succeeds, even after a reload.
+
    To skip grilling, tick **Straight to Spec (no grilling)** in the dialog before you submit. The line at the foot changes to say it creates only the Spec and Tickets Stages, and the new Requirement opens with Grilling shown as skipped and Spec Ready for a Factory. The checkbox is off by default and only the New requirement dialog has it.
 
    **Map**, in the **▾** menu beside **+ New**, starts a Map from the same dialog instead. Its one Ready Ticket, *Charting: …*, is claimed at once like a grilling Ticket, in a read-only Stage worktree, and grills you on the Map's destination through Rounds. The Map's row in the **Requirements** view counts its decisions, such as *0/1 decided*, in place of the Stage strip. **Small Change**, the third item, opens one Ready Ticket on the Project's `Small Changes` Spec, which a Factory builds like any implementation Ticket. The same **+ New ▾** is in Focus Mode's header, beside **Exit**, and submitting there keeps you in Focus Mode, on the item you were on, with a brief "Requirement added", "Map added" or "Small Change added" note.
