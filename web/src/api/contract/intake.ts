@@ -337,6 +337,17 @@ export function intakeContract(driver: () => Driver) {
     expect(b.spec.id).toBe(a.spec.id);
   });
 
+  it("submits a Bug as one Ready Ticket labelled bug on the Bugs Spec, or as a Draft", async () => {
+    await d.createProject("acme", "Acme");
+    const ack = await d.api.submitBug("acme", "Save does nothing\nI clicked Save; nothing happened.");
+    const bug = await d.api.getTicket("acme", ack.id);
+    expect(bug).toMatchObject({ title: "Save does nothing", state: "Ready", labels: ["bug"], spec: { title: "Bugs" } });
+    const spec = await d.api.getSpec("acme", bug.spec.id);
+    expect(spec.labels).toContain("long-lived");
+    const draft = await d.api.getTicket("acme", (await d.api.submitBug("acme", "Save is slow", true)).id);
+    expect(draft).toMatchObject({ state: "Draft", spec: { id: bug.spec.id } });
+  });
+
   it("refuses a Small Change with no text", async () => {
     await d.createProject("acme", "Acme");
     const blank = await d.api.submitSmallChange("acme", "  \n ").catch((e) => e);

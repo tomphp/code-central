@@ -1,4 +1,4 @@
-// "New requirement", "New Map", "New Small Change", "New Prototype" and "Retro": buttons that each
+// "New requirement", "New Map", "New Small Change", "New Bug", "New Prototype" and "Retro": buttons that each
 // open the same popup, one free-text box. A new Requirement or Map goes to
 // the filtered Project, or the only one; with several and none filtered,
 // the popup asks which. A Prototype goes on the Spec whose view it is on. A
@@ -84,6 +84,16 @@ const SMALL_CHANGE: Kind<TicketAcknowledgement> = {
   submit: (api, project, text, draft) => api.submitSmallChange(project, text, draft),
 };
 
+const BUG: Kind<TicketAcknowledgement> = {
+  button: "New Bug",
+  variant: "default",
+  noun: "Bug",
+  placeholder: "Describe the bug: what you did, what happened, what you expected. The first line becomes the Ticket's title.",
+  creates: "Creates a Ready Bug on the Bugs Spec. A Factory investigates it and suggests how to fix it.",
+  draftable: true,
+  submit: (api, project, text, draft) => api.submitBug(project, text, draft),
+};
+
 // prototypeOn is New Prototype on spec.
 const prototypeOn = (spec: string): Kind<TicketAcknowledgement> => ({
   button: "New Prototype",
@@ -132,6 +142,10 @@ export interface NewSmallChangeProps extends Omit<NewRequirementProps, "onSubmit
 
 export function NewSmallChange(props: NewSmallChangeProps) {
   return <NewFromText kind={SMALL_CHANGE} {...props} />;
+}
+
+export function NewBug(props: NewSmallChangeProps) {
+  return <NewFromText kind={BUG} {...props} />;
 }
 
 export interface WriteTheSpecProps {

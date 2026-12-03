@@ -1,21 +1,21 @@
 // The split "+ New ▾": "+ New" opens New requirement, the main action; its
-// "▾" opens a menu of Requirement, Map and Small Change, so every kind is discoverable.
+// "▾" opens a menu of Requirement, Map, Small Change and Bug, so every kind is discoverable.
 // The menu stays mounted while closed, so a modal opened from one of its
 // items outlives it. The ▾ and its menu follow the usual menu-button
 // keyboard pattern. The menu is placed against the nearest positioned
 // ancestor, which the caller provides.
 import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../controls/Button";
-import { Caret, MapMark, RequirementMark, StopMark } from "../controls/Icon";
+import { BugMark, Caret, MapMark, RequirementMark, StopMark } from "../controls/Icon";
 import type { SpecAcknowledgement, TicketAcknowledgement } from "../api/types";
-import { NewMap, NewRequirement, NewSmallChange, type NewRequirementProps } from "./NewRequirement";
+import { NewBug, NewMap, NewRequirement, NewSmallChange, type NewRequirementProps } from "./NewRequirement";
 
 // NewKind is what + New ▾ can make.
-export type NewKind = "Requirement" | "Map" | "Small Change";
+export type NewKind = "Requirement" | "Map" | "Small Change" | "Bug";
 
 // Made is what a submit resolves to, keyed by its kind: a Requirement or
-// Map carries its Spec, a Small Change its Ticket.
-export type Made = { kind: "Requirement" | "Map"; spec: SpecAcknowledgement } | { kind: "Small Change"; ticket: TicketAcknowledgement };
+// Map carries its Spec, a Small Change or Bug its Ticket.
+export type Made = { kind: "Requirement" | "Map"; spec: SpecAcknowledgement } | { kind: "Small Change" | "Bug"; ticket: TicketAcknowledgement };
 
 export interface NewSplitProps extends Omit<NewRequirementProps, "trigger" | "onSubmitted"> {
   // variant styles both halves of the split.
@@ -133,6 +133,11 @@ export function NewSplit({ variant, onSubmitted, ...newProps }: NewSplitProps) {
           {...newProps}
           onSubmitted={(ticket) => onSubmitted({ kind: "Small Change", ticket })}
           trigger={(show) => <MenuItem icon={<StopMark />} label="Small Change" hint="One Ticket, built and landed as it is" onClick={pick(show)} />}
+        />
+        <NewBug
+          {...newProps}
+          onSubmitted={(ticket) => onSubmitted({ kind: "Bug", ticket })}
+          trigger={(show) => <MenuItem icon={<BugMark />} label="Bug" hint="Investigated, then fixed or planned" onClick={pick(show)} />}
         />
       </div>
     </>
