@@ -1,14 +1,25 @@
 // The Keyboard shortcuts: the one table the host's sequence reader reads
 // and the Keyboard shortcuts popup lists.
 
-export type ShortcutAction = "go-inbox" | "go-requirements" | "go-tickets" | "go-board" | "go-activity" | "go-focus" | "new-requirement" | "new-map" | "new-small-change" | "new-bug";
+export type ShortcutAction =
+  | "go-inbox"
+  | "go-requirements"
+  | "go-tickets"
+  | "go-board"
+  | "go-activity"
+  | "go-focus"
+  | "project-picker"
+  | "new-requirement"
+  | "new-map"
+  | "new-small-change"
+  | "new-bug";
 
 export interface Shortcut {
   // keys is the key, or the two keys in order, that run action.
   keys: readonly string[];
   action: ShortcutAction;
   does: string;
-  group: "Go to" | "New";
+  group: "Go to" | "Project" | "New";
 }
 
 // SHORTCUTS are every Keyboard shortcut, in the order the popup lists them.
@@ -19,6 +30,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ["g", "b"], action: "go-board", does: "Board view", group: "Go to" },
   { keys: ["g", "a"], action: "go-activity", does: "Activity view", group: "Go to" },
   { keys: ["g", "f"], action: "go-focus", does: "Focus Mode", group: "Go to" },
+  { keys: ["p"], action: "project-picker", does: "Choose a Project", group: "Project" },
   { keys: ["n", "r"], action: "new-requirement", does: "New Requirement", group: "New" },
   { keys: ["n", "m"], action: "new-map", does: "New Map", group: "New" },
   { keys: ["n", "s"], action: "new-small-change", does: "New Small Change", group: "New" },
