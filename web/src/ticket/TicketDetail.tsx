@@ -9,6 +9,7 @@ import { Markdown } from "../Markdown";
 import { EditForm } from "../edit/EditForm";
 import { NewRetro } from "../requirement/NewRequirement";
 import { RetroList } from "../spec/RetroList";
+import { VerdictChip } from "./VerdictChip";
 import { ActionPanel } from "../panels/ActionPanel";
 import { LatestEventLine } from "../LatestEvent";
 import { LinkBadge } from "./LinkBadge";
@@ -181,6 +182,7 @@ function TicketBody({ project, ticket: t, specLabels, now, reported, openSpec, o
             {l}
           </span>
         ))}
+        <VerdictChip verdict={t.tags.verdict} />
         {t.link && <LinkBadge link={t.link} />}
         <PullRequestBadge pr={t.pull_request} />
         <OpenExternal link={t.link} />

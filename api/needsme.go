@@ -142,6 +142,9 @@ type NeedsMeRow struct {
 	Retro bool `json:"retro,omitempty"`
 	// Bug is set on a Ticket labelled bug, for its badge.
 	Bug bool `json:"bug,omitempty"`
+	// Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+	// without one.
+	Verdict string `json:"verdict,omitempty"`
 	// CIResult is the Ticket's CI result, whatever the reason, or a CI
 	// item's commit's, for the row's badge; left out for a Ticket never
 	// pushed while CI Tracking was on.

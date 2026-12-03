@@ -752,6 +752,9 @@ export interface TicketRow {
   // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
   // any other Ticket.
   stage?: StageName;
+  // Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+  // without one.
+  verdict?: string;
   // BlockedBy is the Ticket's Blockers, including any on another Spec: on
   // a find_tickets row only for a Ticket on a Map (the Map view's edges),
   // on a get_spec row for every Spec kind except Long-lived. Left out
@@ -3139,6 +3142,9 @@ export interface NeedsMeRow {
   retro?: boolean;
   // Bug is set on a Ticket labelled bug, for its badge.
   bug?: boolean;
+  // Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+  // without one.
+  verdict?: string;
   // CIResult is the Ticket's CI result, whatever the reason, or a CI
   // item's commit's, for the row's badge; left out for a Ticket never
   // pushed while CI Tracking was on.

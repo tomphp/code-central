@@ -194,3 +194,29 @@ func TestNeedsMeMarksABugForItsBadge(t *testing.T) {
 		t.Errorf("a Small Change's row: %+v", got[small.ID])
 	}
 }
+
+func TestTheVerdictTagReachesTheNeedsMeRowAndTheFindTicketsRow(t *testing.T) {
+	f := newFixture(t)
+	f.project(t, "acme")
+	bug := submitBug(t, f, brokenLogin)
+	if _, err := f.core.SetTags(ctx, "acme", api.SetTagsInput{Target: api.Ref(bug.ID), Tags: map[string]string{"verdict": "confirmed"}}); err != nil {
+		t.Fatal(err)
+	}
+	f.setState(t, 2, domain.InReview)
+	v, err := f.core.NeedsMe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if row := v.Groups[0].Tickets[0]; row.ID != bug.ID || row.Verdict != "confirmed" {
+		t.Errorf("Needs Me row %+v", row)
+	}
+	rows, err := f.core.FindTickets(ctx, "acme", api.FindTicketsInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rows {
+		if r.ID == bug.ID && r.Verdict != "confirmed" {
+			t.Errorf("find_tickets row %+v", r)
+		}
+	}
+}

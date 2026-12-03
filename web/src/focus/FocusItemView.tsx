@@ -14,7 +14,9 @@ import { Markdown } from "../Markdown";
 import { panelFor } from "../panels/ActionPanel";
 import { QuestionAnswer } from "../panels/round/QuestionAnswer";
 import { PrototypeBadge } from "../ticket/PrototypeBadge";
+import { BugBadge } from "../ticket/BugBadge";
 import { RetroBadge } from "../ticket/RetroBadge";
+import { VerdictChip } from "../ticket/VerdictChip";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import type { FocusItem } from "./session";
 import { Button } from "../controls/Button";
@@ -97,6 +99,8 @@ export function FocusItemView({
         <FocusBadge reason={row.reason} />
         {row.prototype && <PrototypeBadge />}
         {row.retro && <RetroBadge />}
+        {row.bug && <BugBadge />}
+        <VerdictChip verdict={row.verdict} />
       </p>
       {row.id ? (
         <p className="focus-ticket">

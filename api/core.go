@@ -370,6 +370,9 @@ type TicketRow struct {
 	// Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
 	// any other Ticket.
 	Stage domain.StageName `json:"stage,omitempty"`
+	// Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+	// without one.
+	Verdict string `json:"verdict,omitempty"`
 	// BlockedBy is the Ticket's Blockers, including any on another Spec: on
 	// a find_tickets row only for a Ticket on a Map (the Map view's edges),
 	// on a get_spec row for every Spec kind except Long-lived. Left out
