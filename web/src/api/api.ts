@@ -153,6 +153,9 @@ export interface Api {
   // submitSmallChange opens a Ready Ticket on the Project's Small Changes
   // Spec from the human's text, titled by its first line.
   submitSmallChange(project: string, text: string, draft?: boolean): Promise<TicketAcknowledgement>;
+  // submitBug files a Ready Bug on the Project's Bugs Spec from the human's
+  // text, titled by its first line.
+  submitBug(project: string, text: string, draft?: boolean): Promise<TicketAcknowledgement>;
   // newTicket opens a Ready Ticket on spec from the human's text, titled
   // by its first line: New Ticket, offered where the Spec is ticketable.
   newTicket(project: string, spec: string, text: string, draft?: boolean): Promise<TicketAcknowledgement>;

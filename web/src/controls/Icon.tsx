@@ -90,6 +90,16 @@ export function StopMark({ size = 14 }: { size?: number }) {
   );
 }
 
+// BugMark is a body with a leg out each side.
+export function BugMark({ size = 14 }: { size?: number }) {
+  return (
+    <Svg size={size}>
+      <path d="M2 5l3 2M2 11l3-2M14 5l-3 2M14 11l-3-2" />
+      <ellipse cx="8" cy="9" rx="3" ry="4" fill="currentColor" />
+    </Svg>
+  );
+}
+
 // Elbow marks a row as under its parent.
 export function Elbow({ size = 12 }: { size?: number }) {
   return (
