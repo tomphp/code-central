@@ -250,7 +250,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
   const api = useApi();
   const [text, setText] = useState(() => (kind.remember ? storedUnsent(kind.remember) : kind.text ?? ""));
   const ask = !project && projects.length > 1;
-  const [lastProject] = useState(() => (kind.remember && ask ? storedLastProject() : undefined));
+  const [lastProject] = useState(() => (kind.remember ? storedLastProject() : undefined));
   const lastOffered = projects.find((p) => p.key === lastProject)?.key;
   // Until the human picks one, the Project follows the props, so a popup
   // opened before the Projects are read still has one once they are.
@@ -261,11 +261,11 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
   const [straight, setStraight] = useState(false);
   const formId = useId();
 
-  const remember = () => {
+  const recordProject = () => {
     if (kind.remember && ask && chosen) storeLastProject(chosen);
   };
   const close = () => {
-    remember();
+    recordProject();
     onClose();
   };
   const edit = (next: string) => {
@@ -279,7 +279,7 @@ function NewFromTextPopup<R>({ kind, projects, project, onClose, onSubmitted }: 
     kind.submit(api, chosen, text, draft, straight).then(
       (r) => {
         if (kind.remember) clearUnsent(kind.remember);
-        remember();
+        recordProject();
         onSubmitted(r);
       },
       (e: ApiError) => {
