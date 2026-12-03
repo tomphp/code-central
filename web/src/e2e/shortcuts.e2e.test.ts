@@ -1,8 +1,7 @@
 // End-to-end (`make e2e`): Playwright drives a real browser against the UI
-// embedded in the built binary. No browser default takes the Keyboard shortcuts
-// or the popup chords: `n r` opens New Requirement, ⌘⇧↵ saves a draft, ⌘↵
-// submits, and `g b` opens the Board with Back returning to the Inbox. Browser
-// set-up as in round.e2e.test.ts.
+// embedded in the built binary. The human presses `n r`, then ⌘⇧↵ to save a
+// draft and ⌘↵ to submit, and `g b` then Back. Browser set-up as in
+// round.e2e.test.ts.
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { serve, type Service } from "./serve";
@@ -13,6 +12,7 @@ describe("end-to-end: the human drives the UI by keyboard", () => {
   beforeAll(async () => {
     const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
     [svc, browser] = await Promise.all([serve(), chromium.launch(channel ? { channel } : {})]);
+    await svc.agent("/api/projects/create_project", { key: "acme", display_name: "Acme" });
   }, 30_000);
   afterAll(async () => {
     await browser?.close();
@@ -20,7 +20,6 @@ describe("end-to-end: the human drives the UI by keyboard", () => {
   });
 
   it("n r opens New Requirement, ⌘⇧↵ saves a draft and ⌘↵ submits another", async () => {
-    await svc.agent("/api/projects/create_project", { key: "acme", display_name: "Acme" });
     const page = await browser.newPage();
     await page.goto(`${svc.url}/?view=inbox&project=acme`);
     const modal = page.getByRole("dialog", { name: "New requirement" });
@@ -39,9 +38,14 @@ describe("end-to-end: the human drives the UI by keyboard", () => {
     await page.keyboard.press("ControlOrMeta+Enter");
     await modal.waitFor({ state: "detached" });
 
-    const specs = await (await fetch(`${svc.url}/api/p/acme/specs`, { headers: { "X-Code-Central-Actor": "human" } })).json();
-    const titles = (specs.specs ?? specs).map((s: { title: string }) => s.title);
-    expect(titles).toEqual(expect.arrayContaining(["Draft idea", "Real idea"]));
+    const get = async (path: string) => (await fetch(`${svc.url}${path}`, { headers: { "X-Code-Central-Actor": "human" } })).json();
+    const specs: { id: string; title: string }[] = await get("/api/p/acme/specs");
+    const ticketStates = async (title: string) => {
+      const spec = specs.find((s) => s.title === title)!;
+      return (await get(`/api/p/acme/specs/${spec.id.split("-").pop()}`)).tickets.map((t: { state: string }) => t.state);
+    };
+    expect(new Set(await ticketStates("Draft idea"))).toEqual(new Set(["Draft"]));
+    expect(await ticketStates("Real idea")).toContain("Ready");
   }, 30_000);
 
   it("g b opens the Board and Back returns to the Inbox", async () => {
