@@ -5,9 +5,11 @@ import {
   type TicketAction,
   type TicketActions,
   type ChatHandlers,
+  type EventHandlers,
   type FactoryLogHandlers,
   type TranscriptHandlers,
 } from "./api";
+import { shareFeed, type Tabs } from "./share";
 import { OPERATIONS, type OperationInputs, type OperationName } from "./wire.gen";
 import { ApiError, type ChangeEvent, type FactoryLogLine, type ChatOutcome, type Conversation, type ChatItem, type ChatMessage, type HeldSessionEvent } from "./types";
 
@@ -17,6 +19,8 @@ export interface HttpApiOptions {
   // retryMs is how long a feed waits before reconnecting.
   retryMs?: number;
   fetch?: typeof fetch;
+  // tabs, when given, shares the change feed between the browser's tabs.
+  tabs?: Tabs;
 }
 
 // OperationEntry is an Operation Table entry as operate reads it: the
@@ -56,6 +60,14 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     if (res.ok) return JSON.parse(text) as T;
     throw toError(res.status, text);
   }
+
+  const followEvents = (h: EventHandlers) =>
+    follow(doFetch, base + "/api/events", retryMs, {
+      onOpen: h.onOpen,
+      onFrame: (f) => {
+        if (f.data) h.onEvent({ type: f.name, ...JSON.parse(f.data) } as ChangeEvent);
+      },
+    });
 
   // operate sends the operation name's request for input: the path and
   // query from the Operation Table, the body from the input.
@@ -170,13 +182,7 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
       return call("GET", `/api/usage/session?${q}`);
     },
     storage: (project) => operate("get_storage", "", { project }),
-    subscribe: (h) =>
-      follow(doFetch, base + "/api/events", retryMs, {
-        onOpen: h.onOpen,
-        onFrame: (f) => {
-          if (f.data) h.onEvent({ type: f.name, ...JSON.parse(f.data) } as ChangeEvent);
-        },
-      }),
+    subscribe: (h) => (opts.tabs ? shareFeed(opts.tabs, `code-central-events ${base}`, followEvents, h) : followEvents(h)),
     transcript: (project, id, claim) => call("GET", transcriptPath(project, id, claim)),
     subscribeTranscript: (project, id, claim, h) => subscribeTranscript(doFetch, base + transcriptPath(project, id, claim) + "/stream", retryMs, h),
     getChat: (project) => operate("get_chat", project, {}),
