@@ -6,7 +6,7 @@
 import { Count } from "../controls/Count";
 import { useNeedsMe } from "../needsme/context";
 import { useProjectScope } from "../projectScope";
-import { clickTo, hrefFor, type UiLocation } from "../url";
+import { boardPatch, clickTo, hrefFor, type UiLocation } from "../url";
 import { hiddenColumns, needsMeColumn } from "../inbox/groupPreference";
 
 export interface BoardLinkProps {
@@ -18,7 +18,7 @@ export interface BoardLinkProps {
 export function BoardLink({ loc, navigate, className }: BoardLinkProps) {
   const { tickets, reasonOf } = useNeedsMe();
   const { project } = useProjectScope();
-  const to: Partial<UiLocation> = { view: "board", project: loc.project, group: loc.group, hide: undefined, needs: undefined, back: loc };
+  const to = boardPatch(loc);
   const hidden = hiddenColumns();
   const needsMe = needsMeColumn();
   return (
