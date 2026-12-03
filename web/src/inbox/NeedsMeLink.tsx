@@ -4,7 +4,9 @@ import type { NeedsMeRow } from "../api/types";
 import { CIBadge } from "../ticket/CIBadge";
 import { PullRequestBadge } from "../ticket/PullRequestBadge";
 import { PrototypeBadge } from "../ticket/PrototypeBadge";
+import { BugBadge } from "../ticket/BugBadge";
 import { RetroBadge } from "../ticket/RetroBadge";
+import { VerdictChip } from "../ticket/VerdictChip";
 import { TicketLine, type RowLink } from "../ticket/TicketLine";
 
 export function NeedsMeLink({
@@ -64,6 +66,8 @@ export function NeedsMeLink({
     >
       {row.prototype && <PrototypeBadge />}
       {row.retro && <RetroBadge />}
+      {row.bug && <BugBadge />}
+      <VerdictChip verdict={row.verdict} />
       <CIBadge result={row.ci_result} />
       <PullRequestBadge pr={row.pull_request} inRowLink />
       <span className="muted small">{duration(now, row.since)}</span>

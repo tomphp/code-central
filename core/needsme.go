@@ -120,7 +120,7 @@ func (e *evaluation) row(t domain.Ticket, tr ticketReason) api.NeedsMeRow {
 	row := api.NeedsMeRow{
 		Project: key, ID: domain.DisplayID(key, t.Number), Title: t.Title, State: t.State, Reason: tr.reason, Since: tr.since, Link: linkView(t.Link),
 		Requirement: req, Spec: needsMeSpec(e.r, key, t, req), Prototype: slices.Contains(t.Labels, domain.PrototypeLabel),
-		Retro: slices.Contains(t.Labels, domain.RetroLabel), Bug: slices.Contains(t.Labels, domain.BugLabel),
+		Retro: slices.Contains(t.Labels, domain.RetroLabel), Bug: slices.Contains(t.Labels, domain.BugLabel), Verdict: t.Tags[verdictTag],
 		CIResult: e.projectCI().Ticket(t).Result, PullRequest: pullRequestView(homePullRequest(key, t)),
 	}
 	switch tr.reason {

@@ -419,6 +419,7 @@ func (c *Core) ticketRow(r store.Reader, e *evaluation, t domain.Ticket, onMap, 
 		Labels: orEmpty(t.Labels), Blocked: c.blockRule(r, key).blocked(t), Created: t.Created, Updated: t.Updated, Link: linkView(t.Link),
 		CIResult: e.projectCI().Ticket(t).Result, PullRequest: pullRequestView(homePullRequest(key, t)),
 		WaitingForSpec: waitingForSpec(r, e.p, t), Stage: domain.StageOf(t.Labels),
+		Verdict: t.Tags[verdictTag],
 	}
 	row.NeedsMeReason, _ = e.reason(t)
 	if onMap {
