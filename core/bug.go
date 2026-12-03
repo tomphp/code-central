@@ -1,0 +1,56 @@
+package core
+
+import (
+	"context"
+	"slices"
+
+	"github.com/tomoram/code-central/api"
+	"github.com/tomoram/code-central/domain"
+)
+
+// Bugs (Spec code-central-1397). A Bug is a Ticket labelled bug, on the
+// Project's Bugs Spec, a Long-lived Spec: its agent investigates the
+// human's report to a Verdict, then fixes it or plans a fix.
+
+// The Bug Tags: verdict is a Bug's Verdict, and bug names the Bug a
+// Requirement planning its bigger fix came from.
+const (
+	verdictTag = "verdict"
+	bugTag     = "bug"
+)
+
+// verdicts are the values a verdict Tag may take.
+var verdicts = []string{"confirmed", "not-reproduced", "not-a-bug"}
+
+// SubmitBug is submit_bug(text, draft?). It writes, as human whoever
+// calls, a Ready (or with draft, Draft) Ticket labelled bug, titled with
+// the text's first line, with the text as its description, on the Bugs
+// Spec.
+func (c *Core) SubmitBug(_ context.Context, key string, in api.SubmitBugInput) (api.Written[api.TicketView], error) {
+	return c.submitText(key, textSubmit{"a Bug", "submit_bug", bugsSpec, []string{domain.BugLabel}}, in.Text, in.Draft, in.Full)
+}
+
+// checkBugTags checks the Bug Tags in tags, set on a Ticket or, with
+// onSpec, a Spec: a verdict goes only on a Ticket and is one of the
+// verdicts, and a bug Tag is a Ticket ID of the Project.
+func checkBugTags(key string, tags map[string]string, onSpec bool) error {
+	if v, ok := tags[verdictTag]; ok {
+		if onSpec {
+			return api.InvalidField("tags", "%q is a Bug's Verdict; it goes on a Ticket, not a Spec", verdictTag)
+		}
+		if !slices.Contains(verdicts, v) {
+			return api.InvalidField("tags", "%q is not a Verdict; a %q Tag is confirmed, not-reproduced or not-a-bug", v, verdictTag)
+		}
+	}
+	if id, ok := tags[bugTag]; ok {
+		if _, err := api.RefNumber(api.Ref(id), key, "tags"); err != nil {
+			return api.InvalidField("tags", "a %q Tag names a Bug by its Ticket ID, %s-<n> or <n>, not %q", bugTag, key, id)
+		}
+	}
+	return nil
+}
+
+// bugsSpecBody is the Bugs Spec's body.
+const bugsSpecBody = "This Spec holds the Bugs the human opens with Bug in + New. " +
+	"Each is investigated to a Verdict, then fixed or planned; " +
+	"the Tickets for the remediation actions the human picks open here too.\n"

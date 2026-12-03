@@ -45,6 +45,7 @@ describe("the sidebar's top row: + New and Focus", () => {
       expect.stringContaining("Requirement"),
       expect.stringContaining("Map"),
       expect.stringContaining("Small Change"),
+      expect.stringContaining("Bug"),
     ]);
     expect(item("Requirement")).toHaveAccessibleDescription(
       "Grilled into a Spec and Tickets",
@@ -53,6 +54,30 @@ describe("the sidebar's top row: + New and Focus", () => {
       "Charts the decisions to get somewhere",
     );
     expect(item("Small Change")).toHaveAccessibleDescription("One Ticket, built and landed as it is");
+    expect(item("Bug")).toHaveAccessibleDescription("Investigated, then fixed or planned");
+  });
+
+  it("opens Bug's dialog from the menu, and submits to the new Ticket as a Draft or Ready", async () => {
+    const w = await world();
+    await renderApp(w, "/?project=acme");
+    await userEvent.click(menuButton());
+    await userEvent.click(item("Bug"));
+
+    const modal = screen.getByRole("dialog", { name: "New Bug" });
+    const box = within(modal).getByRole("textbox", { name: "Bug" });
+    expect(box).toHaveAttribute("placeholder", "Describe the bug: what you did, what happened, what you expected. The first line becomes the Ticket's title.");
+    expect(within(modal).getByText("Creates a Ready Bug on the Bugs Spec. A Factory investigates it and suggests how to fix it.")).toBeVisible();
+    await userEvent.type(box, "Save does nothing");
+    await userEvent.click(within(modal).getByRole("button", { name: "Save as Draft" }));
+
+    await settle(w);
+    expect(w.calls).toContain("submitBug");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const created = (await w.api.findTickets("acme")).find((t) => t.title === "Save does nothing")!;
+    expect(created.state).toBe("Draft");
+    expect((await w.api.getTicket("acme", created.id)).spec.title).toBe("Bugs");
+    expect(params().get("ticket")).toBe(created.id);
+    expect(params().get("requirement")).toBeNull();
   });
 
   it("opens Small Change's dialog from the menu, and submits to the new Ticket", async () => {
@@ -178,7 +203,11 @@ describe("the sidebar's top row: + New and Focus", () => {
       await userEvent.keyboard("{ArrowDown}");
       expect(item("Small Change")).toHaveFocus();
       await userEvent.keyboard("{ArrowDown}");
+      expect(item("Bug")).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
       expect(item("Requirement")).toHaveFocus();
+      await userEvent.keyboard("{ArrowUp}");
+      expect(item("Bug")).toHaveFocus();
       await userEvent.keyboard("{ArrowUp}");
       expect(item("Small Change")).toHaveFocus();
       await userEvent.keyboard("{ArrowUp}");

@@ -16,10 +16,10 @@ const ImplementationStage = "implementation"
 const MapGuidePrefix = "map-"
 
 // TypeGuide is the guide a reserved type Label gives its Ticket, which
-// carries at most one: a Stage, a Map Ticket type or prototype. ok is
-// false for any other Label.
+// carries at most one: a Stage, a Map Ticket type, prototype, retro or
+// bug. ok is false for any other Label.
 func TypeGuide(l string) (guide string, ok bool) {
-	if l == domain.PrototypeLabel || l == domain.RetroLabel {
+	if l == domain.PrototypeLabel || l == domain.RetroLabel || l == domain.BugLabel {
 		return l, true
 	}
 	if name, ok := strings.CutPrefix(l, domain.WayfinderPrefix); ok && slices.Contains(WayfinderTypes(), NodeType(name)) {
@@ -32,7 +32,8 @@ func TypeGuide(l string) (guide string, ok bool) {
 }
 
 // GuideName names the guide for a Ticket with these Labels: its Stage,
-// map-<type> for a Map Ticket, prototype for a Prototype, or
+// map-<type> for a Map Ticket, prototype, retro or bug for a Ticket so
+// labelled, or
 // ImplementationStage only when it has no reserved type Label.
 func GuideName(labels []string) string {
 	for _, l := range labels {

@@ -13,7 +13,7 @@ import { renderApp as renderAt, scenario, settle } from "../worldTesting";
 
 const renderApp = (w: World) => renderAt(w, "/?view=project-options&project=acme");
 
-const KINDS = ["grilling", "spec", "tickets", "map-chart", "map-grilling", "map-research", "map-task", "prototype", "retro", "implementation"];
+const KINDS = ["grilling", "spec", "tickets", "map-chart", "map-grilling", "map-research", "map-task", "prototype", "retro", "bug", "implementation"];
 
 const page = () => screen.getByRole("main", { name: "Project Options" });
 const models = () => within(page()).getByRole("group", { name: "Models" });

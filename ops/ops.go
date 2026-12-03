@@ -307,6 +307,8 @@ var all = []entry{
 	defined(NewTicket),
 	// Retros (Spec code-central-646).
 	defined(SubmitRetro),
+	// Bugs (Spec code-central-1397).
+	defined(SubmitBug),
 
 	// Options, the human's global preferences (Spec code-central-160).
 	// HTTP only: no MCP tool and no CLI command.

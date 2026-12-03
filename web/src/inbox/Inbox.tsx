@@ -194,7 +194,7 @@ export function Inbox({
             project: scope,
             onSubmitted: (r) =>
               navigate(
-                r.kind === "Small Change"
+                "ticket" in r
                   ? { requirement: undefined, ticket: r.ticket.id }
                   : { list: "requirements", state: undefined, requirement: r.spec.id, ticket: undefined },
               ),

@@ -202,6 +202,9 @@ func (c *Core) CreateTicket(ctx context.Context, key string, in api.CreateTicket
 	if err := checkTagSyntax(in.Tags); err != nil {
 		return api.Written[api.TicketView]{}, err
 	}
+	if err := checkBugTags(key, in.Tags, false); err != nil {
+		return api.Written[api.TicketView]{}, err
+	}
 	var v api.Written[api.TicketView]
 	err := c.store.Update(func(w store.Writer) error {
 		if err := foundation.Writable(w, key); err != nil {
@@ -416,6 +419,7 @@ func (c *Core) ticketRow(r store.Reader, e *evaluation, t domain.Ticket, onMap, 
 		Labels: orEmpty(t.Labels), Blocked: c.blockRule(r, key).blocked(t), Created: t.Created, Updated: t.Updated, Link: linkView(t.Link),
 		CIResult: e.projectCI().Ticket(t).Result, PullRequest: pullRequestView(homePullRequest(key, t)),
 		WaitingForSpec: waitingForSpec(r, e.p, t), Stage: domain.StageOf(t.Labels),
+		Verdict: t.Tags[verdictTag],
 	}
 	row.NeedsMeReason, _ = e.reason(t)
 	if onMap {

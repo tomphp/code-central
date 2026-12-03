@@ -459,7 +459,9 @@ a.link-badge:hover { text-decoration: underline; }
 .model-choice input, .model-choice select { font: inherit; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); }
 
 /* The Prototype badge on a Needs Me row and a Focus Item (Spec 213). */
-.prototype-badge, .retro-badge { color: var(--accent); border-color: var(--accent); white-space: nowrap; }
+.prototype-badge, .retro-badge, .bug-badge { color: var(--accent); border-color: var(--accent); white-space: nowrap; }
+.verdict-danger { color: var(--danger); border-color: var(--danger); white-space: nowrap; }
+.verdict-neutral { color: var(--muted); white-space: nowrap; }
 
 /* Rendered Markdown (ticket 47), sized for a panel rather than a page. */
 .markdown { overflow-wrap: anywhere; }

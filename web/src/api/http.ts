@@ -102,6 +102,7 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     submitPrototype: (project, spec, text) => operate("submit_prototype", project, { spec, text }),
     submitRetro: (project, target, note) => operate("submit_retro", project, { target, ...(note && { note }) }),
     submitSmallChange: (project, text, draft) => operate("submit_small_change", project, { text, ...(draft && { draft }) }),
+    submitBug: (project, text, draft) => operate("submit_bug", project, { text, ...(draft && { draft }) }),
     newTicket: (project, spec, text, draft) => operate("new_ticket", project, { spec, text, ...(draft && { draft }) }),
     specQuestions: (project, spec) => operate("get_spec_questions", project, { spec: numberOf(spec) }),
     search: (project, query) => operate("search", project, { query }),

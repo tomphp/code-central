@@ -752,6 +752,9 @@ export interface TicketRow {
   // Stage is a Stage Ticket's Stage (see domain.StageOf); left out for
   // any other Ticket.
   stage?: StageName;
+  // Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+  // without one.
+  verdict?: string;
   // BlockedBy is the Ticket's Blockers, including any on another Spec: on
   // a find_tickets row only for a Ticket on a Map (the Map view's edges),
   // on a get_spec row for every Spec kind except Long-lived. Left out
@@ -1668,6 +1671,17 @@ export interface NewTicketInput {
 export interface SubmitRetroInput {
   target: string;
   note?: string;
+  // Full asks for the Ticket in place of its Acknowledgement.
+  full?: boolean;
+}
+
+// SubmitBugInput is submit_bug's input: the free text describing the bug,
+// whose first line becomes the Ticket's title.
+export interface SubmitBugInput {
+  text: string;
+  // Draft saves the Bug as Draft, not Ready, so nothing is claimed
+  // until the human moves it to Ready.
+  draft?: boolean;
   // Full asks for the Ticket in place of its Acknowledgement.
   full?: boolean;
 }
@@ -3126,6 +3140,11 @@ export interface NeedsMeRow {
   prototype?: boolean;
   // Retro is set on a Ticket labelled retro, for its badge.
   retro?: boolean;
+  // Bug is set on a Ticket labelled bug, for its badge.
+  bug?: boolean;
+  // Verdict is the Ticket's verdict Tag, for a Bug's chip; left out
+  // without one.
+  verdict?: string;
   // CIResult is the Ticket's CI result, whatever the reason, or a CI
   // item's commit's, for the row's badge; left out for a Ticket never
   // pushed while CI Tracking was on.
@@ -3883,6 +3902,13 @@ export const OPERATIONS = {
     query: {},
     input: "SubmitRetroInput",
   },
+  submit_bug: {
+    method: "POST",
+    path: "/api/p/{key}/submit_bug",
+    bind: {},
+    query: {},
+    input: "SubmitBugInput",
+  },
   get_options: {
     method: "GET",
     path: "/api/options",
@@ -4118,6 +4144,7 @@ export interface OperationInputs {
   submit_small_change: SubmitSmallChangeInput;
   new_ticket: NewTicketInput;
   submit_retro: SubmitRetroInput;
+  submit_bug: SubmitBugInput;
   get_options: EmptyInput;
   set_options: SetOptionsInput;
   get_storage: GetStorageInput;

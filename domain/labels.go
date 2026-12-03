@@ -58,6 +58,9 @@ const PrototypeLabel = "prototype"
 // RetroLabel marks a Ticket as a Retro (ADR 0061).
 const RetroLabel = "retro"
 
+// BugLabel marks a Ticket as a Bug.
+const BugLabel = "bug"
+
 // LongLivedLabel marks a Spec as a Long-lived Spec, one that never
 // finishes, such as a CI Rule's Spec or an Issues Spec.
 const LongLivedLabel = "long-lived"

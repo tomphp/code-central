@@ -29,6 +29,7 @@ export function newestFirst(tickets: ProjectTicket[]): ProjectTicket[] {
 export function kindLabel(t: ProjectTicket): string | undefined {
   if (t.stage) return t.stage;
   if (t.labels.includes("prototype")) return "Prototype";
+  if (t.labels.includes("bug")) return "Bug";
   return t.node_type && t.node_type !== "ticket" ? t.node_type : undefined;
 }
 

@@ -197,9 +197,11 @@ describe("+ New ▾ in Focus Mode's header", () => {
       await userEvent.keyboard("{ArrowDown}");
       expect(item("Small Change")).toHaveFocus();
       await userEvent.keyboard("{ArrowDown}");
+      expect(item("Bug")).toHaveFocus();
+      await userEvent.keyboard("{ArrowDown}");
       expect(item("Requirement")).toHaveFocus();
       await userEvent.keyboard("{ArrowUp}");
-      expect(item("Small Change")).toHaveFocus();
+      expect(item("Bug")).toHaveFocus();
     });
 
     it("closes on Esc and returns focus to ▾", async () => {

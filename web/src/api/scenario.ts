@@ -32,6 +32,7 @@ export interface TicketSeed {
   state?: State;
   description?: string;
   labels?: string[];
+  tags?: Record<string, string>;
 }
 
 // LinkSeed is the external item an Integration links a Ticket or Spec to.
@@ -156,6 +157,7 @@ export class Scenario extends HttpDriver {
       state: state === "Draft" ? "Draft" : "Ready",
       ...(t.description && { description: t.description }),
       ...(t.labels && { labels: t.labels }),
+      ...(t.tags && { tags: t.tags }),
     });
     switch (state) {
       case "Draft":

@@ -649,7 +649,7 @@ Auto-accept lets finished work you would accept anyway skip In Review: when a Ti
 | Grilling outcomes | `grilling` | A finished grilling Stage, which goes on to its spec Stage |
 | Spec recommendation | `spec` | A finished spec Stage, accepted by the choice its agent recommended: Implement or Split into Tickets |
 | Tickets Stage | `tickets` | A finished tickets Stage, so the Tickets it wrote are built |
-| Implementation results | `implementation` | Every other finished Ticket: feature work, a Small Change, CI fix, CI Rule and Incoming Issue Tickets, and `Implement:` Tickets |
+| Implementation results | `implementation` | Every other finished Ticket: feature work, a Small Change, a Bug's fix, CI fix, CI Rule and Incoming Issue Tickets, and `Implement:` Tickets |
 | Merge results | `merge` | A Spec merge Ticket only, the one Code Central opens when a Spec Branch conflicts with the base |
 
 Prototypes and Map Tickets have no kind and are never auto-accepted. An auto-accepted Ticket goes where your own accept would take it, Accepted when its finish named a branch and Done otherwise, and the Move is recorded as yours with its cause, so the Factory lands it, CI Tracking gates it and Land per Spec gathers it unchanged. An auto-accepted Implement on a Requirement whose tickets Stage is still Draft creates its implementation Ticket as Draft. A spec Stage already In Review from before recommendations existed stays for you to accept.

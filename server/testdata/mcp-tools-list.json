@@ -583,7 +583,7 @@
       "additionalProperties": false,
       "properties": {
         "stage": {
-          "description": "The guide's name: the Ticket's Stage Label without stage:, map-<type> for a Wayfinder Label wayfinder:<type>, prototype, retro, or implementation when it has none of these.",
+          "description": "The guide's name: the Ticket's Stage Label without stage:, map-<type> for a Wayfinder Label wayfinder:<type>, prototype, retro, bug, or implementation when it has none of these.",
           "enum": [
             "grilling",
             "spec",
@@ -594,6 +594,7 @@
             "map-task",
             "prototype",
             "retro",
+            "bug",
             "implementation"
           ],
           "type": "string"
@@ -1212,6 +1213,31 @@
       "required": [
         "target",
         "tags"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "submit_bug",
+    "description": "Report a Bug: a Ready Ticket labelled bug on the Project's Bugs Spec, titled with the text's first line and carrying the text as its description, which a Factory investigates to a Verdict before fixing it or planning a fix; returns its acknowledgement, or the Ticket with full.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "draft": {
+          "description": "Save the Bug as Draft instead of Ready, so nothing is claimed until the human moves it to Ready.",
+          "type": "boolean"
+        },
+        "full": {
+          "description": "Return the whole Ticket instead of the acknowledgement.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "The bug: what happens, what should happen and how to make it happen, in Markdown; its first line becomes the Ticket's title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
       ],
       "type": "object"
     }
