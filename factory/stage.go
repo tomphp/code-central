@@ -72,15 +72,29 @@ func runs(guide string) bool {
 	return ok
 }
 
+// landingCommits is what the claim intro tells a Ticket whose branch
+// lands about committing, by its guide's name.
+var landingCommits = map[string]string{
+	api.ImplementationStage: "Commit on this branch only, with no push and no PR, and finish the Ticket when it is done.",
+	domain.BugLabel:         "Commit nothing while you investigate. Only after the human picks \"Fix it now\", commit the fix on this branch only, with no push and no PR. `finish` with `branch` and `commit` only when you have committed a fix, and with no branch otherwise.",
+}
+
+// landsItsBranch reports whether a Ticket with the named guide works on a
+// branch that lands: implementation, and a Bug, when it commits a fix.
+func landsItsBranch(guide string) bool {
+	_, ok := landingCommits[guide]
+	return ok
+}
+
 // workBranch is the branch a Ticket with the named guide works on: its
-// own ID for implementation, and for a Bug, which lands when it commits a
-// fix, and prototype/<ticket> for a Prototype or research/<ticket> for a
-// Map's research, which are local and never land. Any other guide works
-// detached, on no branch.
+// own ID when the branch lands (landsItsBranch), and prototype/<ticket>
+// for a Prototype or research/<ticket> for a Map's research, which are
+// local and never land. Any other guide works detached, on no branch.
 func workBranch(guide, ticket string) string {
-	switch guide {
-	case api.ImplementationStage, domain.BugLabel:
+	if landsItsBranch(guide) {
 		return ticket
+	}
+	switch guide {
 	case domain.PrototypeLabel:
 		return domain.PrototypeLabel + "/" + ticket
 	case mapResearch:
@@ -163,15 +177,15 @@ func (f *factory) rebases(ctx context.Context, conflicts []conflict) bool {
 }
 
 // conflictFiles is the files merging target's tip in r into the Ticket's
-// existing branch in r conflicts in, for a Ticket whose branch lands (an
-// implementation Ticket or a Bug); none for any other, for a branch not
-// yet cut (but a Spec merge Ticket's, checked at the Spec Branch), or
-// when the merge is clean.
+// existing branch in r conflicts in, for a Ticket whose branch lands
+// (landsItsBranch); none for any other, for a branch not yet cut (but a
+// Spec merge Ticket's, checked at the Spec Branch), or when the merge is
+// clean.
 func (f *factory) conflictFiles(r *repository, target, stage string, tk api.TicketView) []string {
-	branch := workBranch(stage, tk.ID)
-	if branch != tk.ID {
+	if !landsItsBranch(stage) {
 		return nil
 	}
+	branch := workBranch(stage, tk.ID)
 	head, err := r.git.Commit("refs/heads/" + branch)
 	if err != nil {
 		// A Spec merge Ticket, marked or one opened before the mark, has
@@ -328,10 +342,8 @@ func claimIntro(h harness.Prompts, c claim, stage, wt string) string {
 	fmt.Fprintf(&b, "Ticket: %s\nClaim: %s\n\n", c.Ticket, c.ClaimID)
 	claimed := fmt.Sprintf("The Factory has already claimed this Ticket for you: Claim %s is yours, so don't call claim, and pass %s as claim_id on every write that needs it.", c.ClaimID, c.ClaimID)
 	switch branch := workBranch(stage, c.Ticket); stage {
-	case api.ImplementationStage:
-		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree on branch %s. %s Commit on this branch only, with no push and no PR, and finish the Ticket when it is done.", branch, claimed)
-	case domain.BugLabel:
-		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree on branch %s. %s Commit nothing while you investigate. Only after the human picks \"Fix it now\", commit the fix on this branch only, with no push and no PR. `finish` with `branch` and `commit` only when you have committed a fix, and with no branch otherwise.", branch, claimed)
+	case api.ImplementationStage, domain.BugLabel:
+		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree on branch %s. %s %s", branch, claimed, landingCommits[stage])
 	case domain.PrototypeLabel:
 		fmt.Fprintf(&b, "You are running under code-central-factory, in this Ticket's own worktree, %s, on the local branch %s. %s Commit on this branch only, with no push and no PR. Record the prototype Tag as `%s@<commit> %s`, with the branch's head commit; open the first Round with a \"Try it\" Question; and finish with no branch, since a Prototype never lands.", wt, branch, claimed, branch, wt)
 	case mapResearch:
