@@ -1,10 +1,12 @@
 // The Project picker of a full-width view: a menu like Columns ▾ that lists
 // All Projects, the current Projects, then the Archived ones under a heading,
 // each with its Factory Status mark and Project ribbon, and the chosen Project
-// when it isn't known. It is a single-select listbox.
+// when it isn't known. It is a single-select listbox; `p` opens the same
+// list in the Project picker popup.
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { ProjectRow } from "../api/types";
 import { FactoryStatusMark } from "../factory/FactoryStatus";
+import { keysOf } from "../shortcuts/table";
 import { Button } from "./Button";
 import { Caret } from "./Icon";
 import { ProjectRibbon } from "./ProjectRibbon";
@@ -20,7 +22,7 @@ export interface ProjectPickerProps {
 }
 
 // PickerEntry is one option: a Project (none for All Projects) or a bare key.
-interface PickerEntry {
+export interface PickerEntry {
   key: string | undefined;
   name: string;
   project?: ProjectRow;
@@ -29,9 +31,12 @@ interface PickerEntry {
 const byName = (a: ProjectRow, b: ProjectRow) =>
   a.display_name.localeCompare(b.display_name, undefined, { sensitivity: "base" }) || a.key.localeCompare(b.key);
 
-// pickerEntries orders the picker's options: All Projects, the current
-// Projects, the Archived ones, then the chosen key when no Project has it.
-function pickerEntries(projects: ProjectRow[], value: string | undefined, withoutAll: boolean | undefined) {
+export type PickerGroups = Record<"all" | "current" | "archived" | "unknown", PickerEntry[]>;
+
+// pickerEntries orders the options of the picker and its popup: All
+// Projects, the current Projects, the Archived ones, then the chosen key
+// when no Project has it.
+export function pickerEntries(projects: ProjectRow[], value: string | undefined, withoutAll: boolean | undefined): PickerGroups {
   const entry = (p: ProjectRow): PickerEntry => ({ key: p.key, name: p.display_name, project: p });
   return {
     all: withoutAll ? [] : [{ key: undefined, name: "All Projects" }],
@@ -82,13 +87,6 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
     } else if (e.key === "Tab") setOpen(false);
   };
 
-  const mark = (e: PickerEntry) => (
-    <>
-      {e.project && !e.project.archived && <FactoryStatusMark status={e.project.factory_status} />}
-      {e.project && <ProjectRibbon projectKey={e.project.key} />}
-      {e.name}
-    </>
-  );
   const option = (e: PickerEntry) => {
     const i = entries.indexOf(e);
     return (
@@ -100,7 +98,7 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
         className={i === active ? "active" : undefined}
         onClick={() => choose(e)}
       >
-        {mark(e)}
+        <PickerEntryLabel entry={e} />
         <span className="check" aria-hidden="true">
           {i === chosen ? "✓" : ""}
         </span>
@@ -121,9 +119,11 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-labelledby={`${labelId} ${buttonId}`}
+          aria-keyshortcuts={keysOf("project-picker")}
           onClick={() => setOpen((o) => !o)}
         >
-          <span className="project-choice">{chosen >= 0 ? mark(entries[chosen]) : "All Projects"}</span> <Caret />
+          <span className="project-choice">{chosen >= 0 ? <PickerEntryLabel entry={entries[chosen]} /> : "All Projects"}</span> <Caret />
+          <kbd aria-hidden="true">{keysOf("project-picker")}</kbd>
         </Button>
         {open && (
           <div
@@ -150,5 +150,17 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
         )}
       </div>
     </div>
+  );
+}
+
+// PickerEntryLabel shows an option: its Factory Status mark unless it is
+// Archived, its Project ribbon and its name.
+export function PickerEntryLabel({ entry }: { entry: PickerEntry }) {
+  return (
+    <>
+      {entry.project && !entry.project.archived && <FactoryStatusMark status={entry.project.factory_status} />}
+      {entry.project && <ProjectRibbon projectKey={entry.project.key} />}
+      {entry.name}
+    </>
   );
 }
