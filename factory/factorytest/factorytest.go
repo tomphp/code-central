@@ -1466,3 +1466,10 @@ func (b *buffer) String() string {
 	defer b.mu.Unlock()
 	return b.b.String()
 }
+
+// SetMergeCheck turns the Project's Merge Check on or off.
+func (h *Rig) SetMergeCheck(on bool) {
+	h.t.Helper()
+	_, err := h.Human().SetMergeCheck(context.Background(), h.Project, api.SetMergeCheckInput{On: on})
+	must(h.t, err)
+}

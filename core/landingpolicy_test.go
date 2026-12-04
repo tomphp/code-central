@@ -31,7 +31,7 @@ func TestARepositorysLandingPolicy(t *testing.T) {
 							}
 							ps := landingPolicies(p)
 							for name, localOnly := range map[string]bool{"acme": false, "web": false, "notes": true} {
-								if got, want := ps.In(name), domain.NewLandingPolicy(em, ep && !localOnly, lps, rebase, ci); got != want {
+								if got, want := ps.In(name), domain.NewLandingPolicy(em, ep && !localOnly, lps, rebase, ci, false); got != want {
 									t.Errorf("%s's policy under (default %s, push %v, own %+v, land per spec %v, rebase %v, ci %v) = %+v, want %+v", name, m, push, own, lps, rebase, ci, got, want)
 								}
 							}

@@ -68,6 +68,8 @@ type projectFile struct {
 	CheckCommand string `yaml:"check_command,omitempty"`
 	// ParallelTurns is left out until the human sets it.
 	ParallelTurns int `yaml:"parallel_turns,omitempty"`
+	// MergeCheck is left out while it is off.
+	MergeCheck bool `yaml:"merge_check,omitempty"`
 	// Permissions is left out until the human saves them.
 	Permissions *permissionsFile `yaml:"permissions,omitempty"`
 	// ManagedFactory is left out until the human sets it up.
@@ -904,7 +906,7 @@ func projectFileOf(r domain.Project) projectFile {
 	return projectFile{Key: r.Key, DisplayName: r.DisplayName, Created: formatTime(r.Created), Mode: string(r.Mode), Archived: formatOptionalTime(r.Archived), Landing: encodeLanding(r.Landing), CI: encodeCI(r.CI),
 		GitHubIssues: encodeGitHubIssues(r.GitHubIssues), AzureBoards: encodeAzureBoards(r.AzureBoards), Models: encodeModels(r.Models),
 		ReportedModels: encodeReportedModels(r.ReportedModels), StageGuides: encodeStageGuides(r.StageGuides), FocusKindsOff: r.FocusKindsOff, CIResponses: encodeCIResponses(r.CIResponses), CIFixesSpec: r.CIFixesSpec, SmallChangesSpec: r.SmallChangesSpec, RetrosSpec: r.RetrosSpec, BugsSpec: r.BugsSpec, AutoAccept: encodeAutoAccept(r.AutoAccept),
-		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, Permissions: encodePermissions(r.Permissions), ManagedFactory: encodeManagedFactory(r.ManagedFactory), Repositories: encodeRepositories(r.Repositories)}
+		CheckCommand: r.CheckCommand, ParallelTurns: r.ParallelTurns, MergeCheck: r.MergeCheck, Permissions: encodePermissions(r.Permissions), ManagedFactory: encodeManagedFactory(r.ManagedFactory), Repositories: encodeRepositories(r.Repositories)}
 }
 
 func encodePermissions(p *domain.Permissions) *permissionsFile {
@@ -1579,6 +1581,7 @@ func projectOf(pf projectFile) (domain.Project, *LoadError) {
 	p.BugsSpec = pf.BugsSpec
 	p.CheckCommand = pf.CheckCommand
 	p.ParallelTurns = pf.ParallelTurns
+	p.MergeCheck = pf.MergeCheck
 	if p.Permissions, at, err = decodePermissions(pf.Permissions); err != nil {
 		return fail("permissions"+at, err.Error())
 	}

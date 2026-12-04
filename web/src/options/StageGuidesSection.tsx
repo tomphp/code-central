@@ -41,10 +41,10 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
   );
 }
 
-// StageGuideCheckbox is one Stage Guides checkbox with its hint and its own
+// StageGuideCheckbox is one Project checkbox with its hint and its own
 // Save; stored reads its value from the Project and save resolves to the
 // Project as it now stands.
-function StageGuideCheckbox({
+export function StageGuideCheckbox({
   label,
   project,
   stored,

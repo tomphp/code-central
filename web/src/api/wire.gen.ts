@@ -536,6 +536,9 @@ export interface ProjectView {
   // ParallelTurns is the most Claim Turns each of the Project's
   // Factories runs at once: the saved value, else 3.
   parallel_turns: number;
+  // MergeCheck is whether the Factory runs the Check Command on a real
+  // merge's tree before it advances a Base.
+  merge_check: boolean;
   // Permissions are the Permission Rules that apply to the Project's
   // Turns: the saved ones, else the defaults.
   permissions: PermissionsView;
@@ -1476,6 +1479,15 @@ export interface SetCheckCommandInput {
 // full?): the most Claim Turns each of the Project's Factories runs at once.
 export interface SetParallelTurnsInput {
   parallel_turns: number;
+  // Full asks for the Project in place of the Acknowledgement.
+  full?: boolean;
+}
+
+// SetMergeCheckInput is the human's set_merge_check(on, full?): whether
+// the Project's Factories run the Check Command on a real merge's tree
+// before they advance a Base.
+export interface SetMergeCheckInput {
+  on?: boolean;
   // Full asks for the Project in place of the Acknowledgement.
   full?: boolean;
 }
@@ -3810,6 +3822,13 @@ export const OPERATIONS = {
     query: {},
     input: "SetParallelTurnsInput",
   },
+  set_merge_check: {
+    method: "POST",
+    path: "/api/p/{key}/set_merge_check",
+    bind: {},
+    query: {},
+    input: "SetMergeCheckInput",
+  },
   set_permissions: {
     method: "POST",
     path: "/api/p/{key}/set_permissions",
@@ -4211,6 +4230,7 @@ export interface OperationInputs {
   set_focus_kinds: SetFocusKindsInput;
   set_check_command: SetCheckCommandInput;
   set_parallel_turns: SetParallelTurnsInput;
+  set_merge_check: SetMergeCheckInput;
   set_permissions: SetPermissionsInput;
   set_managed_factory: SetManagedFactoryInput;
   remove_managed_factory: ManagedFactoryInput;

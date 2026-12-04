@@ -15,10 +15,10 @@ func at(m int) time.Time { return t0.Add(time.Duration(m) * time.Minute) }
 // The Landing Policies, each with CI Tracking on: the CI gate holds under
 // gate alone.
 var (
-	gate        = domain.NewLandingPolicy(domain.LandingMerge, true, false, false, true)
-	branch      = domain.NewLandingPolicy(domain.LandingBranch, true, false, false, true)
-	pullRequest = domain.NewLandingPolicy(domain.LandingPullRequest, true, false, false, true)
-	untracked   = domain.NewLandingPolicy(domain.LandingPullRequest, true, false, false, false)
+	gate        = domain.NewLandingPolicy(domain.LandingMerge, true, false, false, true, false)
+	branch      = domain.NewLandingPolicy(domain.LandingBranch, true, false, false, true, false)
+	pullRequest = domain.NewLandingPolicy(domain.LandingPullRequest, true, false, false, true, false)
+	untracked   = domain.NewLandingPolicy(domain.LandingPullRequest, true, false, false, false, false)
 )
 
 // watched is the Repository name under policy, which CI Tracking and the

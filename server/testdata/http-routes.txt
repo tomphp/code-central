@@ -104,6 +104,7 @@ set_github_issues	POST	/api/p/{key}/set_github_issues
 set_landing_method	POST	/api/p/{key}/set_landing_method
 set_landing_order	POST	/api/p/{key}/set_landing_order
 set_managed_factory	POST	/api/p/{key}/set_managed_factory
+set_merge_check	POST	/api/p/{key}/set_merge_check
 set_model_assignment	POST	/api/p/{key}/set_model_assignment
 set_models	POST	/api/p/{key}/set_models
 set_options	POST	/api/set_options

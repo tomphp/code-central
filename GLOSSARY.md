@@ -65,12 +65,16 @@ A Project's colour bar, whose colour is fixed by the Project's Key, so a Project
 _Avoid_: colour bar, project colour
 
 **Project Options**:
-The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns, Permissions and the Managed Factory, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
+The page where the human sets a Project's settings, such as its Landing Method, CI Tracking, GitHub Issues, Models, Stage Guides, Auto-accept, Focus, Check Command and, in its Factories section, Parallel Turns, Merge Check, Permissions and the Managed Factory, with Auto-fix in its CI section, and its Repositories section, where the human sets the Project's Check Command, adds and removes the Project's Repositories (the CLI does the same) and, in each Repository's row, sets its Own Landing, Push remote, Check Command and CI choice. Unlike an Option, what it sets belongs to one Project.
 _Avoid_: Project settings, preferences, config
 
 **Parallel Turns**:
 The most Claim Turns each of a Project's Factories runs at once. It is set in the Factories section of Project Options, from 1 to 20, and is 3 until the human sets it. Chat replies don't count toward it. A Factory reads it on every poll, and saving it wakes the Project's Factories. Lowering it stops no running Turn: the Factory just starts none until it is under the new limit.
 _Avoid_: parallelism, concurrency, max parallel, slots, `--parallel`
+
+**Merge Check**:
+A Project setting, off until the human turns it on in the Factories section of Project Options, that has the Factory run a Repository's Check Command on the tree of a merge it made before it advances the Base to it. A failing check leaves the Base where it was and sends the Ticket back to Ready with the output. Only a real merge is checked, not a fast-forward, work already on the Base, a merge onto a Base that hasn't moved, or a Repository whose landing waits on CI (the CI gate), nor one with no Check Command. A Factory reads it on every poll, and saving it wakes the Project's Factories.
+_Avoid_: merge test, pre-merge check, land check
 
 **Permissions**:
 A Project's two lists of Permission Rules: what its Turns may do without asking (allow) and what they may never do (deny). They are set in the Factories section of Project Options, by the human alone, and are the defaults (allow `write`, `read` and `shell(git:*)`, deny `shell(git push:*)`) until the human sets them. Every Harness applies them, translating each rule into its own flags. The Factory also adds a rule to the allow list when the human answers a denial Round "allow for project". A Factory reads them on every poll, and saving them wakes the Project's Factories. What every Turn needs, the Check Commands and the Code Central MCP server, is allowed outside the lists.

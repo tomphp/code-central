@@ -278,6 +278,10 @@ var writesOnAcme = map[string]func(f fixture) error{
 		_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
 		return err
 	},
+	"set_merge_check": func(f fixture) error {
+		_, err := f.core.SetMergeCheck(human, "acme", api.SetMergeCheckInput{On: true})
+		return err
+	},
 	"set_managed_factory": func(f fixture) error {
 		_, err := f.core.SetManagedFactory(human, "acme", api.SetManagedFactoryInput{Host: "laptop", Path: "/src/acme"})
 		return err
