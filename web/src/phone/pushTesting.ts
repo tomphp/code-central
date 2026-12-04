@@ -11,8 +11,11 @@ export const PUSH_SUBSCRIPTION: BrowserPushSubscription = {
   keys: { p256dh: "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU", auth: "BwcHBwcHBwcHBwcHBwcHBw" },
 };
 
+// IPHONE and IPAD are Safari's user agents on each; an iPad's says Mac.
 export const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Mobile/15E148 Safari/604.1";
+export const IPAD = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15";
 
+// FakePushBrowser is a browser that can push, opened from the Home Screen.
 export class FakePushBrowser implements PushWindow {
   readonly navigator: PushWindow["navigator"];
   readonly PushManager = class {};
@@ -25,7 +28,7 @@ export class FakePushBrowser implements PushWindow {
   key?: Uint8Array;
   private made = 0;
 
-  constructor(userAgent = IPHONE) {
+  constructor(userAgent = IPHONE, maxTouchPoints = 5) {
     const manager: PushManagerHandle = {
       getSubscription: async () => this.subscription ?? null,
       subscribe: async ({ applicationServerKey }) => {
@@ -35,7 +38,7 @@ export class FakePushBrowser implements PushWindow {
         return (this.subscription = this.handle(`${PUSH_SUBSCRIPTION.endpoint.replace(/\d+$/, "")}${++this.made}`));
       },
     };
-    this.navigator = { userAgent, standalone: true, serviceWorker: { ready: Promise.resolve({ pushManager: manager }) } };
+    this.navigator = { userAgent, maxTouchPoints, standalone: true, serviceWorker: { ready: Promise.resolve({ pushManager: manager }) } };
   }
 
   private handle(endpoint: string): PushSubscriptionHandle {

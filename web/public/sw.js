@@ -24,19 +24,35 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// UNREACHABLE are tailscale serve's answers when Code Central isn't.
+const UNREACHABLE = [502, 503, 504];
+
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE)));
+  const offline = () => caches.match(OFFLINE);
+  event.respondWith(
+    fetch(event.request).then((response) => (UNREACHABLE.includes(response.status) ? offline() : response), offline),
+  );
 });
+
+// A push must show a Notification, so one the payload lacks is a plain one.
+const PLAIN = { title: "Code Central", body: "Something needs you.", navigate: "/?view=focus" };
 
 // The payload is Declarative Web Push's: {web_push: 8030, notification}.
 self.addEventListener("push", (event) => {
-  const n = event.data?.json().notification;
-  if (!n) return;
+  const n = notificationOf(event.data);
   event.waitUntil(
     self.registration.showNotification(n.title, { body: n.body, tag: n.tag, silent: n.silent, data: { navigate: n.navigate } }),
   );
 });
+
+function notificationOf(data) {
+  try {
+    return data.json().notification ?? PLAIN;
+  } catch {
+    return PLAIN;
+  }
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

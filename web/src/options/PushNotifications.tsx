@@ -8,11 +8,13 @@ import { ago } from "../format";
 import { useApi, usePhone } from "../live";
 import { pushOf, type PushWindow } from "../phone/push";
 
+// PushNotificationsProps carry the browser that gets Push Notifications and the clock.
 export interface PushNotificationsProps {
   pushWindow: PushWindow;
   now: () => Date;
 }
 
+// PushNotifications is the Push notifications block.
 export function PushNotifications({ pushWindow, now }: PushNotificationsProps) {
   const api = useApi();
   const phone = usePhone();
@@ -33,7 +35,7 @@ export function PushNotifications({ pushWindow, now }: PushNotificationsProps) {
   const view = phone.data;
   const onHere = !!view?.push.on && view.push.endpoint === mine;
 
-  const act = (work: () => Promise<unknown>) => {
+  const attempt = (work: () => Promise<unknown>) => {
     setBusy(true);
     work().then(
       () => setError(undefined),
@@ -41,13 +43,13 @@ export function PushNotifications({ pushWindow, now }: PushNotificationsProps) {
     ).finally(() => setBusy(false));
   };
   const turnOn = () =>
-    act(async () => {
+    attempt(async () => {
       const subscription = await push.subscribe(view!.vapid_public_key);
       setMine(subscription.endpoint);
       await api.setPushSubscription({ subscription, device: push.device });
     });
   const turnOff = () =>
-    act(async () => {
+    attempt(async () => {
       await push.unsubscribe();
       setMine(undefined);
       await api.clearPushSubscription();

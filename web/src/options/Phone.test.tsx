@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { newWorld, type World } from "../api/core/core";
 import { ApiError } from "../api/types";
 import { NEED_HOME_SCREEN, NEED_PUSH_API, PERMISSION_REFUSED, type PushWindow } from "../phone/push";
-import { FakePushBrowser, noPushAPI, notInstalled, PUSH_SUBSCRIPTION } from "../phone/pushTesting";
+import { FakePushBrowser, IPAD, noPushAPI, notInstalled, PUSH_SUBSCRIPTION } from "../phone/pushTesting";
 import { renderApp, settle } from "../worldTesting";
 
 const phone = () => screen.getByRole("region", { name: "Phone" });
@@ -49,6 +49,12 @@ describe("the Push notifications block", () => {
     expect((await w.api.phone()).push).toMatchObject({ on: true, device: "iPhone", endpoint: browser.subscription!.endpoint });
     expect(state()).toHaveTextContent("On for this device, turned on just now.");
     expect(button("Turn off")).toBeEnabled();
+  });
+
+  it("names an iPad, whose Safari says it is a Mac, by its touch screen", async () => {
+    const w = await open(new FakePushBrowser(IPAD, 5));
+    await tap(w, "Turn on for this device");
+    expect((await w.api.phone()).push.device).toBe("iPad");
   });
 
   it("turns off: this device unsubscribes and the Push Subscription goes", async () => {
@@ -114,13 +120,11 @@ describe("the Push notifications block", () => {
 
   it("shows the last Push Notification that failed, and why", async () => {
     const w = await newWorld();
-    const phoneRead = w.api.phone.bind(w.api);
-    vi.spyOn(w.api, "phone").mockImplementation(async () => ({
-      ...(await phoneRead()),
-      last_failure: { when: new Date(w.now().getTime() - 2 * 60 * 60 * 1000).toISOString(), status: 410, error: "Gone" },
-    }));
+    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "iPhone" });
+    w.failPush(503, "Service Unavailable");
+    w.advance(2 * 60 * 60 * 1000);
     await renderApp(w, "/?view=options", w.api, new FakePushBrowser());
-    expect(push()).toHaveTextContent("The last Push Notification failed 2h ago: 410 Gone");
+    expect(push()).toHaveTextContent("The last Push Notification failed 2h ago: 503 Service Unavailable");
   });
 
   it("says to add Code Central to the Home Screen on iOS before it is installed, in place of the button", async () => {

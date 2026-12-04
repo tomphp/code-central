@@ -204,6 +204,17 @@ func (w *World) AppendFactoryLog(key, line string) {
 	w.core.FactoryLog().Append(key, line)
 }
 
+// FailPush has the push service refuse a Push Notification to the Push
+// Subscription with status, 0 for no response, and why, as the Web Push
+// Sender reports it.
+func (w *World) FailPush(status int, why string) {
+	phone, err := w.core.Phone().Get(api.WithActor(context.Background(), api.Human))
+	if err != nil {
+		panic(err) // the memory Store reads
+	}
+	w.core.Phone().Failed(phone.Push.Endpoint, status, why)
+}
+
 // PostSessionEventsOn posts a session's Session Events to the service on
 // host, as a Factory reporting to it does: the world's own service on
 // Host, or another service on the same Store, which then holds the

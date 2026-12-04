@@ -3,11 +3,13 @@
 import type { PushWindow } from "../phone/push";
 import { PushNotifications } from "./PushNotifications";
 
+// PhoneSectionProps carry the browser that gets Push Notifications and the clock.
 export interface PhoneSectionProps {
   pushWindow: PushWindow;
   now: () => Date;
 }
 
+// PhoneSection is the Phone section, after the other Options.
 export function PhoneSection({ pushWindow, now }: PhoneSectionProps) {
   return (
     <section className="option phone" aria-labelledby="option-phone">

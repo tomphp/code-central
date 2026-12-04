@@ -28,9 +28,9 @@ interface FakeWindow {
 }
 
 // worker runs sw.js with network answering fetches, and returns its scope.
-function worker(network: (url: string) => Promise<string> = (url) => Promise.resolve(`page ${url}`)) {
+function worker(network: (url: string) => Promise<string | { status: number }> =(url) => Promise.resolve(`page ${url}`)) {
   const handlers = new Map<string, Handler>();
-  const cached = new Map<string, string>();
+  const cached = new Map<string, unknown>();
   const shown: { title: string; options: unknown }[] = [];
   const windows: FakeWindow[] = [];
   const opened: string[] = [];
@@ -93,6 +93,14 @@ describe("the service worker", () => {
     expect(await sw.dispatch("fetch", navigation(`${ORIGIN}/?view=focus`))).toBe("page /offline.html");
   });
 
+  it.each([502, 503, 504])("answers a navigation that tailscale serve can't pass on, %i, with the offline page", async (status) => {
+    let up = true;
+    const sw = worker((url) => Promise.resolve(up ? `page ${url}` : { status }));
+    await sw.dispatch("install");
+    up = false;
+    expect(await sw.dispatch("fetch", navigation(`${ORIGIN}/?view=focus`))).toBe("page /offline.html");
+  });
+
   it("leaves API calls and other requests to the browser", async () => {
     const sw = worker();
     expect(await sw.dispatch("fetch", { request: { mode: "cors", url: `${ORIGIN}/api/operations/inbox` } })).toBeUndefined();
@@ -105,6 +113,16 @@ describe("the service worker", () => {
     expect(sw.shown).toEqual([
       { title: "#12 needs you", options: { body: "A Round", tag: "cc-12", silent: false, data: { navigate: TICKET } } },
     ]);
+  });
+
+  it.each([
+    ["no payload", undefined],
+    ["a payload that isn't JSON", { json: () => JSON.parse("Something needs you") }],
+    ["a payload with no Notification", { json: () => ({}) }],
+  ])("shows a plain Notification for %s, as a push must show one", async (_, data) => {
+    const sw = worker();
+    await sw.dispatch("push", { data });
+    expect(sw.shown).toEqual([{ title: "Code Central", options: expect.objectContaining({ data: { navigate: "/?view=focus" } }) }]);
   });
 
   it("brings an open window of the app to the tapped Notification's path", async () => {

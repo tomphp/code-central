@@ -31,6 +31,7 @@ interface CoreModule {
   reportManagedFactoryRun(id: number, key: string, host: string, restarts: number, lastLine: string, nextStartISO: string): void;
   failManagedFactory(id: number, key: string, reason: string): void;
   appendFactoryLog(id: number, key: string, line: string): void;
+  failPush(id: number, status: number, why: string): void;
   postSessionEventsOn(id: number, host: string, sessionId: string, eventsJSON: string): void;
   dropStreams(id: number): void;
   transcriptStreams(id: number): number;
@@ -339,6 +340,12 @@ export class World {
   // does for each line its Managed Factory writes.
   appendFactoryLog(key: string, line: string) {
     this.live().appendFactoryLog(this.id, key, line);
+  }
+
+  // failPush has the push service refuse a Push Notification to the Push
+  // Subscription with status, 0 for no response, and why.
+  failPush(status: number, why: string) {
+    this.live().failPush(this.id, status, why);
   }
 
   // postSessionEventsOn posts a session's Session Events to the service on
