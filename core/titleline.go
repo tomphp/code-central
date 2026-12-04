@@ -5,8 +5,14 @@ import (
 	"unicode"
 )
 
+// The Title line (Spec code-central-1480): a title made from free text is
+// its first line, clipped to its first sentence or at a word when long.
+
 // maxTitle is the most characters a Title line has.
 const maxTitle = 80
+
+// clipWidth is the most characters a clipped line keeps before its "…".
+const clipWidth = maxTitle - 1
 
 // titleLine is the text's Title line: its first non-blank line, without
 // any Markdown heading marks, clipped; empty when the text is blank.
@@ -32,13 +38,12 @@ func clipTitle(line string) string {
 	if s, ok := firstSentence(r); ok {
 		return s
 	}
-	cut := maxTitle - 1
-	if i := lastSpace(r[:cut+1]); i > 0 {
-		if head := strings.TrimRightFunc(string(r[:i]), endsClause); head != "" {
+	if i := lastSpaceAtMost(r, clipWidth); i > 0 {
+		if head := strings.TrimRightFunc(string(r[:i]), isSpaceOrClausePunct); head != "" {
 			return head + "…"
 		}
 	}
-	return string(r[:cut]) + "…"
+	return string(r[:clipWidth]) + "…"
 }
 
 // firstSentence is r up to its first '.', '?' or '!' followed by
@@ -51,15 +56,17 @@ func firstSentence(r []rune) (string, bool) {
 		}
 		s := string(r[:i+1])
 		if r[i] == '.' {
-			s = string(r[:i])
+			s = strings.TrimSpace(string(r[:i]))
 		}
-		return s, strings.TrimSpace(s) != ""
+		return s, s != ""
 	}
 	return "", false
 }
 
-func lastSpace(r []rune) int {
-	for i := len(r) - 1; i >= 0; i-- {
+// lastSpaceAtMost is the index of r's last whitespace at or before i, so
+// that cutting there keeps at most i characters; -1 when there is none.
+func lastSpaceAtMost(r []rune, i int) int {
+	for ; i >= 0; i-- {
 		if unicode.IsSpace(r[i]) {
 			return i
 		}
@@ -67,6 +74,8 @@ func lastSpace(r []rune) int {
 	return -1
 }
 
-func endsClause(r rune) bool {
+// isSpaceOrClausePunct is whether r is trimmed from the end of a clipped
+// line: whitespace, or a ',', ';' or ':' left dangling by the cut.
+func isSpaceOrClausePunct(r rune) bool {
 	return unicode.IsSpace(r) || strings.ContainsRune(",;:", r)
 }
