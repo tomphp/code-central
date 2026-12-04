@@ -15,7 +15,7 @@ import (
 // Changes Spec, a Long-lived Spec: it has no Stages and lands on its own.
 
 // SubmitSmallChange is submit_small_change(text, draft?). It writes, as human
-// whoever calls, a Ready (or with draft, Draft) Ticket titled with the text's first line, with the
+// whoever calls, a Ready (or with draft, Draft) Ticket titled with the text's Title line, with the
 // text as its description, on the Small Changes Spec.
 func (c *Core) SubmitSmallChange(_ context.Context, key string, in api.SubmitSmallChangeInput) (api.Written[api.TicketView], error) {
 	return c.submitText(key, textSubmit{"a Small Change", "submit_small_change", smallChangesSpec, nil}, in.Text, in.Draft, in.Full)
@@ -31,7 +31,7 @@ type textSubmit struct {
 }
 
 // submitText writes, as human whoever calls, a Ready (or with draft,
-// Draft) Ticket titled with text's first line, with text as its
+// Draft) Ticket titled with text's Title line, with text as its
 // description, on s's Spec.
 func (c *Core) submitText(key string, s textSubmit, text string, draft, full bool) (api.Written[api.TicketView], error) {
 	title := titleLine(text)

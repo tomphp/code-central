@@ -38,7 +38,7 @@ Type the slash command yourself. `/to-spec`, `/to-tickets` and `/implement` only
 
    If it isn't there, go back to step 4 of [A brand new repository](setting-up-a-project.md#a-brand-new-repository). Keep this session open for every step below.
 
-2. **Submit a Requirement from the UI.** Open <http://localhost:7733>, click **+ New**, type the Requirement's text and click **Submit requirement**. If you have more than one Project, choose `acme-shop` in the dialog. The first line becomes the working title:
+2. **Submit a Requirement from the UI.** Open <http://localhost:7733>, click **+ New**, type the Requirement's text and click **Submit requirement**. If you have more than one Project, choose `acme-shop` in the dialog. The first line becomes the working title, its Title line: a line over 80 characters gives its first sentence if that fits, or else is cut at a word with "…". The same goes for a Map, a Small Change, a New Ticket and a Prototype:
 
    ```text
    Format prices for display
