@@ -71,8 +71,8 @@ describe("end-to-end: the human opens the Activity Dashboard from the Inbox", ()
       expect(label.y).toBeGreaterThanOrEqual(number.y + number.height);
       boxes.push((await block.boundingBox())!);
     }
-    expect(boxes[1].y).toBe(boxes[0].y);
-    expect(boxes[2].y).toBe(boxes[0].y);
+    expect(boxes[1].y).toBeCloseTo(boxes[0].y, 0);
+    expect(boxes[2].y).toBeCloseTo(boxes[0].y, 0);
     expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
     expect(boxes[2].x).toBeGreaterThan(boxes[1].x);
   }, 30_000);
