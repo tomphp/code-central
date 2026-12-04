@@ -1,11 +1,12 @@
 // End-to-end (`make e2e`): Playwright drives a real browser at an iPhone
 // viewport with touch against the UI embedded in the built binary, for the
 // phone scope only: the human answers a live Round in Focus Mode by tapping,
+// sees each next Question from its top in Focus Mode and the Focus popup,
 // opens the Inbox strips and a Ticket under Back, submits work from a
 // full-screen New popup, opens the More sheet and sees the Phone section
 // first in Options. No push subscription is made.
 // Browser set-up as in round.e2e.test.ts.
-import { chromium, devices, type Browser, type Page } from "playwright-core";
+import { chromium, devices, type Browser, type Locator, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { LONG_TITLE, seedLongEntries } from "./longEntries";
 import { serve, type Service } from "./serve";
@@ -115,6 +116,50 @@ describe("end-to-end: the phone", () => {
     await projects.waitFor();
     await lists.waitFor();
     expect(await page.getByRole("complementary", { name: "Ticket" }).count()).toBe(0);
+  }, 30_000);
+
+  // postLongRound posts a Round of two Questions, each too long for the
+  // screen, on a new Ticket, and returns the Ticket's ID.
+  async function postLongRound(title: string) {
+    const spec: string = (await svc.agent("/api/p/acme/create_spec", { title, body: "" })).id;
+    const id: string = (await svc.agent("/api/p/acme/create_ticket", { spec, title, state: "Ready" })).id;
+    const { claim_id } = await svc.agent("/api/p/acme/claim", { ticket: id, session_id: `e2e-${title}` });
+    const long = Array.from({ length: 40 }, (_, i) => `Paragraph ${i} of the context.`).join("\n\n");
+    await svc.agent(`/api/p/acme/tickets/${id.split("-").pop()}/post_round`, {
+      claim_id,
+      questions: [
+        { title: "Which index?", body: long, recommended: "Trigram" },
+        { title: "Which ranking?", body: long, recommended: "BM25" },
+      ],
+    });
+    return id;
+  }
+
+  // answerScrolledDown answers the first Question from its answer box,
+  // scrolled to, and expects the second to show from its top.
+  async function answerScrolledDown(question: Locator, scrollTop: () => Promise<number>) {
+    await question.getByRole("heading", { name: "Which index?" }).waitFor();
+    await question.getByRole("textbox").scrollIntoViewIfNeeded();
+    expect(await scrollTop()).toBeGreaterThan(0);
+    await question.getByRole("button", { name: "Answer" }).tap();
+
+    const next = question.getByRole("heading", { name: "Which ranking?" });
+    await next.waitFor();
+    expect((await next.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  }
+
+  it("shows the next Question from its top in Focus Mode after answering one scrolled down to its answer box", async () => {
+    const id = await postLongRound("Search");
+    await page.goto(svc.url + `/?view=focus&project=acme&ticket=${id}`);
+    const question = page.getByRole("article", { name: "Focus Item" }).getByRole("region", { name: "Question" });
+    await answerScrolledDown(question, () => page.evaluate(() => window.scrollY));
+  }, 30_000);
+
+  it("shows the next Question from its top in the Focus popup after answering one scrolled down to its answer box", async () => {
+    const id = await postLongRound("Filters");
+    await page.goto(svc.url + `/?view=board&project=acme&popup=${id}`);
+    const popup = page.getByRole("dialog", { name: "Focus popup" });
+    await answerScrolledDown(popup.getByRole("region", { name: "Question" }), () => popup.evaluate((el) => el.scrollTop));
   }, 30_000);
 
   it("submits work from a full-screen New popup", async () => {
