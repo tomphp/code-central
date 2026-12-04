@@ -45,7 +45,7 @@ export const POPUP_CHORDS: readonly { chord: string; does: string }[] = [
   { chord: "⇧↵", does: "Save as Draft" },
 ];
 
-// keysOf is how action's keys are written, as its hint and aria-keyshortcuts show them.
+// keysOf is how action's keys are written, as aria-keyshortcuts and the Keyboard shortcuts popup show them.
 export function keysOf(action: ShortcutAction): string {
   return SHORTCUTS.find((s) => s.action === action)!.keys.join(" ");
 }

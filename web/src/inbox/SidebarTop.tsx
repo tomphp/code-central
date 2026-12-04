@@ -17,7 +17,7 @@ export function SidebarTop({ newProps, onFocusMode }: SidebarTopProps) {
     <div className="new-row">
       <NewSplit variant="primary" {...newProps} />
       <Button onClick={onFocusMode} aria-keyshortcuts={keysOf("go-focus")}>
-        <Station /> Focus <kbd aria-hidden="true">{keysOf("go-focus")}</kbd>
+        <Station /> Focus
       </Button>
     </div>
   );

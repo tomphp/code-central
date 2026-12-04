@@ -169,7 +169,6 @@ function MenuItem({ icon, label, hint, action, onClick }: { icon: ReactNode; lab
           {hint}
         </span>
       </span>
-      <kbd aria-hidden="true">{keysOf(action)}</kbd>
     </button>
   );
 }

@@ -704,7 +704,7 @@ A key or two-key sequence with no modifier that acts on the UI: a go-to (`g` + k
 _Avoid_: hotkey, keybinding
 
 **Keyboard shortcuts popup**:
-The popup that `?` opens, listing every Keyboard shortcut and the popups' ⌘↵ and ⌘⇧↵.
+The popup that `?` opens, listing every Keyboard shortcut and the popups' ⌘↵ and ⌘⇧↵. It is the only place the UI shows the Keyboard shortcuts: controls don't show their keys, except the Search box's `/`.
 _Avoid_: cheat sheet, help popup
 
 **To merge**:

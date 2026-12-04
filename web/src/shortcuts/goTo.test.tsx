@@ -92,11 +92,11 @@ describe("the go-to keys", () => {
     await unmoved(() => userEvent.keyboard("g{Alt>}x{/Alt}b"));
   });
 
-  it("shows g f on the Focus button", async () => {
+  it("tells assistive technology g f on the Focus button, without drawing it", async () => {
     await renderApp(await world(), "/?view=inbox");
     const focus = within(nav()).getByRole("button", { name: "Focus" });
     expect(focus).toHaveAttribute("aria-keyshortcuts", "g f");
-    expect(within(focus).getByText("g f")).toHaveAttribute("aria-hidden", "true");
+    expect(focus).toHaveTextContent(/^Focus$/);
   });
 });
 

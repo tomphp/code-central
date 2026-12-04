@@ -72,14 +72,14 @@ describe("the New keys", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("show on the menu items, hidden from assistive technology", async () => {
+  it("are told to assistive technology on the menu items, without being drawn", async () => {
     await renderApp(await world(), "/?view=inbox&project=acme");
     await userEvent.click(screen.getByRole("button", { name: "More to create" }));
     const menu = screen.getByRole("menu");
     for (const [name, keys] of [["Requirement", "n r"], ["Map", "n m"], ["Small Change", "n s"], ["Bug", "n b"]]) {
       const item = within(menu).getByRole("menuitem", { name });
       expect(item).toHaveAttribute("aria-keyshortcuts", keys);
-      expect(within(item).getByText(keys)).toHaveAttribute("aria-hidden", "true");
+      expect(item).not.toHaveTextContent(keys);
     }
   });
 });
