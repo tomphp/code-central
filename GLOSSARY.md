@@ -800,8 +800,12 @@ The Project setting naming which Needs Me reasons are Focus Items for that Proje
 _Avoid_: focus filter, muted kinds
 
 **Activity Dashboard**:
-What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button. It shows how many Tickets are Ready and In Progress, and lists the In Progress Tickets, each entry showing its Ticket's Short ID. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link. A count pulses when it changes, and an entry pulses when its Ticket changes.
+What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button. Its Count blocks show how many Tickets are Ready and In Progress, and the In Progress Tickets are listed below them, each entry showing its Ticket's Short ID. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running Count block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link. A count pulses when it changes, and an entry pulses when its Ticket changes.
 _Avoid_: Status board, overview, monitor
+
+**Count block**:
+One of the Activity Dashboard's counts: its number in big type and its name, in its State's colour. They are Ready, In Progress and, with CI Tracking on in scope, CI Running. On the phone each is a row of its own, its name on the left and its number on the right.
+_Avoid_: counter, tile, big number
 
 **Option**:
 A global preference the human sets from the UI's Options view, kept by Code Central and applied at once.
