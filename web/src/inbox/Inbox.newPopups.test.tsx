@@ -1,5 +1,6 @@
 // What the New popups remember: the Last Project under All Projects and each
-// kind's Unsent text. On a WASM Core world, through + New ▾.
+// kind's Unsent text. On a WASM Core world, through + New ▾, which on a phone
+// is in the Inbox head.
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -22,13 +23,15 @@ async function openPlus() {
   await userEvent.click(within(nav()).getByRole("button", { name: "New requirement" }));
 }
 
+const openPlusInPhoneHead = () => userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "New requirement" }));
+
 const cancel = () => userEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
 
 describe("a New popup on a phone", () => {
   it("is full-screen and keeps its Project, text, Straight to Spec and actions", async () => {
     atPhoneWidth();
     await renderApp(await world());
-    await openPlus();
+    await openPlusInPhoneHead();
     expect(dialog()).toHaveClass("modal-full");
     expect(projectSelect()).toBeInTheDocument();
     expect(textBox()).toBeInTheDocument();
