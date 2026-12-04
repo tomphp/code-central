@@ -28,6 +28,9 @@ export interface Service {
   // human makes one POST as the human, as the UI does.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the JSON is read untyped, as each test knows its shape
   human(path: string, body: unknown): Promise<any>;
+  // read makes one GET as the human, as the UI does.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the JSON is read untyped, as each test knows its shape
+  read(path: string): Promise<any>;
   // logOutOfGH makes the fake gh answer gh auth status as a gh with no
   // login does.
   logOutOfGH(): Promise<void>;
@@ -115,6 +118,7 @@ export async function serve(): Promise<Service> {
     url,
     agent: (path, body) => post(url, "agent", path, body),
     human: (path, body) => post(url, "human", path, body),
+    read: async (path) => (await fetch(url + path, { headers: { "X-Code-Central-Actor": "human" } })).json(),
     logOutOfGH: () =>
       writeFile(
         join(gh.data, "answers.json"),
