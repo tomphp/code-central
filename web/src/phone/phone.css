@@ -69,16 +69,17 @@
   html .phone-back button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 10px; border: 0; background: none; color: var(--rail-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 
   /* Every other view: nothing scrolls the page sideways and forms stack
-     label over input. The Board and the Map graph scroll inside their own
-     canvas, the Board's columns snapping. */
+     label over input. The Board scrolls inside its own canvas, its columns
+     snapping; the Map graph already does (.ticket-graph), and wide tables
+     scroll in their own box. */
   html body { overflow-x: hidden; }
   html .view-head { flex-wrap: wrap; gap: 8px 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
   html .view-body, html .options-body, html .project-options { padding: 16px; }
-  html .project-options-layout { display: flex; flex-direction: column; }
   html .field { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
-  html .field input, html .field select, html .option-text { width: 100%; box-sizing: border-box; min-height: var(--control-h); }
+  html .field input:not([type="checkbox"]):not([type="radio"]), html .field select, html .option-text { width: 100%; box-sizing: border-box; min-height: var(--control-h); }
   html .project-options-rules > li { grid-template-columns: minmax(0, 1fr); }
-  html .board { height: auto; min-height: 100dvh; }
+  html .board { height: calc(100dvh - var(--tab-h)); }
+  html .data-table, html .project-options-models { display: block; overflow-x: auto; }
   html .board-scroll { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
   html .board-heads > *, html .board-cells > * { scroll-snap-align: start; }
   html .board-heads, html .board-cells { grid-template-columns: repeat(var(--cols), minmax(78vw, 1fr)); }
