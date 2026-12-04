@@ -72,6 +72,9 @@ func (b *baseLanding) land(ctx context.Context, p api.ProjectView, pl basePlan, 
 		l.printf("warning: %s: can't make the merge commit%s: %v", m.name, r.where(), err)
 		return false
 	}
+	if b.checksMerge(p, r, o) && !b.mergeChecked(ctx, tickets, r, merge, m.name) {
+		return false
+	}
 	if why := l.advanceBase(r, o.tip, merge); why != "" {
 		for _, tk := range tickets {
 			l.cantLandIn(ctx, tk, r, why)

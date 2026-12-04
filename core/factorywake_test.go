@@ -422,6 +422,10 @@ func TestChangingAProjectSettingTheFactoryReadsWakesIt(t *testing.T) {
 			_, err := f.core.SetParallelTurns(human, "acme", api.SetParallelTurnsInput{ParallelTurns: 5})
 			return err
 		},
+		"Merge Check": func(f fixture) error {
+			_, err := f.core.SetMergeCheck(human, "acme", api.SetMergeCheckInput{On: true})
+			return err
+		},
 		"Permissions": func(f fixture) error {
 			_, err := f.core.SetPermissions(human, "acme", api.SetPermissionsInput{Allow: []string{"read"}})
 			return err

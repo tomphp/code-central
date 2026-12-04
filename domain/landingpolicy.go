@@ -13,12 +13,13 @@ type LandingPolicy struct {
 	landPerSpec bool
 	rebase      bool
 	tracking    bool
+	mergeCheck  bool
 }
 
-// NewLandingPolicy is the policy of a Repository with these five inputs.
-func NewLandingPolicy(method LandingMethod, push, landPerSpec, rebase, ciTracking bool) LandingPolicy {
+// NewLandingPolicy is the policy of a Repository with these six inputs.
+func NewLandingPolicy(method LandingMethod, push, landPerSpec, rebase, ciTracking, mergeCheck bool) LandingPolicy {
 	l := Landing{Method: method, Push: push}.Normalized()
-	return LandingPolicy{method: l.Method, push: l.Push, landPerSpec: landPerSpec, rebase: rebase, tracking: ciTracking}
+	return LandingPolicy{method: l.Method, push: l.Push, landPerSpec: landPerSpec, rebase: rebase, tracking: ciTracking, mergeCheck: mergeCheck}
 }
 
 // OffersPush answers Push's "Under Pull Request, Push is implied", so the
@@ -139,6 +140,15 @@ func (lp LandingPolicy) LandsByPullRequest() bool {
 // Project asks it across its Repositories, as LandingPolicies does.
 func (lp LandingPolicy) RunsCIWatcher() bool {
 	return lp.tracking
+}
+
+// ChecksMerge answers the Merge Check's "the Factory runs the Check
+// Command on a real merge's tree before it advances the Base": the Merge
+// Check on, a real merge (not a fast-forward, nor work already in the
+// Base) and a Check Command, except where the CI gate holds, as CI
+// checks the pushed merge there.
+func (lp LandingPolicy) ChecksMerge(realMerge, hasCheckCommand bool) bool {
+	return lp.mergeCheck && realMerge && hasCheckCommand && !lp.CIGateHolds()
 }
 
 // MergesSpecBranches answers the Spec Branch's "the Factory merges it into

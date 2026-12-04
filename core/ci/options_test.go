@@ -11,7 +11,7 @@ import (
 )
 
 var (
-	mergeOnly = domain.NewLandingPolicy(domain.LandingMerge, false, false, false, true)
+	mergeOnly = domain.NewLandingPolicy(domain.LandingMerge, false, false, false, true, false)
 	localOnly = ci.Repository{Name: "web", Policy: mergeOnly, Tracked: true, Watched: true, LocalOnly: true}
 )
 

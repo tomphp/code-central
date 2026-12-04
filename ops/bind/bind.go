@@ -175,6 +175,7 @@ var all = []binding{
 	// HTTP only.
 	bind(ops.SetCheckCommand, (*core.Core).SetCheckCommand),
 	bind(ops.SetParallelTurns, (*core.Core).SetParallelTurns),
+	bind(ops.SetMergeCheck, (*core.Core).SetMergeCheck),
 	// Permissions (Spec code-central-1357): over HTTP only, the human's
 	// to set and the Factory's to add one allow rule to.
 	bind(ops.SetPermissions, (*core.Core).SetPermissions),

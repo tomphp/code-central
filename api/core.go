@@ -108,6 +108,9 @@ type ProjectView struct {
 	// ParallelTurns is the most Claim Turns each of the Project's
 	// Factories runs at once: the saved value, else 3.
 	ParallelTurns int `json:"parallel_turns"`
+	// MergeCheck is whether the Factory runs the Check Command on a real
+	// merge's tree before it advances a Base.
+	MergeCheck bool `json:"merge_check"`
 	// Permissions are the Permission Rules that apply to the Project's
 	// Turns: the saved ones, else the defaults.
 	Permissions PermissionsView `json:"permissions"`

@@ -138,6 +138,7 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
       operate("set_models", project, { default: models.default, chat: models.chat ?? { model: "", effort: "" }, kinds: models.kinds, full: true }),
     setSubagentExploration: (project, on) => operate("set_subagent_exploration", project, { on, full: true }),
     setModelAssignment: (project, on) => operate("set_model_assignment", project, { on, full: true }),
+    setMergeCheck: (project, on) => operate("set_merge_check", project, { on, full: true }),
     setParallelTurns: (project, n) => operate("set_parallel_turns", project, { parallel_turns: n, full: true }),
     setManagedFactory: (project, settings) => operate("set_managed_factory", project, { ...settings, full: true }),
     removeManagedFactory: (project) => operate("remove_managed_factory", project, { full: true }),

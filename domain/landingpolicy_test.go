@@ -13,7 +13,7 @@ func TestLandingPolicyMatrix(t *testing.T) {
 						pr, merge, branch := m == LandingPullRequest, m == LandingMerge, m == LandingBranch
 						// Pull Request with Push on reads as Push off.
 						effPush := push && !pr
-						lp := NewLandingPolicy(m, push, lps, rebase, ci)
+						lp := NewLandingPolicy(m, push, lps, rebase, ci, false)
 						want := map[string][2]bool{
 							"LandPerSpecInForce":  {lp.LandPerSpecInForce(), (merge || pr) && lps},
 							"CIGateHolds":         {lp.CIGateHolds(), merge && effPush && ci},
@@ -72,9 +72,32 @@ func TestLandingPolicyRoute(t *testing.T) {
 				for _, ci := range []bool{false, true} {
 					for _, onSpecBranch := range []bool{false, true} {
 						for _, prMerged := range []bool{false, true} {
-							got := NewLandingPolicy(m, push, lps, false, ci).Route(onSpecBranch, prMerged)
+							got := NewLandingPolicy(m, push, lps, false, ci, false).Route(onSpecBranch, prMerged)
 							if want := today(m, onSpecBranch, prMerged); got != want {
 								t.Errorf("Route(%v, %v) under (method %s, push %v, land per spec %v, ci %v) = %v, want %v", onSpecBranch, prMerged, m, push, lps, ci, got, want)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestChecksMergeNeedsTheOptionARealMergeAndACheckCommandAndNoCIGate pins
+// ChecksMerge over every Method × Push × CI Tracking × Merge Check ×
+// real merge × Check Command combination.
+func TestChecksMergeNeedsTheOptionARealMergeAndACheckCommandAndNoCIGate(t *testing.T) {
+	for _, m := range []LandingMethod{LandingMerge, LandingBranch, LandingPullRequest} {
+		for _, push := range []bool{false, true} {
+			for _, ci := range []bool{false, true} {
+				for _, option := range []bool{false, true} {
+					for _, realMerge := range []bool{false, true} {
+						for _, command := range []bool{false, true} {
+							lp := NewLandingPolicy(m, push, false, false, ci, option)
+							gate := m == LandingMerge && push && ci
+							if got, want := lp.ChecksMerge(realMerge, command), option && realMerge && command && !gate; got != want {
+								t.Errorf("ChecksMerge(method %s, push %v, ci %v, option %v, real merge %v, command %v) = %v, want %v", m, push, ci, option, realMerge, command, got, want)
 							}
 						}
 					}
