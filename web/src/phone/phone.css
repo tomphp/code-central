@@ -1,10 +1,11 @@
 /* The phone layout: one breakpoint, 640px, the same views and components.
-   Every rule is under html so it outranks styles.css, which loads last.
+   Every rule is under html so it outranks styles.css, which loads last;
+   the tokens under html:root, to outrank its :root.
    Touch targets are 44px at least, 40px for the filter pills that scroll
    sideways; text fields are 16px or more, so iOS doesn't zoom into them.
    The Tab bar is 56px plus the home indicator's inset. */
 @media (max-width: 640px) {
-  html { --tab-h: calc(56px + env(safe-area-inset-bottom)); --control-h: 44px; }
+  html:root { --tab-h: calc(56px + env(safe-area-inset-bottom)); --control-h: 44px; }
   html body { padding-bottom: var(--tab-h); }
   html input, html textarea, html select { font-size: 16px; }
   html .filter { min-height: 40px; }

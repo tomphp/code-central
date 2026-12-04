@@ -56,6 +56,10 @@ _Avoid_: project selector, project dropdown
 The popup that `p` opens on any view that has a Project scope. It lists what the Project picker lists, is filtered by typing, and sets the current view's Project. It is distinct from the **Project picker**, the menu at the top left of the Board, Activity, CI and Usage views.
 _Avoid_: project switcher, project selector
 
+**Project picker button**:
+The phone's way to the Project picker popup: a full-width button under a view's head naming the Project in scope, or All Projects, with its Project ribbon. Tapping it opens the Project picker popup.
+_Avoid_: project bar, project chip
+
 **Project ribbon**:
 A Project's colour bar, whose colour is fixed by the Project's Key, so a Project has the same colour wherever it is shown.
 _Avoid_: colour bar, project colour
