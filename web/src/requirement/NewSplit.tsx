@@ -168,6 +168,7 @@ function MenuItem({ icon, label, hint, action, onClick }: { icon: ReactNode; lab
         <span id={`${id}-hint`} className="new-menu-hint">
           {hint}
         </span>
-      </span>    </button>
+      </span>
+    </button>
   );
 }

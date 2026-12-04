@@ -125,7 +125,8 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
           aria-keyshortcuts={keysOf("project-picker")}
           onClick={() => setOpen((o) => !o)}
         >
-          <span className="project-choice">{chosen >= 0 ? <PickerEntryLabel entry={entries[chosen]} /> : "All Projects"}</span> <Caret />        </Button>
+          <span className="project-choice">{chosen >= 0 ? <PickerEntryLabel entry={entries[chosen]} /> : "All Projects"}</span> <Caret />
+        </Button>
         {open && (
           <div
             id={listId}

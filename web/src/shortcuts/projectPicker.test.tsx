@@ -85,7 +85,7 @@ describe("p", () => {
     await at("/?view=board&project=acme");
     const button = projectPicker(document.body);
     expect(button).toHaveAttribute("aria-keyshortcuts", "p");
-    expect(button).not.toHaveTextContent(/\bp\b/);
+    expect(button).toHaveTextContent(/^Acme\s*\S?$/);
     expect(button).toHaveAccessibleName(/^Projects.*Acme$/);
   });
 });
