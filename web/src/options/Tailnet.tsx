@@ -12,7 +12,7 @@ export function Tailnet() {
       <h3 id="phone-tailnet">Tailnet</h3>
       {tailnet && (
         <p role="status" className="option-hint">
-          {lineOf(tailnet)}
+          {statusLine(tailnet)}
         </p>
       )}
       {tailnet?.on && tailnet.url && (
@@ -25,7 +25,7 @@ export function Tailnet() {
   );
 }
 
-function lineOf({ on, address, login, reason }: TailnetView): string {
-  if (on) return `Tailnet: https://${address} for ${login}`;
+function statusLine({ on, url, login, reason }: TailnetView): string {
+  if (on) return `Tailnet: ${url} for ${login}`;
   return reason ? `Tailnet: off (${reason})` : "Tailnet: off";
 }

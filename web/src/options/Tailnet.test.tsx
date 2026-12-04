@@ -1,25 +1,14 @@
-// The Phone section's Tailnet block and its live updates: the real App on
-// the WASM Core, at ?view=options, with a stand-in browser. It checks what
-// the human sees of the Tailnet State, the QR code, the Push Subscription
-// and the last failure, and that each follows a change without a reload.
-import { screen, within } from "@testing-library/react";
+// The Phone section's Tailnet block: the real App on the WASM Core, at
+// ?view=options. It checks what the human sees of the Tailnet State and the
+// QR code, and that they follow a change without a reload.
+import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { newWorld } from "../api/core/core";
-import { FakePushBrowser, PUSH_SUBSCRIPTION } from "../phone/pushTesting";
-import { renderApp, settle } from "../worldTesting";
+import { settle } from "../worldTesting";
+import { openPhone as open, tailnet } from "./phoneTesting";
 
-const phone = () => screen.getByRole("region", { name: "Phone" });
-const tailnet = () => within(phone()).getByRole("region", { name: "Tailnet" });
 const line = () => within(tailnet()).getByRole("status");
-const push = () => within(phone()).getByRole("region", { name: "Push notifications" });
 
 const ON = { on: true, address: "laptop.tail1234.ts.net", login: "me@example.com" };
-
-async function open() {
-  const w = await newWorld();
-  await renderApp(w, "/?view=options", w.api, new FakePushBrowser());
-  return w;
-}
 
 describe("the Tailnet block", () => {
   it("says which reason the tailnet is off for, each in serve's words", async () => {
@@ -70,43 +59,5 @@ describe("the Tailnet block", () => {
     w.setTailnet({ ...ON, address: "desk.tail1234.ts.net" });
     await settle(w);
     expect(within(tailnet()).getByRole("img", { name: "QR code for https://desk.tail1234.ts.net" })).toBeInTheDocument();
-  });
-});
-
-describe("the Push notifications block follows the service", () => {
-  it("shows a Push Subscription made elsewhere, with its label and date, and its removal", async () => {
-    const w = await open();
-    expect(within(push()).getByRole("status")).toHaveTextContent("Off");
-
-    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "Pixel" });
-    await settle(w);
-    expect(within(push()).getByRole("status")).toHaveTextContent("On for another device, Pixel, turned on just now.");
-
-    await w.advance(2 * 24 * 60 * 60 * 1000);
-    await w.api.clearPushSubscription();
-    await settle(w);
-    expect(within(push()).getByRole("status")).toHaveTextContent("Off");
-  });
-
-  it("shows the last failure as it happens", async () => {
-    const w = await open();
-    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "iPhone" });
-    await settle(w);
-    expect(push()).not.toHaveTextContent("failed");
-
-    w.failPush(503, "Service Unavailable");
-    await settle(w);
-    expect(push()).toHaveTextContent("The last Push Notification failed just now: 503 Service Unavailable");
-  });
-
-  it("shows an expired subscription as off, with why it went", async () => {
-    const w = await open();
-    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "iPhone" });
-    await settle(w);
-
-    w.failPush(410, "Gone");
-    await settle(w);
-    expect(within(push()).getByRole("status")).toHaveTextContent("Off: no device gets Push Notifications.");
-    expect(push()).toHaveTextContent("expired: turn it on again on the phone");
   });
 });

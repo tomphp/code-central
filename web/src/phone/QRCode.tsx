@@ -17,8 +17,9 @@ export function QRCode({ text, className }: QRCodeProps) {
   const modules = useMemo(() => {
     try {
       return qrModules(text);
-    } catch {
-      return undefined;
+    } catch (e) {
+      if (e instanceof RangeError) return undefined;
+      throw e;
     }
   }, [text]);
   if (!modules) return null;
