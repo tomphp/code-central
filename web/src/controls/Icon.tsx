@@ -129,3 +129,12 @@ export function SortCue({ direction, size = 12 }: { direction?: "ascending" | "d
     </Svg>
   );
 }
+
+// Back points left, to where the view came from.
+export function Back({ size }: { size?: number }) {
+  return (
+    <Svg size={size}>
+      <path d="M10 3L5 8l5 5" />
+    </Svg>
+  );
+}

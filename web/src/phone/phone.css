@@ -36,4 +36,34 @@
   html .modal-card.modal-full:has(.more-sheet) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   html .more-sheet { display: flex; flex-direction: column; margin: 8px -16px 0; padding: 0; list-style: none; }
   html .more-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; font-size: 17px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+
+  /* The Inbox: one column, the head holding two strips that scroll sideways;
+     an open Ticket or Spec takes the whole screen under a Back bar. */
+  html .inbox { display: flex; flex-direction: column; height: auto; min-height: calc(100dvh - var(--tab-h)); }
+  html .inbox-list { border: 0; padding-bottom: 24px; overflow: visible; }
+  html .inbox-detail { padding: 12px 16px 32px; overflow: visible; }
+  html .row { padding: 12px 16px; }
+
+  html .phone-head { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-text); padding: env(safe-area-inset-top) 0 6px; box-shadow: inset 0 -1px var(--rail-rule); }
+  html .phone-head-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px 16px; }
+  html .phone-head h1 { display: flex; align-items: center; gap: 10px; margin: 0 auto 0 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+  html .phone-head h1::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 4px solid currentColor; flex: none; }
+  html .phone-head .new-split { position: relative; flex: none; }
+  html .phone-head .btn { background: transparent; color: var(--rail-text); border-color: color-mix(in srgb, var(--rail-text) 30%, transparent); }
+  html .phone-head .btn.primary { background: #f4f2ec; border-color: #f4f2ec; color: #12224a; }
+  html .phone-head .new-split .new-more { border-left-color: color-mix(in srgb, #12224a 25%, transparent); }
+  html .phone-head .new-menu { left: auto; right: 0; min-width: 15rem; color: var(--text); }
+  html .phone-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 16px; scrollbar-width: none; scroll-padding-inline: 16px; }
+  html .phone-strip .filter, html .phone-strip .project-row { flex: none; }
+  html .phone-strip .filter { width: auto; min-height: 40px; gap: 8px; padding: 0 12px; border-radius: 20px; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--rail-rule); font-size: 14px; }
+  html .phone-strip .filter.on { box-shadow: none; }
+  html .phone-strip .count { color: var(--rail-muted); font-family: var(--mono); font-size: 12px; }
+  html .phone-strip .count.loud { color: #f5b43c; }
+  html .phone-strip .project-row { flex-wrap: nowrap; gap: 0; padding-left: 12px; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--rail-rule); }
+  html .phone-strip .project-row:has(.filter.on) { background: var(--rail-2); box-shadow: none; }
+  html .phone-strip .project-row > .filter { box-shadow: none; padding-left: 8px; background: none; }
+  html .phone-strip .project-row .menu-toggle { display: none; }
+
+  html .phone-back { position: sticky; top: 0; z-index: 5; background: var(--rail); padding-top: env(safe-area-inset-top); box-shadow: inset 0 -1px var(--rail-rule); }
+  html .phone-back button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 10px; border: 0; background: none; color: var(--rail-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
 }
