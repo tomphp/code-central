@@ -126,7 +126,6 @@ export function ProjectPicker({ projects, value, onChange, withoutAll }: Project
           onClick={() => setOpen((o) => !o)}
         >
           <span className="project-choice">{chosen >= 0 ? <PickerEntryLabel entry={entries[chosen]} /> : "All Projects"}</span> <Caret />
-          <kbd aria-hidden="true">{keysOf("project-picker")}</kbd>
         </Button>
         {open && (
           <div
