@@ -20,5 +20,3 @@ fieldset.option { border: 0; padding: 0; margin: 0; min-width: 0; }
 .phone-block .option-hint { margin: 0; }
 .phone-push-button { width: 100%; }
 .phone-qr { width: 200px; height: 200px; border-radius: 8px; }
-/* A phone is already the device that would scan it. */
-@media (max-width: 900px) { .phone-qr { display: none; } }

@@ -112,6 +112,32 @@ describe("Modal", () => {
     expect(opener).toHaveFocus();
   });
 
+  it("leaves focus where it went when closing opens another dialog", async () => {
+    const user = userEvent.setup();
+    function Handover() {
+      const [shown, setShown] = useState<"none" | "first" | "next">("none");
+      return (
+        <>
+          <button onClick={() => setShown("first")}>Open</button>
+          {shown === "first" && (
+            <Modal label="First" onClose={() => {}}>
+              <button onClick={() => setShown("next")}>Go on</button>
+            </Modal>
+          )}
+          {shown === "next" && (
+            <Modal label="Next" onClose={() => {}}>
+              <input aria-label="Query" autoFocus />
+            </Modal>
+          )}
+        </>
+      );
+    }
+    render(<Handover />);
+    await user.click(screen.getByText("Open"));
+    await user.click(screen.getByText("Go on"));
+    expect(screen.getByLabelText("Query")).toHaveFocus();
+  });
+
   it("locks page scroll while a wide one is open", async () => {
     const user = userEvent.setup();
     render(<Harness size="wide" />);
