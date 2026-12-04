@@ -154,6 +154,10 @@ Read them in this order:
 
 `code-central serve` and `npm --prefix web run dev` run the app with hot reload (Vite serves the UI on :5173 and proxies `/api` to the service). `make serve-components` serves a component browser, a Storybook of the UI's shared components, on http://localhost:6006; `make build-components` builds it into `web/storybook-static` to check it. It needs Node, and is a dev tool only: it isn't in the built UI or in `make test`. Each shared component has a `*.stories.tsx` beside it, whose world the scenario builder makes on the WASM Core, with no service behind it; see [Recipes](docs/agents/recipes.md). `make test`, `make vitest` and both component targets first run `make corewasm`, which builds the real Core to WebAssembly for the UI's tests and stories, into `web/src/api/core/core.wasm` (git-ignored, never in the built UI).
 
+## Using it from a phone
+
+[Using Code Central from a phone](docs/using-code-central-from-a-phone.md) sets up Tailscale, `tailscale serve`, the home-screen app and Push Notifications on an iPhone.
+
 ## Running the service
 
 [Running Code Central as a service](docs/running-as-a-service.md) covers installing (download the archive for your OS and CPU from [GitHub Releases](https://github.com/tomphp/code-central/releases), or build from source), upgrading and downgrading the service, its versions, [choosing the store](docs/running-as-a-service.md#choosing-the-store) (files in the data folder by default, one SQLite database file on this machine, never on a network share, or a Postgres database several services may share), [moving to another store](docs/running-as-a-service.md#moving-to-another-store) with `code-central store move --to <kind>`, the Options you set in the UI, and [Usage](docs/running-as-a-service.md#usage), what agents have consumed, with a Storage tab showing where the store is kept and what it holds.

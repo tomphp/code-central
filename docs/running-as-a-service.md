@@ -407,4 +407,6 @@ code-central service install --bind 172.17.0.1
 
 `--bind` adds that address to the listeners and to the `Host` allowlist. It takes one specific IP address, never `0.0.0.0` or `::`.
 
+> For your phone, don't use `--bind`: `serve` refuses a Tailscale address. See [Using Code Central from a phone](using-code-central-from-a-phone.md).
+
 > **Warning:** never bind a LAN address. Code Central has no authentication, and anything that can reach a bound address can act as the human: answer Questions, accept work and rename Projects. Use only an address that nothing outside this machine can reach, such as a Docker bridge.
