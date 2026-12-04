@@ -28,7 +28,7 @@ describe("a New popup on a phone", () => {
   it("is full-screen and keeps its Project, text, Straight to Spec and actions", async () => {
     atPhoneWidth();
     await renderApp(await world());
-    await openPlus();
+    await userEvent.click(within(screen.getByRole("banner")).getByRole("button", { name: "New requirement" }));
     expect(dialog()).toHaveClass("modal-full");
     expect(projectSelect()).toBeInTheDocument();
     expect(textBox()).toBeInTheDocument();
