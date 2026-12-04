@@ -71,6 +71,7 @@ func (t *Tailnet) Watch() (State, <-chan struct{}) {
 	return t.state, t.changed
 }
 
+// set makes s the State, notifying and logging only a change.
 func (t *Tailnet) set(s State) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -83,36 +84,41 @@ func (t *Tailnet) set(s State) {
 	fmt.Fprintln(t.cfg.Log, s)
 }
 
-// run reconnects to the bus whenever it drops, with backoff while
-// tailscaled isn't there.
+// run reconnects to the bus whenever it drops, backing off further each
+// time it drops before saying anything.
 func (t *Tailnet) run(ctx context.Context) {
 	failures := 0
-	for ctx.Err() == nil {
-		bus, err := t.cfg.Client.WatchBus(ctx)
-		if err != nil {
-			if ctx.Err() != nil {
-				return
-			}
-			t.set(State{Reason: NotRunning})
-			failures++
-			select {
-			case <-ctx.Done():
-			case <-time.After(t.cfg.Backoff(failures)):
-			}
-			continue
+	for {
+		if t.watch(ctx) {
+			failures = 0
 		}
-		failures = 0
-		t.follow(ctx, bus)
-		bus.Close()
-		if ctx.Err() == nil {
-			t.set(State{Reason: NotRunning})
+		if ctx.Err() != nil {
+			return
+		}
+		t.set(State{Reason: NotRunning})
+		failures++
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(t.cfg.Backoff(failures)):
 		}
 	}
 }
 
+// watch follows one connection to the bus and says whether the bus said
+// anything before it dropped.
+func (t *Tailnet) watch(ctx context.Context) bool {
+	bus, err := t.cfg.Client.WatchBus(ctx)
+	if err != nil {
+		return false
+	}
+	defer bus.Close()
+	return t.follow(ctx, bus)
+}
+
 // follow looks again at each notification and each recheck, until the
-// bus drops or ctx ends.
-func (t *Tailnet) follow(ctx context.Context, bus Bus) {
+// bus drops or ctx ends, and says whether it heard a notification.
+func (t *Tailnet) follow(ctx context.Context, bus Bus) (heard bool) {
 	done := make(chan struct{})
 	defer close(done)
 	notes := make(chan error)
@@ -133,11 +139,12 @@ func (t *Tailnet) follow(ctx context.Context, bus Bus) {
 		t.set(stateOf(ctx, t.cfg.Client, t.cfg.Port))
 		select {
 		case <-ctx.Done():
-			return
+			return heard
 		case err := <-notes:
 			if err != nil {
-				return
+				return heard
 			}
+			heard = true
 		case <-t.cfg.Recheck:
 		}
 	}

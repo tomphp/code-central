@@ -1,6 +1,6 @@
 // Package tailscaled is the tailnet module's adapter over Tailscale's Go
 // client: the only code that imports tailscale.com. It has no unit test;
-// the manual checklist covers it against a real tailscaled.
+// docs/manual-checklist.md covers it against a real tailscaled.
 package tailscaled
 
 import (
@@ -18,6 +18,9 @@ type Client struct {
 	lc local.Client
 }
 
+// Status asks for the peers too, as an older tailscaled fills in the
+// node's owner only then (tailscale/tailscale#19894); a tagged node has no
+// owner.
 func (c *Client) Status(ctx context.Context) (tailnet.Status, error) {
 	st, err := c.lc.Status(ctx)
 	if err != nil {
@@ -71,6 +74,8 @@ func (c *Client) ServeConfig(ctx context.Context) (tailnet.ServeConfig, error) {
 	return out, nil
 }
 
+// WatchBus asks for no initial state: the module looks for itself on
+// each notification.
 func (c *Client) WatchBus(ctx context.Context) (tailnet.Bus, error) {
 	w, err := c.lc.WatchIPNBus(ctx, 0)
 	if err != nil {
@@ -79,6 +84,7 @@ func (c *Client) WatchBus(ctx context.Context) (tailnet.Bus, error) {
 	return bus{w}, nil
 }
 
+// bus hides the notifications' content, which the module doesn't read.
 type bus struct{ w *local.IPNBusWatcher }
 
 func (b bus) Next() error {

@@ -1,60 +1,28 @@
+// The service follows the tailnet, and starts without it.
+
 package app_test
 
 import (
-	"context"
-	"errors"
 	"net"
 	"net/http"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/tomoram/code-central/app"
-	"github.com/tomoram/code-central/tailnet"
+	"github.com/tomoram/code-central/codecentraltest"
+	"github.com/tomoram/code-central/tailnet/tailnettest"
 )
 
-// tailscaled is a tailnet.Client for a tailscaled serving addr, or absent
-// when addr is "".
-type tailscaled struct{ addr string }
-
-const tailnetAddress = "laptop.tail1234.ts.net"
-
-func (d tailscaled) Status(context.Context) (tailnet.Status, error) {
-	if d.addr == "" {
-		return tailnet.Status{}, errors.New("no tailscaled")
-	}
-	return tailnet.Status{BackendState: "Running", DNSName: tailnetAddress + ".", OwnerLogin: "zoe@example.com"}, nil
-}
-
-func (d tailscaled) ServeConfig(context.Context) (tailnet.ServeConfig, error) {
-	return tailnet.ServeConfig{
-		HTTPS: map[uint16]bool{443: true},
-		Web:   map[string]map[string]string{tailnetAddress + ":443": {"/": "http://" + d.addr}},
-	}, nil
-}
-
-func (d tailscaled) WatchBus(context.Context) (tailnet.Bus, error) {
-	if d.addr == "" {
-		return nil, errors.New("no tailscaled")
-	}
-	return quietBus(make(chan struct{})), nil
-}
-
-type quietBus chan struct{}
-
-func (b quietBus) Next() error {
-	<-b
-	return errors.New("closed")
-}
-
-func (b quietBus) Close() error {
-	close(b)
-	return nil
-}
+const (
+	tailnetAddress = "laptop.tail1234.ts.net"
+	tailnetLogin   = "zoe@example.com"
+)
 
 func TestTheServiceRunsOnLoopbackWithTailscaleAbsent(t *testing.T) {
 	t.Parallel()
-	r, err := start(t, app.Options{Tailnet: tailscaled{}})
+	absent := tailnettest.New()
+	absent.Stop()
+	r, err := start(t, app.Options{Tailnet: absent})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,12 +40,14 @@ func TestTheServiceAdmitsTheTailnetAddressOnceServeProxiesToItsPort(t *testing.T
 	}
 	addr := l.Addr().String()
 	l.Close()
-	r, err := start(t, app.Options{Addrs: []string{addr}, Tailnet: tailscaled{addr: addr}})
+	served := tailnettest.New()
+	served.Set(tailnettest.Served(tailnetAddress, tailnetLogin, "http://"+addr))
+	r, err := start(t, app.Options{Addrs: []string{addr}, Tailnet: served})
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitForLog(t, r, "Tailnet: https://"+tailnetAddress+" for zoe@example.com\n")
-	if got := status(t, addr, tailnetAddress, "zoe@example.com"); got != http.StatusOK {
+	waitForLog(t, r, "Tailnet: https://"+tailnetAddress+" for "+tailnetLogin+"\n")
+	if got := status(t, addr, tailnetAddress, tailnetLogin); got != http.StatusOK {
 		t.Fatalf("the Tailnet Login: %d", got)
 	}
 	if got := status(t, addr, tailnetAddress, "mallory@example.com"); got != http.StatusForbidden {
@@ -109,11 +79,6 @@ func status(t *testing.T, addr, host, login string) int {
 
 func waitForLog(t *testing.T, r *running, line string) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for !strings.Contains(r.stderr.String(), line) {
-		if time.Now().After(deadline) {
-			t.Fatalf("stderr %q, want the line %q", r.stderr, line)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	codecentraltest.Eventually(t, func() bool { return strings.Contains(r.stderr.String(), line) },
+		"stderr %q, want the line %q", r.stderr, line)
 }

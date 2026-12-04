@@ -67,7 +67,11 @@ func refuse(r *http.Request, local map[string]bool, tn tailnet.State) string {
 		}
 		return refuseOrigin(r, func(u *url.URL) bool { return u.Scheme == "https" && strings.EqualFold(u.Host, tn.Address) })
 	}
-	return "Host must be localhost, 127.0.0.1, [::1], host.docker.internal or the Tailnet Address"
+	const refusal = "Host must be localhost, 127.0.0.1, [::1], host.docker.internal or the Tailnet Address"
+	if tn.Reason != "" {
+		return refusal + "; " + tn.String()
+	}
+	return refusal
 }
 
 // refuseOrigin refuses a present Origin that isn't admitted.
@@ -95,12 +99,18 @@ func throughServe(r *http.Request) bool {
 	}
 	for _, v := range r.Header.Values("X-Forwarded-For") {
 		for _, a := range strings.Split(v, ",") {
-			ip, err := netip.ParseAddr(strings.TrimSpace(a))
-			for _, p := range tailscaleRanges {
-				if err == nil && p.Contains(ip.Unmap()) {
-					return true
-				}
+			if ip, err := netip.ParseAddr(strings.TrimSpace(a)); err == nil && isTailscale(ip) {
+				return true
 			}
+		}
+	}
+	return false
+}
+
+func isTailscale(ip netip.Addr) bool {
+	for _, p := range tailscaleRanges {
+		if p.Contains(ip.Unmap()) {
+			return true
 		}
 	}
 	return false

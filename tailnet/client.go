@@ -1,3 +1,5 @@
+// What the module asks of tailscaled, in its own terms.
+
 package tailnet
 
 import "context"

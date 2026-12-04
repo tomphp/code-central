@@ -1,3 +1,5 @@
+// The Tailnet State, and how it follows from what tailscaled reports.
+
 package tailnet
 
 import (
@@ -18,14 +20,20 @@ type State struct {
 	Reason  Reason
 }
 
-// Reason says why the Tailnet State is off.
+// Reason says why the Tailnet State is off, as serve prints it.
 type Reason string
 
+// The Reasons, in the order the module checks for them.
 const (
+	// NotRunning is tailscaled unreachable, stopped or still starting.
 	NotRunning Reason = "Tailscale is not installed or not running"
-	LoggedOut  Reason = "logged out of Tailscale"
-	Tagged     Reason = "this machine is a tagged node"
-	NoServe    Reason = "no Serve config proxies HTTPS to this port"
+	// LoggedOut is a node awaiting a login or the machine's approval.
+	LoggedOut Reason = "logged out of Tailscale"
+	// Tagged is a node with ACL tags, which has no owner to admit.
+	Tagged Reason = "this machine is a tagged node"
+	// NoServe is no HTTPS handler at "/" on the Tailnet Address proxying
+	// to the service's loopback port.
+	NoServe Reason = "no Serve config proxies HTTPS to this port"
 )
 
 // String is the line serve prints and the log gets on each change.

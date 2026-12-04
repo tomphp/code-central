@@ -1,3 +1,5 @@
+// Tailscale stays inside the tailnet module's adapter.
+
 package importguard
 
 import (
