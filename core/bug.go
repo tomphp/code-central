@@ -24,7 +24,7 @@ var verdicts = []string{"confirmed", "not-reproduced", "not-a-bug"}
 
 // SubmitBug is submit_bug(text, draft?). It writes, as human whoever
 // calls, a Ready (or with draft, Draft) Ticket labelled bug, titled with
-// the text's first line, with the text as its description, on the Bugs
+// the text's Title line, with the text as its description, on the Bugs
 // Spec.
 func (c *Core) SubmitBug(_ context.Context, key string, in api.SubmitBugInput) (api.Written[api.TicketView], error) {
 	return c.submitText(key, textSubmit{"a Bug", "submit_bug", bugsSpec, []string{domain.BugLabel}}, in.Text, in.Draft, in.Full)

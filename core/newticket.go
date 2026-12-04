@@ -15,7 +15,7 @@ import (
 // Changes Spec.
 
 // NewTicket is the human's new_ticket(spec, text, draft?). It writes a
-// Ready (or with draft, Draft) Ticket titled with the text's first line,
+// Ready (or with draft, Draft) Ticket titled with the text's Title line,
 // with the text as its description, on the Spec, with no Labels, Tags,
 // Blockers or Stages. It is action_not_allowed where whyNotNewTicket
 // says why.

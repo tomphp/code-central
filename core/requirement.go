@@ -172,18 +172,6 @@ func finishedMap(r store.Reader, key string, ref api.Ref) (domain.Spec, error) {
 	return m, nil
 }
 
-// titleLine is the text's first non-blank line, without any
-// Markdown heading marks; empty when the text is blank.
-func titleLine(text string) string {
-	for _, line := range strings.Split(text, "\n") {
-		line = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(line), "#"))
-		if line != "" {
-			return line
-		}
-	}
-	return ""
-}
-
 // requirementView is the requirement block for Spec s with these Tickets
 // (in claim order), or nil when none of them is a Stage Ticket, reading
 // their reasons from their Project's evaluation e.

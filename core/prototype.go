@@ -14,7 +14,7 @@ import (
 // Factory builds it on a local branch that never lands.
 
 // SubmitPrototype is submit_prototype(spec, text). It writes, as human
-// whoever calls, a Ready Prototype titled "Prototype: <first line>" with
+// whoever calls, a Ready Prototype titled "Prototype: <Title line>" with
 // the text as its description.
 func (c *Core) SubmitPrototype(_ context.Context, key string, in api.SubmitPrototypeInput) (api.Written[api.TicketView], error) {
 	title := titleLine(in.Text)
