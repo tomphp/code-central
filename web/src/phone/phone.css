@@ -19,24 +19,21 @@
   html .tab-bar [aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: #f4f2ec; }
   html .tab-bar-count { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #f5b43c; color: #12224a; font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
 
-  /* The More sheet fills the screen: one 52px row per view. */
-  html .modal:has(.more-sheet) { padding: 0; place-items: stretch; }
-  html .modal-card:has(.more-sheet) { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-y: auto; }
-  html .modal-card:has(.more-sheet) .popup-head { top: 0; margin: 0 -16px; padding: env(safe-area-inset-top) 6px 0; border-radius: 0; box-shadow: inset 0 -1px var(--border); min-height: 56px; }
-  html .more-sheet { display: flex; flex-direction: column; margin: 8px -16px 0; padding: 0; list-style: none; }
-  html .more-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; font-size: 17px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
-
-  /* Popups: full-screen, the head sticky, the actions pinned at the foot with
-     the hint above them. dvh and the viewport's resizes-content keep both in
-     view with the keyboard up. */
+  /* Popups, the More sheet among them, fill the screen: the head sticky, the
+     actions pinned at the foot with the hint above them. dvh and the
+     viewport's resizes-content keep both in view with the keyboard up. */
   html .modal.modal-full { padding: 0; place-items: stretch; }
-  html .modal-card.modal-full { display: flex; flex-direction: column; width: 100vw; max-width: none; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; padding: 0 16px; box-sizing: border-box; overflow-y: auto; }
+  html .modal-card.modal-full { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; padding: 0 16px; box-sizing: border-box; overflow-y: auto; }
   html .modal-card.modal-full .popup-head { top: 0; margin: 0 -16px; padding: env(safe-area-inset-top) 6px 0; border-radius: 0; box-shadow: inset 0 -1px var(--border); min-height: 56px; flex: none; }
-  html .modal-card.modal-full > :not(.popup-head):not(.modal-actions) { flex: 1 0 auto; }
   html .modal-card.modal-full form label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
   html .modal-card.modal-full form label.modal-straight { flex-direction: row; align-items: center; }
-  html .modal-card.modal-full form select { width: 100%; min-height: var(--control-h); }
-  html .modal-card.modal-full .modal-actions { position: sticky; bottom: 0; flex-wrap: wrap; margin: 8px -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: inset 0 1px var(--border); }
+  html .modal-card.modal-full form select, html .modal-card.modal-full form input:not([type="checkbox"]):not([type="radio"]) { width: 100%; min-height: var(--control-h); box-sizing: border-box; }
+  html .modal-card.modal-full .modal-actions { position: sticky; z-index: 1; bottom: 0; flex-wrap: wrap; margin: auto -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: inset 0 1px var(--border); }
   html .modal-card.modal-full .modal-actions .muted { flex: 1 0 100%; }
   html .modal-card.modal-full .modal-actions button { flex: 1; min-height: var(--control-h); }
+
+  /* The More sheet has no actions: one 52px row per view. */
+  html .modal-card.modal-full:has(.more-sheet) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  html .more-sheet { display: flex; flex-direction: column; margin: 8px -16px 0; padding: 0; list-style: none; }
+  html .more-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; font-size: 17px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
 }
