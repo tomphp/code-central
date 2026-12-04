@@ -1,13 +1,13 @@
 import { useApi } from "../live";
 import type { ProjectRow } from "../api/types";
-import { StageGuideCheckbox } from "./StageGuidesSection";
+import { ProjectCheckbox } from "./StageGuidesSection";
 
 // MergeCheckForm is the Project's Merge Check setting (code-central-1469):
 // one checkbox and one Save.
 export function MergeCheckForm({ project }: { project: ProjectRow }) {
   const api = useApi();
   return (
-    <StageGuideCheckbox
+    <ProjectCheckbox
       label="Merge Check"
       project={project}
       stored={(p) => p.merge_check}
@@ -19,6 +19,6 @@ export function MergeCheckForm({ project }: { project: ProjectRow }) {
       joins by fast-forward, work already on the Base and a Repository whose
       landing waits on CI aren&apos;t checked. Off to begin with; read on every
       poll.
-    </StageGuideCheckbox>
+    </ProjectCheckbox>
   );
 }

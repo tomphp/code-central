@@ -14,7 +14,7 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
   return (
     <fieldset id="project-options-stage-guides" className="project-options-section" disabled={project.archived}>
       <legend>Stage Guides</legend>
-      <StageGuideCheckbox
+      <ProjectCheckbox
         label="Subagent Exploration"
         project={project}
         stored={(p) => p.stage_guides.subagent_exploration}
@@ -26,8 +26,8 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
         agents have no subagents or can&apos;t afford them. A change applies
         from the next Claim and the next <code>get_stage_guide</code> call, not to a
         running or resumed session.
-      </StageGuideCheckbox>
-      <StageGuideCheckbox
+      </ProjectCheckbox>
+      <ProjectCheckbox
         label="Model Assignment"
         project={project}
         stored={(p) => p.stage_guides.model_assignment}
@@ -36,15 +36,15 @@ export function StageGuidesSection({ project }: { project: ProjectRow }) {
         While on, the tickets Stage gives each Ticket it creates a model and
         effort, chosen from the Project&apos;s Reported Models. A change applies
         from the next <code>get_stage_guide</code> call.
-      </StageGuideCheckbox>
+      </ProjectCheckbox>
     </fieldset>
   );
 }
 
-// StageGuideCheckbox is one Project checkbox with its hint and its own
+// ProjectCheckbox is one Project checkbox with its hint and its own
 // Save; stored reads its value from the Project and save resolves to the
 // Project as it now stands.
-export function StageGuideCheckbox({
+export function ProjectCheckbox({
   label,
   project,
   stored,
