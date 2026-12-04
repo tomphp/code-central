@@ -117,7 +117,7 @@ function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow })
         return (
           <>
             {banner}
-            <Focus api={api} now={now()}data={inbox.data} focusClear={focusClear} loc={loc} navigate={navigate} />
+            <Focus api={api} now={now()}data={inbox.data} focusClear={focusClear} loc={loc} navigate={navigate} replace={replace} />
           </>
         );
       case "options":

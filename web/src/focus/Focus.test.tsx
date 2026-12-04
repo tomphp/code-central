@@ -73,8 +73,8 @@ describe("entering and leaving Focus Mode", () => {
   });
 
   it("opens directly from the URL, dropping every parameter but project", async () => {
-    const { w, beta } = await world();
-    await renderApp(w, `/?view=focus&project=beta&state=Ready&list=requirements&requirement=beta-9&ticket=${beta}`);
+    const { w } = await world();
+    await renderApp(w, "/?view=focus&project=beta&state=Ready&list=requirements&requirement=beta-9");
     expect(focus()).toBeInTheDocument();
     expect(window.location.search).toBe("?view=focus&project=beta");
   });

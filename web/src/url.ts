@@ -1,6 +1,7 @@
 // What the UI shows lives in the URL:
 // ?view=inbox&project=<key>&state=<State>&list=requirements&requirement=<spec id>&ticket=<id>,
-// or ?view=focus&project=<key> for Focus Mode, which keeps only project,
+// or ?view=focus&project=<key>&ticket=<id> for Focus Mode, which keeps only project
+// and the ticket it is to start on, which it removes once applied,
 // or ?view=options&from=<inbox|focus>&... for the Options view, which keeps
 // the parameters of the view it came from, to return to it,
 // or ?view=project-options&project=<key> for a Project's Project Options page,
@@ -115,7 +116,8 @@ export function readLocation(search: string): UiLocation {
       back: readBack(q),
     };
   }
-  if (view === "focus" || view === "project-options") return { view, project: q.get("project") || undefined };
+  if (view === "focus") return { view, project: q.get("project") || undefined, ticket: q.get("ticket") || undefined };
+  if (view === "project-options") return { view, project: q.get("project") || undefined };
   const state = q.get("state") as State | null;
   return {
     view: "inbox",
@@ -171,6 +173,7 @@ export function hrefFor(loc: UiLocation): string {
     if (loc.popup) q.set("popup", loc.popup);
     return withBack(q, loc);
   }
+  if (loc.view === "focus" && loc.ticket) q.set("ticket", loc.ticket);
   if (loc.view !== "inbox") return `?${q}`;
   if (loc.state) q.set("state", loc.state);
   if (loc.list) q.set("list", loc.list);
