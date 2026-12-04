@@ -1,0 +1,15 @@
+{
+  "name": "Code Central",
+  "short_name": "Code Central",
+  "start_url": "/?view=focus",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#12224a",
+  "background_color": "#f4f2ec",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -82,6 +82,9 @@ func New(start time.Time) *World {
 	c.SetService(core.Service{ID: Host, Host: Host, Version: Version})
 	c.Register(context.Background()) // a fresh memory Store refuses no Registration
 	c.SearchIndex().Build()
+	if err := c.Phone().EnsureKeys(); err != nil {
+		panic(err) // a fresh memory Store takes the VAPID keys
+	}
 	w := &World{
 		core:     c,
 		store:    s,
@@ -199,6 +202,17 @@ func (w *World) FailManagedFactory(key, reason string) {
 // supervision does for each line its Managed Factory writes.
 func (w *World) AppendFactoryLog(key, line string) {
 	w.core.FactoryLog().Append(key, line)
+}
+
+// FailPush has the push service refuse a Push Notification to the Push
+// Subscription with status, 0 for no response, and why, as the Web Push
+// Sender reports it.
+func (w *World) FailPush(status int, why string) {
+	phone, err := w.core.Phone().Get(api.WithActor(context.Background(), api.Human))
+	if err != nil {
+		panic(err) // the memory Store reads
+	}
+	w.core.Phone().Failed(phone.Push.Endpoint, status, why)
 }
 
 // PostSessionEventsOn posts a session's Session Events to the service on

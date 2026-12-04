@@ -163,6 +163,9 @@ export function createHttpApi(opts: HttpApiOptions = {}): Api {
     removeLabels: (project, target, labels) => operate("remove_labels", project, { target, labels }),
     options: () => operate("get_options", "", {}),
     setOptions: (change) => operate("set_options", "", change),
+    phone: () => operate("get_phone", "", {}),
+    setPushSubscription: (input) => operate("set_push_subscription", "", input),
+    clearPushSubscription: () => operate("clear_push_subscription", "", {}),
     usage: (filter = {}) => {
       const q = new URLSearchParams();
       if (filter.project) q.set("project", filter.project);

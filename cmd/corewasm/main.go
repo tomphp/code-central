@@ -17,6 +17,7 @@
 //	reportManagedFactoryRun(id, key, host, restarts, lastLine, nextStartISO)
 //	failManagedFactory(id, key, reason)
 //	appendFactoryLog(id, key, line)
+//	failPush(id, status, why)
 //	postSessionEventsOn(id, host, sessionID, eventsJSON)
 //	dropStreams(id)
 //	transcriptStreams(id) -> count
@@ -91,6 +92,7 @@ func main() {
 	})
 	set("failManagedFactory", func(a []js.Value) any { of(a[0]).FailManagedFactory(a[1].String(), a[2].String()); return nil })
 	set("appendFactoryLog", func(a []js.Value) any { of(a[0]).AppendFactoryLog(a[1].String(), a[2].String()); return nil })
+	set("failPush", func(a []js.Value) any { of(a[0]).FailPush(a[1].Int(), a[2].String()); return nil })
 	set("postSessionEventsOn", func(a []js.Value) any {
 		var events []api.SessionEvent
 		if err := json.Unmarshal([]byte(a[3].String()), &events); err != nil {
