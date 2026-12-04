@@ -112,7 +112,7 @@
    Skip, full width, follows. Every rule is under html, as phone.css's. */
 @media (max-width: 640px) {
   html .focus { min-height: calc(100dvh - var(--tab-h)); font-size: 17px; }
-  html .focus .view-head { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; gap: 8px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; }
+  html .focus .view-head { position: sticky; top: 0; z-index: 5; gap: 8px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; }
   html .focus .view-head .count { font-size: 13px; }
   html .focus .focus-note-slot { padding: 0 16px; }
   html .focus .focus-note-slot .focus-note { left: 16px; right: 16px; }
@@ -127,6 +127,7 @@
   html .focus .focus-question .question-actions { zoom: 1; position: sticky; bottom: var(--tab-h); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 -16px; padding: 10px 16px; background: var(--bg); box-shadow: 0 -1px var(--border); }
   html .focus .focus-question .question-actions .btn { min-height: 48px; font-size: 16px; justify-content: center; }
   html .focus .focus-question .question-actions .btn.primary { grid-column: 1 / -1; min-height: 52px; font-size: 17px; font-weight: 700; }
+  /* A dismissed Question has no Dismiss: Prototype this takes its row alone. */
   html .focus .focus-question .question-actions > :last-child:nth-child(2) { grid-column: 1 / -1; }
   html .focus .focus-skip { margin-top: 16px; }
   html .focus .focus-skip .btn { width: 100%; justify-content: center; font-size: 16px; }

@@ -10,6 +10,7 @@ import { useProjectScope } from "../projectScope";
 import type { UiLocation } from "../url";
 import "./projectPickerButton.css";
 
+// ProjectPickerButtonProps: projects are those the popup lists.
 export interface ProjectPickerButtonProps {
   projects: ProjectRow[];
   // project is the Project in scope, undefined for All Projects.
@@ -17,6 +18,8 @@ export interface ProjectPickerButtonProps {
   navigate(patch: Partial<UiLocation>): void;
 }
 
+// ProjectPickerButton names the Project in scope and opens the Project
+// picker popup, whose choice navigates the view to that Project.
 export function ProjectPickerButton({ projects, project, navigate }: ProjectPickerButtonProps) {
   const [open, setOpen] = useState(false);
   const { sole } = useProjectScope();
@@ -24,7 +27,7 @@ export function ProjectPickerButton({ projects, project, navigate }: ProjectPick
 
   return (
     <>
-      <button type="button" className="phone-project" aria-label={`Project: ${name}`} onClick={() => setOpen(true)}>
+      <button type="button" className="phone-project-picker" aria-label={`Project: ${name}`} onClick={() => setOpen(true)}>
         {project && <ProjectRibbon projectKey={project} />}
         <span>{name}</span>
         <Caret />
