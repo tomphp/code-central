@@ -11,6 +11,7 @@
 import { spawn } from "node:child_process";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { clampedLines, LONG_TITLE } from "./longEntries";
 import { binary, serve, type Service } from "./serve";
 
 describe("end-to-end: the human answers a live Round in Focus Mode", () => {
@@ -125,5 +126,22 @@ describe("end-to-end: the human answers a live Round in Focus Mode", () => {
     await focus.getByRole("region", { name: "All clear" }).waitFor();
     await focus.getByText("Nothing needs you.").waitFor();
     expect(await dashboard.count()).toBe(0);
+  }, 30_000);
+
+  it("a long title is clamped to 3 lines in the Focus Item's heading", async () => {
+    const page = await browser.newPage();
+    await svc.agent("/api/projects/create_project", { key: "delta", display_name: "Delta" });
+    const spec = (await svc.agent("/api/p/delta/create_spec", { title: "Sign-up", body: "" })).id;
+    const id: string = (await svc.agent("/api/p/delta/create_ticket", { spec, title: LONG_TITLE, state: "Ready" })).id;
+    const { claim_id } = await svc.agent("/api/p/delta/claim", { ticket: id, session_id: "e2e-long" });
+    await svc.agent(`/api/p/delta/tickets/${id.split("-").pop()}/post_round`, {
+      claim_id,
+      questions: [{ title: "Which plan?", body: "Free or paid?" }],
+    });
+
+    await page.goto(svc.url + "/?view=focus&project=delta");
+    const heading = page.getByRole("article", { name: "Focus Item" }).getByRole("heading", { name: LONG_TITLE });
+    await heading.waitFor();
+    expect(await clampedLines(heading)).toEqual({ lines: 3, clipped: true });
   }, 30_000);
 });

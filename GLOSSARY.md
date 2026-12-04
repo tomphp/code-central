@@ -213,11 +213,15 @@ A part of a Spec's body that starts at a heading and runs to the next heading at
 _Avoid_: Chapter, part, block
 
 **Requirement**:
-A Spec started from the human's free text and defined through Stages before it is built. Its free text is the Requirement's text. The human may save it as Draft, so every Stage Ticket is Draft and nothing is built until the human moves them to Ready.
+A Spec started from the human's free text and defined through Stages before it is built. Its free text is the Requirement's text, and its Title line is the title. The human may save it as Draft, so every Stage Ticket is Draft and nothing is built until the human moves them to Ready.
 _Avoid_: Prompt, feature request, idea
 
+**Title line**:
+The title Code Central makes from the human's free text: its first non-blank line, without Markdown heading marks, kept whole at 80 characters or fewer. A longer line gives its first sentence, up to a `.`, `?` or `!` followed by whitespace, without a closing full stop, if that fits in 80 characters; else the line cut at the last whitespace within 79 characters, trailing `,`, `;` or `:` trimmed and "…" added, or cut hard at 79 characters when it has no whitespace there. Titles given directly, by `edit_spec`, `edit_ticket`, `create_ticket` or an import, are never clipped.
+_Avoid_: summary title, short title
+
 **Map**:
-A Spec that finds the way to a loosely-defined destination through decision Tickets worked one at a time, each marked by a reserved Wayfinder Label. Its body is the index of decisions made, the fog not yet specified and what is out of scope. The human may save it as Draft, so its Charting Ticket is Draft until the human moves it to Ready.
+A Spec that finds the way to a loosely-defined destination through decision Tickets worked one at a time, each marked by a reserved Wayfinder Label. Its text's Title line is the title. Its body is the index of decisions made, the fog not yet specified and what is out of scope. The human may save it as Draft, so its Charting Ticket is Draft until the human moves it to Ready.
 _Avoid_: Wayfinder session, roadmap, journey
 
 **Frontier**:
@@ -264,7 +268,7 @@ A Ticket without its Ticket History, with the derived head fields the Store work
 _Avoid_: summary, stub
 
 **Prototype**:
-A Ticket, on any Spec, that makes a cheap, throwaway artifact for the human to try and react to, so a decision can be made. Its work never lands. A Question answered "Prototype this" in a grilling or Charting Round becomes one, which blocks the asking Ticket until it is Done.
+A Ticket, on any Spec, that makes a cheap, throwaway artifact for the human to try and react to, so a decision can be made. Its text's Title line is the title, after `Prototype: `. Its work never lands. A Question answered "Prototype this" in a grilling or Charting Round becomes one, which blocks the asking Ticket until it is Done.
 _Avoid_: Spike, mock-up, demo
 
 **Retro**:
@@ -280,7 +284,7 @@ The human's action on a Finished Ticket's or Finished Spec's view that opens a R
 _Avoid_: Run retro, review
 
 **Bug**:
-The human's choice in **+ New ▾**, and also `submit_bug`. It opens one Ticket labelled `bug`, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Bugs Spec. A Factory investigates it in the Ticket's own worktree, committing nothing, and ends with a Verdict. After a Confirmed Verdict it posts a Round of Remediation actions and carries out the ones the human picks, so it lands only when it finishes with a branch, after "Fix it now" ([ADR 0085](docs/adr/0085-a-bug-investigates-and-may-fix-in-one-ticket-and-lands-only-when-it-fixes.md)). Distinct from Azure DevOps' Bug work item type, which arrives as an Incoming Issue.
+The human's choice in **+ New ▾**, and also `submit_bug`. It opens one Ticket labelled `bug`, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Bugs Spec; its Title line is the title. A Factory investigates it in the Ticket's own worktree, committing nothing, and ends with a Verdict. After a Confirmed Verdict it posts a Round of Remediation actions and carries out the ones the human picks, so it lands only when it finishes with a branch, after "Fix it now" ([ADR 0085](docs/adr/0085-a-bug-investigates-and-may-fix-in-one-ticket-and-lands-only-when-it-fixes.md)). Distinct from Azure DevOps' Bug work item type, which arrives as an Incoming Issue.
 _Avoid_: Defect, issue, Azure DevOps Bug
 
 **Bugs Spec**:
@@ -296,7 +300,7 @@ One Question in the Round a Bug posts after a Confirmed Verdict, tailored to the
 _Avoid_: Fix option, next step, follow-up
 
 **Small Change**:
-The human's choice in **+ New ▾**, and also `submit_small_change`. It opens one implementation Ticket, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Small Changes Spec, with no Stages, so the Ticket is built and lands on its own. The first line is the title and the whole text the description.
+The human's choice in **+ New ▾**, and also `submit_small_change`. It opens one implementation Ticket, Ready or, when the human saves it as Draft, Draft, from the human's free text on the Project's Small Changes Spec, with no Stages, so the Ticket is built and lands on its own. Its Title line is the title and the whole text the description.
 _Avoid_: Quick change, task, hotfix
 
 **Small Changes Spec**:
@@ -304,7 +308,7 @@ The Long-lived Spec, one per Project, that Small Changes open their Ticket on. C
 _Avoid_: Changes Spec, Tasks Spec
 
 **New Ticket**:
-The human's action on a Spec view, Requirement view or Spec popup, and also `new_ticket`. It opens one implementation Ticket on that Spec from free text: the first line is the title and the whole text the description. It opens Ready, or Draft when saved as Draft, with no Stages. It is offered on any Spec but a Map or a Long-lived Spec, on a Requirement only once its Stages are finished, and on a Finished Spec too. Under Land per Spec its Ticket is cut from the Spec Branch and joins the Spec's pending batch, or a second batch if the Spec has landed.
+The human's action on a Spec view, Requirement view or Spec popup, and also `new_ticket`. It opens one implementation Ticket on that Spec from free text: its Title line is the title and the whole text the description. It opens Ready, or Draft when saved as Draft, with no Stages. It is offered on any Spec but a Map or a Long-lived Spec, on a Requirement only once its Stages are finished, and on a Finished Spec too. Under Land per Spec its Ticket is cut from the Spec Branch and joins the Spec's pending batch, or a second batch if the Spec has landed.
 _Avoid_: Add Ticket, follow-up Ticket, Request changes
 
 **Straight to Spec**:
@@ -700,11 +704,11 @@ A popup showing Focus Items one at a time, each with its Focus badge, in the vie
 _Avoid_: needs-me popup, action popup
 
 **Ticket popup**:
-The Board view's popup for a Ticket card whose Ticket doesn't need the human. It shows its Ticket pane as the Inbox shows it, actions included.
+The Board view's popup for a Ticket card whose Ticket doesn't need the human. It shows its Ticket pane as the Inbox shows it, actions included, except that the Ticket's heading is clamped to 3 lines with an ellipsis; the Inbox's pane shows the whole title.
 _Avoid_: details popup, modal, quick view, peek
 
 **Spec popup**:
-The Board view's popup for a Lane header's Spec. It shows the Spec's pane as the Inbox shows it (Requirement, Map or Spec), actions included. Choosing one of its Tickets opens that Ticket's Focus popup or Ticket popup in its place.
+The Board view's popup for a Lane header's Spec. It shows the Spec's pane as the Inbox shows it (Requirement, Map or Spec), actions included, except that the pane's title is clamped to 3 lines with an ellipsis; the Inbox's pane shows the whole title. Choosing one of its Tickets opens that Ticket's Focus popup or Ticket popup in its place.
 _Avoid_: lane popup
 
 **Keyboard shortcut**:
@@ -780,7 +784,7 @@ The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticke
 _Avoid_: back button, breadcrumb
 
 **Focus Item**:
-One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link.
+One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link. Its heading is clamped to 3 lines with an ellipsis in Focus Mode, the Focus popup and Focus Pop-up; the whole title stays in the page.
 _Avoid_: Action, card, task
 
 **Reason badge**:
@@ -800,7 +804,7 @@ The Project setting naming which Needs Me reasons are Focus Items for that Proje
 _Avoid_: focus filter, muted kinds
 
 **Activity Dashboard**:
-What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button. Its Count blocks show how many Tickets are Ready and In Progress, and the In Progress Tickets are listed below them, each entry showing its Ticket's Short ID. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running Count block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link. A count pulses when it changes, and an entry pulses when its Ticket changes.
+What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button. Its Count blocks show how many Tickets are Ready and In Progress, and the In Progress Tickets are listed below them, each entry showing its Ticket's Short ID, its title clamped to 2 lines, and its latest Session Event. A Stage Ticket's entry shows its Requirement's title (its own title until the Inbox data holds the Requirement) with the Stage badge showing the Stage's title. On the phone an entry's title is the whole first line, the Short ID, Stage badge, CI badge and Project name (in All Projects) share one line below it, and the latest Session Event is below that. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running Count block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link; its title is clamped to 2 lines as an In Progress entry's is. A count pulses when it changes, and an entry pulses when its Ticket changes.
 _Avoid_: Status board, overview, monitor
 
 **Count block**:
@@ -1023,7 +1027,7 @@ The human's triage action that leaves an Incoming Issue as it is, a Draft as it 
 _Avoid_: Park, snooze
 
 **To Requirement**:
-The human's triage action that makes a Requirement from an Incoming Issue, its title, then its body, then the human's optional extra context, moves the issue's or work item's Link to the Requirement's Spec as an Outbound Link, and Cancels the Incoming Issue with the grilling Stage Ticket as its Replacement. When the Integration's Branch format is set, it also sets the Requirement's `branch` Tag from it.
+The human's triage action that makes a Requirement from an Incoming Issue, its title, then its body, then the human's optional extra context, with the issue's title, clipped as a Title line, as its title (the Incoming Issue keeps its own title whole), moves the issue's or work item's Link to the Requirement's Spec as an Outbound Link, and Cancels the Incoming Issue with the grilling Stage Ticket as its Replacement. When the Integration's Branch format is set, it also sets the Requirement's `branch` Tag from it.
 _Avoid_: Promote, accept
 
 **Won't fix**:

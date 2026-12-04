@@ -21,6 +21,7 @@ import { Count } from "../controls/Count";
 import { Empty } from "../controls/Empty";
 import { ErrorBanner } from "../controls/ErrorBanner";
 import { projectName } from "../controls/ProjectName";
+import { StageBadge } from "../controls/StageBadge";
 import { RowLatestEvent } from "../LatestEvent";
 import type { InboxData, ProjectTicket } from "../live";
 import { STAGE_TITLE } from "../requirement/progress";
@@ -208,15 +209,11 @@ function InProgressEntry({ now, data, ticket: t, changes, joined, loc, project, 
       <a href={hrefFor(inbox)} onClick={clickTo(navigate, inbox)}>
         <span className="dashboard-entry-top">
           <ShortId id={t.id} />
-          <span className="dashboard-entry-title">{t.title}</span>
+          <span className="dashboard-entry-title">{requirement?.title ?? t.title}</span>
+          {stage && <StageBadge label={STAGE_TITLE[stage]} />}
           <CIBadge result={t.ci_result} />
           {!project && <span className="muted">{nameOf(data, t.project)}</span>}
         </span>
-        {stage && (
-          <span className="dashboard-entry-detail">
-            Requirement: {requirement?.title ?? t.spec} · {STAGE_TITLE[stage]}
-          </span>
-        )}
         <RowLatestEvent row={t} now={now} className="dashboard-entry-detail" />
       </a>
     </li>

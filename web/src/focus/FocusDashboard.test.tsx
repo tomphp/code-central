@@ -213,11 +213,13 @@ describe("the In Progress list", () => {
     expect(beta).toHaveTextContent(new RegExp(`^${betaImport}Beta importBeta$`));
   });
 
-  it("shows a Stage Ticket's Requirement and Stage", async () => {
+  it("shows a Stage Ticket's Requirement as its title, with its Stage as a badge", async () => {
     const { w } = await busy();
     await renderApp(w);
     const stage = entries(await dashboard(w))[1];
-    expect(within(stage).getByText("Requirement: Dark mode · Spec")).toBeInTheDocument();
+    expect(within(stage).getByText("Dark mode")).toBeInTheDocument();
+    expect(within(stage).getByText("Spec")).toHaveClass("stage-badge");
+    expect(stage).not.toHaveTextContent("Requirement:");
   });
 
   it("leaves out the Project when scoped to one", async () => {

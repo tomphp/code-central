@@ -128,7 +128,8 @@ func requirementText(t domain.Ticket, extra string) string {
 }
 
 // ToRequirement is the human's to_requirement(ticket, context?): in one
-// store update it makes an Incoming Issue a Requirement whose Spec has an
+// store update it makes an Incoming Issue a Requirement whose Spec, titled
+// with the issue's title clipped as a Title line, has an
 // outbound Link to the same issue, carrying over the comment keys
 // written, and the branch Tag its Integration's Branch format names, if
 // any, refusing it all when that Tag would be refused; detaches the
@@ -172,7 +173,7 @@ func (c *Core) ToRequirement(ctx context.Context, key string, in api.ToRequireme
 		extra := strings.TrimSpace(in.Context)
 		link := t.Link
 		link.Outbound, link.Written = true, slices.Clone(t.Link.Written)
-		im, _, stageNs := c.requirementImport(w, key, domain.Spec{Title: t.Title, Body: requirementText(t, extra), Link: link, Tags: tags}, domain.Stages(), "", false)
+		im, _, stageNs := c.requirementImport(w, key, domain.Spec{Title: clipTitle(t.Title), Body: requirementText(t, extra), Link: link, Tags: tags}, domain.Stages(), "", false)
 
 		// The grilling Stage is new and waits on nothing, so as the
 		// Replacement it can't make a cycle.
