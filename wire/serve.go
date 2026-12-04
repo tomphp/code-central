@@ -28,7 +28,8 @@ func loopback(port int) []string {
 func init() {
 	cli.Register("serve", cli.Command{
 		Usage: "serve [--store <dir>] [--port <n>] [--bind <ip>] [--no-notify] [--log <file>]  run the service in the foreground; --port serves on that loopback port instead of 7733; --bind adds one address " +
-			"(such as the Docker bridge IP), never a LAN address; --log appends serve's output to a file",
+			"(such as the Docker bridge IP), never a LAN or Tailscale address (for the phone, use `tailscale serve --bg <port>`); " +
+			"--no-notify sends no OS Notifications and also no Push Notifications; --log appends serve's output to a file",
 		Run: runServe,
 	})
 }
@@ -184,6 +185,20 @@ func blockLocation(b storeSettings, h home.Lookup) (store.Location, error) {
 	return l, nil
 }
 
+var tailscaleRanges = []*net.IPNet{
+	{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)},
+	{IP: net.ParseIP("fd7a:115c:a1e0::"), Mask: net.CIDRMask(48, 128)},
+}
+
+func tailscaleRange(ip net.IP) bool {
+	for _, r := range tailscaleRanges {
+		if r.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
 // parseBind checks --bind: one specific IP address, with an optional port
 // (default: the service's port). It is never 0.0.0.0 or ::.
 func parseBind(v string, port int) (addr string, err error) {
@@ -195,6 +210,9 @@ func parseBind(v string, port int) (addr string, err error) {
 	ip := net.ParseIP(host)
 	if ip == nil {
 		return "", cli.UsageError("--bind takes one IP address, such as the Docker bridge IP, not %q", v)
+	}
+	if tailscaleRange(ip) {
+		return "", cli.UsageError("--bind never takes a Tailscale address (%s): for the phone, run `tailscale serve --bg <port>` and let Code Central follow it", host)
 	}
 	if ip.IsUnspecified() {
 		return "", cli.UsageError("--bind never takes %s: it would expose the service to the network; name one specific address", host)
