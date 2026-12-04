@@ -55,6 +55,9 @@ export interface FocusSessionInput {
   // scope keeps only the rows for one Ticket: its own row, or the CI item
   // row that lists it, Focus Items or not. None means every Focus Item.
   scope?: string;
+  // startOn is the Ticket whose Focus Item comes first, once, before the
+  // usual order carries on.
+  startOn?: string;
 }
 
 export interface FocusSession {
@@ -90,7 +93,7 @@ export interface FocusSession {
 
 // useFocusSession is one visit's Focus session: skipped and acted live
 // here for the session's life only, never sent or put in the URL.
-export function useFocusSession({ api, project, scope }: FocusSessionInput): FocusSession {
+export function useFocusSession({ api, project, scope, startOn }: FocusSessionInput): FocusSession {
   const needsMe = useNeedsMe();
   const [onScreen, setOnScreen] = useState<FocusItem>();
   const [skipped, setSkipped] = useState<FocusItem[]>([]);
@@ -102,7 +105,7 @@ export function useFocusSession({ api, project, scope }: FocusSessionInput): Foc
   // it lists, whose options act on every one of them.
   const read = useTicket(onScreen?.row.project, onScreen && ticketOf(onScreen.row));
   const acted = !!onScreen && actedOn === onScreen.key;
-  const queue = focusQueue({ needsMe, project, scope, onScreen, ticket: read.data, skipped, acted });
+  const queue = focusQueue({ needsMe, project, scope, startOn, onScreen, ticket: read.data, skipped, acted });
   const { item, elsewhere } = queue;
   // What's shown becomes what's on screen, so a later read keeps it there.
   // While a read Round has no open Question left and Needs Me hasn't
@@ -194,6 +197,7 @@ interface QueueInput {
   needsMe: NeedsMe;
   project?: string;
   scope?: string;
+  startOn?: string;
   // onScreen is the Focus Item on screen, if any.
   onScreen?: FocusItem;
   // ticket is the latest read of the on-screen item's Ticket, if any.
@@ -221,7 +225,7 @@ interface FocusQueue {
 // focusQueue is which Focus Item to show, how many are left, whether all
 // is clear or only skipped Focus Items are left, whether the one on screen
 // was dealt with elsewhere, and every key in scope.
-function focusQueue({ needsMe, project, scope, onScreen, ticket, skipped, acted }: QueueInput): FocusQueue {
+function focusQueue({ needsMe, project, scope, startOn, onScreen, ticket, skipped, acted }: QueueInput): FocusQueue {
   const rows = needsMe.focusItems({ project, ticket: scope });
   const items = rows.flatMap((row) => itemsOf(row, ticket));
   // Skipped items go to the back, after every unskipped one. They come
@@ -234,6 +238,7 @@ function focusQueue({ needsMe, project, scope, onScreen, ticket, skipped, acted 
   const item =
     unskipped.find((i) => i.key === onScreen?.key) ??
     (onScreen?.roundKey ? unskipped.find((i) => i.roundKey === onScreen.roundKey) : undefined) ??
+    unskipped.find((i) => startOn && i.row.id === startOn) ??
     unskipped[0];
   const remaining = rows.reduce((n, r) => n + (r.reason === "needs_answer" ? (r.round?.open ?? 1) : 1), 0);
   return {
