@@ -13,7 +13,7 @@
 .focus-clear .empty { padding: 0; font-size: 20px; }
 .focus-left { color: var(--muted); font-variant-numeric: tabular-nums; }
 .focus-item { width: 100%; max-width: 760px; margin: 0 auto; padding: 40px 24px 10vh; box-sizing: border-box; }
-.focus-item h2 { font-size: 32px; line-height: 1.25; font-weight: 600; margin: 4px 0 8px; }
+.focus-item h2 { font-size: 32px; line-height: 1.25; font-weight: 600; margin: 4px 0 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .focus-from { margin: 0; font-size: 20px; }
 .focus-item-project { font-weight: 600; }
 .focus-item-project .muted { font-weight: 400; }

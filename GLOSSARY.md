@@ -704,11 +704,11 @@ A popup showing Focus Items one at a time, each with its Focus badge, in the vie
 _Avoid_: needs-me popup, action popup
 
 **Ticket popup**:
-The Board view's popup for a Ticket card whose Ticket doesn't need the human. It shows its Ticket pane as the Inbox shows it, actions included.
+The Board view's popup for a Ticket card whose Ticket doesn't need the human. It shows its Ticket pane as the Inbox shows it, actions included, except that the Ticket's heading is clamped to 3 lines with an ellipsis; the Inbox's pane shows the whole title.
 _Avoid_: details popup, modal, quick view, peek
 
 **Spec popup**:
-The Board view's popup for a Lane header's Spec. It shows the Spec's pane as the Inbox shows it (Requirement, Map or Spec), actions included. Choosing one of its Tickets opens that Ticket's Focus popup or Ticket popup in its place.
+The Board view's popup for a Lane header's Spec. It shows the Spec's pane as the Inbox shows it (Requirement, Map or Spec), actions included, except that the pane's title is clamped to 3 lines with an ellipsis; the Inbox's pane shows the whole title. Choosing one of its Tickets opens that Ticket's Focus popup or Ticket popup in its place.
 _Avoid_: lane popup
 
 **Keyboard shortcut**:
@@ -784,7 +784,7 @@ The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticke
 _Avoid_: back button, breadcrumb
 
 **Focus Item**:
-One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link.
+One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link. Its heading is clamped to 3 lines with an ellipsis in Focus Mode, the Focus popup and Focus Pop-up; the whole title stays in the page.
 _Avoid_: Action, card, task
 
 **Reason badge**:
