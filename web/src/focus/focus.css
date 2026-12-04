@@ -145,6 +145,7 @@
   html .dashboard-block-link { min-height: 72px; padding: 0 16px; }
   html .dashboard-block .count.big { font-size: 44px; font-variant-numeric: tabular-nums; }
   html .dashboard-state { margin-top: 0; font-size: 20px; }
+  /* An entry's title takes its first line beside the station (13px + the 10px gap = 23px); the facts wrap onto the line below. */
   html .dashboard-entry .dashboard-entry-top { flex-wrap: wrap; row-gap: 4px; }
   html .dashboard-entry .dashboard-entry-top::before { order: -2; }
   html .dashboard-entry .dashboard-entry-title { order: -1; flex: 1 0 calc(100% - 23px); }
