@@ -78,7 +78,7 @@ func projectWakesTheFactory(r store.Reader, p domain.Project) bool {
 	}
 	return was.Base() != p.Base() || was.Landing != p.Landing || !ci(was.CI).Equal(ci(p.CI)) ||
 		!was.Models.Equal(p.Models) || was.StageGuides != p.StageGuides ||
-		!slices.Equal(was.AutoAccept, p.AutoAccept) || was.ParallelTurnsOrDefault() != p.ParallelTurnsOrDefault() ||
+		!slices.Equal(was.AutoAccept, p.AutoAccept) || was.ParallelTurnsOrDefault() != p.ParallelTurnsOrDefault() || was.MergeCheck != p.MergeCheck ||
 		!was.PermissionsOrDefault().Equal(p.PermissionsOrDefault()) || !was.Archived.Equal(p.Archived)
 }
 

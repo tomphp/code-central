@@ -93,11 +93,11 @@ func MethodAndPush(l RepositoryLanding) (domain.LandingMethod, bool) {
 // is the Landing Policy's "its Own Landing, or else the Default Landing,
 // with Push off when the Repository is local-only". Land per Spec and
 // Rebase are Project-wide: an Own Landing is method and Push alone.
-func NewLandingPolicies(repositories []RepositoryView, method domain.LandingMethod, push, landPerSpec, rebase, ciTracking bool) LandingPolicies {
-	ps := LandingPolicies{byName: map[string]domain.LandingPolicy{}, fallback: domain.NewLandingPolicy(method, push, landPerSpec, rebase, ciTracking)}
+func NewLandingPolicies(repositories []RepositoryView, method domain.LandingMethod, push, landPerSpec, rebase, ciTracking, mergeCheck bool) LandingPolicies {
+	ps := LandingPolicies{byName: map[string]domain.LandingPolicy{}, fallback: domain.NewLandingPolicy(method, push, landPerSpec, rebase, ciTracking, mergeCheck)}
 	for _, r := range repositories {
 		m, p := MethodAndPush(r.Landing)
-		ps.byName[r.Name] = domain.NewLandingPolicy(m, p && !r.LocalOnly, landPerSpec, rebase, ciTracking)
+		ps.byName[r.Name] = domain.NewLandingPolicy(m, p && !r.LocalOnly, landPerSpec, rebase, ciTracking, mergeCheck)
 		ps.names = append(ps.names, r.Name)
 	}
 	return ps
@@ -105,7 +105,7 @@ func NewLandingPolicies(repositories []RepositoryView, method domain.LandingMeth
 
 // LandingPolicies is the policies of the view's Repositories.
 func (p ProjectView) LandingPolicies() LandingPolicies {
-	return NewLandingPolicies(p.Repositories, p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking)
+	return NewLandingPolicies(p.Repositories, p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking, p.MergeCheck)
 }
 
 // In is the Landing Policy of the Repository name. A name not listed has

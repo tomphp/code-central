@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/tomoram/code-central/domain"
 )
@@ -101,12 +102,19 @@ type stateDoc struct {
 // <state file>.lock rather than the state file itself: each atomic write
 // renames a new file into place, which would drop a lock held on the old
 // one. The lock file holds the holder's pid.
-func (s *stateFile) lock(project string) (*os.File, error) {
+func (s *stateFile) lock(project string, wait time.Duration) (*os.File, error) {
 	lf, err := os.OpenFile(s.path+".lock", os.O_RDWR|os.O_CREATE, 0o644)
 	if err != nil {
 		return nil, err
 	}
-	if err := lockFile(lf); err != nil {
+	deadline := time.Now().Add(wait)
+	for {
+		if err = lockFile(lf); !errors.Is(err, errLockHeld) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err != nil {
 		b, _ := os.ReadFile(lf.Name())
 		lf.Close()
 		if errors.Is(err, errLockHeld) {

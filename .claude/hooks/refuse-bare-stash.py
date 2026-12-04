@@ -66,8 +66,9 @@ def main():
                 "Every worktree shares one git stash stack, so a bare `git stash`, "
                 "`git stash push` without -m, or `git stash pop` can apply or drop "
                 "another session's changes. Set work aside with a temporary WIP "
-                "commit instead, or run the base's tests in a `git worktree add` "
-                "of the base."
+                "commit instead. To see whether a test already fails on the base, "
+                "run `make test-base F=<file>` (no F= for make test; T=<test> with "
+                "a Go file): it runs it in a throwaway worktree at the merge-base."
             ),
         }}, sys.stdout)
 

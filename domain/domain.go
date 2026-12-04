@@ -110,6 +110,10 @@ type Project struct {
 	// ParallelTurns is the Project's Parallel Turns as saved; 0 until the
 	// human sets it, when ParallelTurnsOrDefault reads the default.
 	ParallelTurns int
+	// MergeCheck is whether the Factory runs the Check Command on a real
+	// merge's tree before it advances a Base; off until the human turns
+	// it on.
+	MergeCheck bool
 	// Permissions are the Project's Permissions as saved; nil until the
 	// human saves them, when PermissionsOrDefault reads the defaults.
 	Permissions *Permissions

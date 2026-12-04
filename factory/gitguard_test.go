@@ -31,6 +31,7 @@ var gitGuardAllowlist = []gitGuardAllow{
 	{file: "harness/claude/discover.go", program: "h.o.Path", why: "reads claude --help and checks the Harness Args"},
 	{file: "harness/claude/claude.go", program: "h.o.Path", why: "runs a turn"},
 	{file: "harness/copilot/copilot.go", program: "h.o.Path", why: "runs a turn"},
+	{file: "mergecheck.go", program: "shell", why: "runs the Check Command on a merge before the Base advances"},
 	{file: "process_unix.go", program: "ps", why: "lists the processes"},
 }
 

@@ -259,6 +259,7 @@ var all = []entry{
 	// HTTP only.
 	defined(SetCheckCommand),
 	defined(SetParallelTurns),
+	defined(SetMergeCheck),
 	// Permissions (Spec code-central-1357): over HTTP only, the human's
 	// to set and the Factory's to add one allow rule to.
 	defined(SetPermissions),

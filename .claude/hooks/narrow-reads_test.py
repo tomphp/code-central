@@ -131,15 +131,22 @@ class HookTest(unittest.TestCase):
         self.assertFalse(self.refused(f"sed --in-place 1,350p {f}"))
         self.assertFalse(self.refused(f"sed -n 3p {f}"))
 
-    def test_multi_file_cat_over_limit_refused(self):
-        a = write("a.go", "package x\n" * 200)
-        b = write("b.go", "package x\n" * 200)
-        self.assertTrue(self.refused(f"cat {a} {b}"))
+    def test_several_files_each_under_limit_allowed(self):
+        files = [write(f"{n}.go", "package x\n" * 200) for n in "abc"]
+        self.assertFalse(self.refused("cat " + " ".join(files)))
+        self.assertFalse(self.refused(" && ".join(f"sed -n 1,200p {f}" for f in files)))
 
-    def test_multi_file_cat_under_limit_allowed(self):
-        a = write("a.go", "package x\n" * 100)
-        b = write("b.go", "package x\n" * 100)
-        self.assertFalse(self.refused(f"cat {a} {b}"))
+    def test_one_file_over_limit_among_several_refused_and_named(self):
+        small = write("small.go", "package x\n" * 100)
+        big = write("big.go", "package x\n" * 400)
+        out = self.run_hook({"tool_name": "Bash", "tool_input": {"command": f"cat {small} {big}"}})
+        reason = out["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn(big, reason)
+        self.assertNotIn(small, reason)
+
+    def test_one_file_read_in_pieces_adds_up(self):
+        f = write("a.go", "package x\n" * 200)
+        self.assertTrue(self.refused(f"cat {f} && sed -n 1,150p {f}"))
 
     def test_short_file_allowed(self):
         self.assertIsNone(self.run_hook({"tool_name": "Read", "tool_input": {"file_path": write("s.go", "package x\n")}}))

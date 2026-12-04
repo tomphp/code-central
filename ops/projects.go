@@ -101,6 +101,13 @@ var SetParallelTurns = &Definition[api.SetParallelTurnsInput, api.Written[api.Pr
 	Doc:  "Set how many Claim Turns each of the Project's Factories runs at once.",
 }
 
+// SetMergeCheck is set_merge_check (Ticket code-central-1469).
+var SetMergeCheck = &Definition[api.SetMergeCheckInput, api.Written[api.ProjectView]]{
+	Name: "set_merge_check", Audience: HumanOnly, Write: true,
+	HTTP: "POST /api/p/{key}/set_merge_check",
+	Doc:  "Set whether the Project's Factories run the Check Command on a real merge's tree before they advance a Base.",
+}
+
 // SetPermissions is set_permissions (Spec code-central-1357): the human's
 // alone, never an agent's, which could grant itself access.
 var SetPermissions = &Definition[api.SetPermissionsInput, api.Written[api.ProjectView]]{

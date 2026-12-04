@@ -43,7 +43,7 @@ func effectiveLanding(p domain.Project, r domain.Repository) (api.RepositoryLand
 // views, that is local-only with a policy that needs a Clone URL: only a
 // Home that lost its remote can be, and it keeps its Landing.
 func markLocalOnlyUnderPullRequest(p domain.Project, vs []api.RepositoryView) {
-	ps := api.NewLandingPolicies(vs, p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking)
+	ps := api.NewLandingPolicies(vs, p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking, p.MergeCheck)
 	for i, v := range vs {
 		vs[i].LocalOnlyUnderPullRequest = v.LocalOnly && ps.In(v.Name).NeedsCloneURL()
 	}
@@ -51,7 +51,7 @@ func markLocalOnlyUnderPullRequest(p domain.Project, vs []api.RepositoryView) {
 
 // landingPolicies is the policies of p's Repositories.
 func landingPolicies(p domain.Project) api.LandingPolicies {
-	return api.NewLandingPolicies(repositoriesView(p), p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking)
+	return api.NewLandingPolicies(repositoriesView(p), p.Landing.Method, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking, p.MergeCheck)
 }
 
 // landingPolicyIn is the Landing Policy of p's Repository name, which
@@ -78,7 +78,7 @@ func landingCapabilities(p domain.Project, azureRepos []string) api.LandingMetho
 	capabilitiesOf := func(m domain.LandingMethod) api.LandingMethodCapabilities {
 		drafted := p
 		drafted.Landing.Method = m
-		lp := domain.NewLandingPolicy(m, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking)
+		lp := domain.NewLandingPolicy(m, p.Landing.Push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking, p.MergeCheck)
 		return api.LandingMethodCapabilities{OffersPush: lp.OffersPush(), OffersLandPerSpec: lp.OffersLandPerSpec(),
 			OffersRebase: lp.OffersRebase(), ShowsCodeHost: lp.LandsByPullRequest(), UsesAzureReposPAT: landingPolicies(drafted).UsesAzureReposPAT(azureRepos)}
 	}
@@ -98,7 +98,7 @@ func pushesNothing(p domain.Project) bool {
 			return false
 		}
 		m, push := api.MethodAndPush(r.Landing)
-		needsRemote = needsRemote || domain.NewLandingPolicy(m, push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking).NeedsPushRemote()
+		needsRemote = needsRemote || domain.NewLandingPolicy(m, push, p.Landing.LandPerSpec, p.Landing.Rebase, p.CI.Tracking, p.MergeCheck).NeedsPushRemote()
 	}
 	return needsRemote
 }

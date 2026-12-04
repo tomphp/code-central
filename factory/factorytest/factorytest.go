@@ -115,6 +115,10 @@ func Main(m *testing.M) {
 // runner can take longer than 30s to run one.
 const Timeout = 2 * time.Minute
 
+// LockWait is how long a started Factory retries a state-file lock the
+// last Factory's exit has yet to free.
+const LockWait = 2 * time.Second
+
 // EventBatchEvery is how often, on its clock, the Factory under test
 // posts waiting Session Events and token usage: a few times a Tick. A
 // test that needs a batch posted between polls moves the clock by it.
@@ -1286,14 +1290,14 @@ func (h *Rig) Start(args ...string) *Running {
 // StartIn is Start from dir.
 func (h *Rig) StartIn(dir string, args ...string) *Running {
 	h.t.Helper()
-	r := h.launch(dir, args...)
+	r := h.launch(LockWait, dir, args...)
 	r.started()
 	r.waitPoll()
 	return r
 }
 
 // launch runs the Factory in dir with args, without waiting.
-func (h *Rig) launch(dir string, args ...string) *Running {
+func (h *Rig) launch(lockWait time.Duration, dir string, args ...string) *Running {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &Running{h: h, cancel: cancel, done: make(chan struct{}), stdout: &buffer{}, stderr: &buffer{}, signals: make(chan os.Signal, 2), track: newTracker(h),
 		managed: slices.Contains(args, "--managed")}
@@ -1313,6 +1317,7 @@ func (h *Rig) launch(dir string, args ...string) *Running {
 		Clock:           h.Clock,
 		KillGrace:       KillGrace,
 		Backoff:         h.Backoff,
+		LockWait:        lockWait,
 		EventBatchEvery: EventBatchEvery,
 		// A post that times out is dropped, so on a loaded machine a
 		// test could wait for an event that never comes.
@@ -1355,7 +1360,7 @@ func (h *Rig) Run(args ...string) (code int, stdout, stderr string) {
 // RunIn is Run from dir.
 func (h *Rig) RunIn(dir string, args ...string) (code int, stdout, stderr string) {
 	h.t.Helper()
-	r := h.launch(dir, args...)
+	r := h.launch(0, dir, args...)
 	select {
 	case <-r.done:
 	case <-time.After(Timeout):
@@ -1465,4 +1470,11 @@ func (b *buffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.b.String()
+}
+
+// SetMergeCheck turns the Project's Merge Check on or off.
+func (h *Rig) SetMergeCheck(on bool) {
+	h.t.Helper()
+	_, err := h.Human().SetMergeCheck(context.Background(), h.Project, api.SetMergeCheckInput{On: on})
+	must(h.t, err)
 }

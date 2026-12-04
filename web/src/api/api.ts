@@ -233,6 +233,9 @@ export interface Api {
   // setParallelTurns sets the most Claim Turns each of the Project's Factories
   // runs at once (human-only), 1 to 20; it refuses a value outside that.
   setParallelTurns(project: string, n: number): Promise<ProjectView>;
+  // setMergeCheck turns on or off running the Check Command on a merge the
+  // Factory made before it advances the Base (human-only), off to begin with.
+  setMergeCheck(project: string, on: boolean): Promise<ProjectView>;
   // setManagedFactory saves the Project's Managed Factory settings whole,
   // keeping its marks (human-only). It refuses a clone path the service
   // can't use, naming the field in the error.
