@@ -1,7 +1,11 @@
 """Tests for refuse-bare-stash.py. Run: python3 -I -m unittest discover -s .claude/hooks -p '*_test.py'"""
+import contextlib
 import importlib.util
+import io
+import json
 import pathlib
 import unittest
+from unittest import mock
 
 _spec = importlib.util.spec_from_file_location("refuse_bare_stash", pathlib.Path(__file__).with_name("refuse-bare-stash.py"))
 refuse_bare_stash = importlib.util.module_from_spec(_spec)
@@ -58,6 +62,15 @@ class RefuseBareStashTest(unittest.TestCase):
         self.assertFalse(unsafe_stash("echo git stash pop"))
         self.assertFalse(unsafe_stash("grep 'git stash' docs/x.md"))
         self.assertFalse(unsafe_stash("git commit -m 'stash pop'"))
+
+    def test_refusal_points_to_make_test_base(self):
+        event = {"tool_name": "Bash", "tool_input": {"command": "git stash pop"}}
+        out = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO(json.dumps(event))), contextlib.redirect_stdout(out):
+            refuse_bare_stash.main()
+        output = json.loads(out.getvalue())["hookSpecificOutput"]
+        self.assertEqual(output["permissionDecision"], "deny")
+        self.assertIn("make test-base", output["permissionDecisionReason"])
 
 
 if __name__ == "__main__":

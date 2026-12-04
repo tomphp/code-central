@@ -5,7 +5,7 @@ TEST_BUDGET := 60
 # npm ci writes this; it is newer than the lockfile while node_modules is current.
 WEB_DEPS := web/node_modules/.package-lock.json
 
-.PHONY: test test-verbose typecheck lint vitest vitest-related vitest-stress e2e e2e-run scale build web clean hooks context-report ci-failures serve-components build-components corewasm wiretypes demo-store demo
+.PHONY: test test-base test-verbose typecheck lint vitest vitest-related vitest-stress e2e e2e-run scale build web clean hooks context-report ci-failures serve-components build-components corewasm wiretypes demo-store demo
 
 # Every recipe is one command that runs the same under cmd.exe and POSIX
 # sh, so a Windows developer needs only GNU make. Binaries get .exe there.
@@ -151,6 +151,14 @@ clean:
 # docs/context-report.md explains it.
 context-report:
 	go run ./internal/contextreport $(ARGS)
+
+# Does this test already fail on the base? Runs the check for F= (a web
+# e2e or vitest file, a Go file with T=<test> to narrow it, or none for
+# make test) in a throwaway detached worktree at the merge-base with BASE
+# (default main), and removes the worktree. It touches neither the stash
+# nor the working tree.
+test-base:
+	go run ./internal/testbase -base $(or $(BASE),main) $(if $(T),-run $(T)) $(F)
 
 # What failed in a CI run (RUN=<id>, from `gh run list`): gh's failed
 # steps' log without the setup, the passing tests or the timestamps,
