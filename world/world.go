@@ -82,11 +82,14 @@ func New(start time.Time) *World {
 	c.SetService(core.Service{ID: Host, Host: Host, Version: Version})
 	c.Register(context.Background()) // a fresh memory Store refuses no Registration
 	c.SearchIndex().Build()
+	if err := c.Phone().EnsureKeys(); err != nil {
+		panic(err) // a fresh memory Store takes the VAPID keys
+	}
 	w := &World{
 		core:     c,
 		store:    s,
 		clock:    clk,
-		handler:  server.Versioned(server.Handler(c, nil, nil), Version),
+		handler:  server.Versioned(server.Handler(c, nil, nil, nil), Version),
 		requests: map[*request]struct{}{},
 		others:   map[string]*core.Core{},
 	}
@@ -200,6 +203,26 @@ func (w *World) FailManagedFactory(key, reason string) {
 func (w *World) AppendFactoryLog(key, line string) {
 	w.core.FactoryLog().Append(key, line)
 }
+
+// FailPush has the push service refuse a Push Notification to the Push
+// Subscription with status, 0 for no response, and why, as the Web Push
+// Sender reports it. A 404 or 410 says the Push Subscription is gone, so
+// it is cleared, whatever why says.
+func (w *World) FailPush(status int, why string) {
+	phone, err := w.core.Phone().Get(api.WithActor(context.Background(), api.Human))
+	if err != nil {
+		panic(err) // the memory Store reads
+	}
+	if status == http.StatusNotFound || status == http.StatusGone {
+		w.core.Phone().Expired(phone.Push.Endpoint, status)
+		return
+	}
+	w.core.Phone().Failed(phone.Push.Endpoint, status, why)
+}
+
+// SetTailnet has the service's Tailnet State become v, as the tailnet
+// module reports each change.
+func (w *World) SetTailnet(v api.TailnetView) { w.core.Phone().SetTailnet(v) }
 
 // PostSessionEventsOn posts a session's Session Events to the service on
 // host, as a Factory reporting to it does: the world's own service on

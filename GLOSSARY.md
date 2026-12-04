@@ -56,6 +56,10 @@ _Avoid_: project selector, project dropdown
 The popup that `p` opens on any view that has a Project scope. It lists what the Project picker lists, is filtered by typing, and sets the current view's Project. It is distinct from the **Project picker**, the menu at the top left of the Board, Activity, CI and Usage views.
 _Avoid_: project switcher, project selector
 
+**Project picker button**:
+The phone's way to the Project picker popup: a full-width button under a view's head naming the Project in scope, or All Projects, with its Project ribbon. Tapping it opens the Project picker popup.
+_Avoid_: project bar, project chip
+
 **Project ribbon**:
 A Project's colour bar, whose colour is fixed by the Project's Key, so a Project has the same colour wherever it is shown.
 _Avoid_: colour bar, project colour
@@ -756,8 +760,20 @@ The human's Land anyway or Re-run request for one pushed commit, or the fix Tick
 _Avoid_: CI choice, override record
 
 **Focus Mode**:
-A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped. The sidebar's Focus button opens it, as does the Keyboard shortcut `g f`.
+A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped. The sidebar's Focus button opens it, as do the Keyboard shortcut `g f` and the Tab bar's Focus tab. Its `ticket=<id>` link, which a Push Notification about a Ticket opens, starts it on that Ticket's Focus Item (its first open Question, if a Round), then it carries on in its usual order; when the Ticket has no Focus Item any more it opens as usual, saying "<Short ID> needs nothing from you now".
 _Avoid_: Zen mode, queue view
+
+**Tab bar**:
+The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views.
+_Avoid_: bottom nav, footer
+
+**Inbox head**:
+The phone's Inbox head, in place of the rail: the title and + New, then two strips that scroll sideways, the Projects (each with its Factory Status dot and count) and the lists (Needs Me, All Tickets, the States, Specs).
+_Avoid_: header, filter bar
+
+**Back bar**:
+The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticket or Spec is open; Back returns to the list it was opened from.
+_Avoid_: back button, breadcrumb
 
 **Focus Item**:
 One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link.
@@ -795,9 +811,49 @@ _Avoid_: Show usage popup
 The Option naming where the `gh` command-line tool is, for when Code Central can't find it on its `PATH` or in the usual install places.
 _Avoid_: gh binary setting
 
+**Tailnet Address**:
+This machine's full `<machine>.<tailnet>.ts.net` name, the one the phone opens. `tailscale serve` proxies it to the service's loopback port.
+_Avoid_: tailnet name, ts.net name, FQDN
+
+**Tailnet Login**:
+The Tailscale login the Guard admits on the Tailnet Address: the owner of this machine's node.
+_Avoid_: user, account, allowlist
+
+**Tailnet State**:
+Whether the phone can reach the service: on, with the Tailnet Address and Tailnet Login; or off, with the reason (Tailscale not installed or not running, logged out, a tagged node, or no Serve config proxying HTTPS to the service's port). Read live from `tailscaled`, with no override.
+_Avoid_: tailscale status, remote mode
+
+**Phone section**:
+The Options section showing the Tailnet State, its reason, the QR code for the Tailnet Address and the Push Subscription button.
+_Avoid_: mobile settings, devices
+
 **Notification**:
-An interruption sent to the human when an agent is stopped and waiting on them, as distinct from the Needs Me count.
+An interruption sent to the human when an agent is stopped and waiting on them, as distinct from the Needs Me count. Every Notification is shown as an OS Notification on the laptop and sent as a Push Notification to the phone.
 _Avoid_: Alert, ping
+
+**Push Notification**:
+A Notification delivered to the phone, as distinct from the OS Notification on the laptop.
+_Avoid_: mobile alert, web notification
+
+**Push Subscription**:
+The phone's registration to receive Push Notifications. Code Central keeps one.
+_Avoid_: device, endpoint
+
+**Push record**:
+The global Store record, beside Options and in no Project, holding the VAPID keys and the one Push Subscription. A Store without one has no Push Subscription.
+_Avoid_: push config, push settings
+
+**VAPID keys**:
+The key pair the service signs each Push Notification with, made once per Store when the service first starts on it. The public key is what the phone subscribes with; the private key never leaves the service.
+_Avoid_: push keys, server keys
+
+**Web Push Sender**:
+The Sender beside the OS's that sends each Notification to the Push Subscription as a Declarative Web Push message, while the Tailnet State is on, and records how the push service answered.
+_Avoid_: push client, mobile sender
+
+**Notification Tag**:
+What a Notification is about, so a newer one replaces the older on the phone: the Ticket's ID, the Project's key, or `code-central` for a summary.
+_Avoid_: group, thread
 
 **Question**:
 A query an agent puts to the human on a Ticket, which stops the work on that Ticket until it is answered.

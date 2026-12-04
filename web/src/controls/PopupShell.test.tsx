@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { atPhoneWidth } from "../phone/phoneLayoutTesting";
 import { PopupShell } from "./PopupShell";
 
 describe("PopupShell", () => {
@@ -75,6 +76,29 @@ describe("PopupShell", () => {
     expect(document.body.style.overflow).toBe("hidden");
     unmount();
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it.each(["narrow", "wide"] as const)("is full-screen on a phone, whether %s or not, with its hint, actions and close", (size) => {
+    atPhoneWidth();
+    render(
+      <PopupShell title="New Bug" size={size} onClose={() => {}} actions={<><span className="muted">Creates a Ticket</span><button>Submit</button></>}>
+        <p>Body</p>
+      </PopupShell>,
+    );
+    const popup = screen.getByRole("dialog", { name: "New Bug" });
+    expect(popup).toHaveClass("modal-full");
+    expect(popup.parentElement).toHaveClass("modal-full");
+    expect(within(popup).getByRole("button", { name: "Close" })).toBeInTheDocument();
+    expect(within(popup).getByText("Creates a Ticket").parentElement).toHaveClass("modal-actions");
+  });
+
+  it("is not full-screen on a desktop", () => {
+    render(
+      <PopupShell title="New Bug" onClose={() => {}}>
+        <p>Body</p>
+      </PopupShell>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("modal-full");
   });
 
   it("is narrow unless asked, leaving the page to scroll", () => {

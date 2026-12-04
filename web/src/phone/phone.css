@@ -1,0 +1,91 @@
+/* The phone layout: one breakpoint, 640px, the same views and components.
+   Every rule is under html so it outranks styles.css, which loads last;
+   the tokens under html:root, to outrank its :root.
+   Touch targets are 44px at least, 40px for the filter pills that scroll
+   sideways; text fields are 16px or more, so iOS doesn't zoom into them.
+   The Tab bar is 56px plus the home indicator's inset. */
+@media (max-width: 640px) {
+  html:root { --tab-h: calc(56px + env(safe-area-inset-bottom)); --control-h: 44px; }
+  html body { padding-bottom: var(--tab-h); }
+  html input, html textarea, html select { font-size: 16px; }
+  html .filter { min-height: 40px; }
+  html .popup-close { min-width: 44px; min-height: 44px; font-size: 26px; }
+  html kbd { display: none; }
+  html .btn.chat-icon { bottom: calc(var(--tab-h) + 12px); }
+
+  /* The Tab bar: midnight enamel, the shell's own colour, along the foot. */
+  html .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tab-h); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; background: var(--rail); box-shadow: inset 0 1px var(--rail-rule); }
+  html .tab-bar > a, html .tab-bar > button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: var(--rail-muted); text-decoration: none; cursor: pointer; }
+  html .tab-bar [aria-current="page"] { color: #fff; }
+  html .tab-bar [aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: #f4f2ec; }
+  html .tab-bar-count { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #f5b43c; color: #12224a; font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+  /* Popups, the More sheet among them, fill the screen: the head sticky, the
+     actions pinned at the foot with the hint above them. dvh and the
+     viewport's resizes-content keep both in view with the keyboard up. */
+  html .modal.modal-full { padding: 0; place-items: stretch; }
+  html .modal-card.modal-full { display: flex; flex-direction: column; width: 100%; max-width: none; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; padding: 0 16px; box-sizing: border-box; overflow-y: auto; }
+  html .modal-card.modal-full .popup-head { top: 0; margin: 0 -16px; padding: env(safe-area-inset-top) 6px 0; border-radius: 0; box-shadow: inset 0 -1px var(--border); min-height: 56px; flex: none; }
+  html .modal-card.modal-full form label { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  html .modal-card.modal-full form label.modal-straight { flex-direction: row; align-items: center; }
+  html .modal-card.modal-full form select, html .modal-card.modal-full form input:not([type="checkbox"]):not([type="radio"]) { width: 100%; min-height: var(--control-h); box-sizing: border-box; }
+  html .modal-card.modal-full .modal-actions { position: sticky; z-index: 1; bottom: 0; flex-wrap: wrap; margin: auto -16px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); box-shadow: inset 0 1px var(--border); }
+  html .modal-card.modal-full .modal-actions .muted { flex: 1 0 100%; }
+  html .modal-card.modal-full .modal-actions button { flex: 1; min-height: var(--control-h); }
+
+  /* The More sheet has no actions: one 52px row per view. */
+  html .modal-card.modal-full:has(.more-sheet) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  html .more-sheet { display: flex; flex-direction: column; margin: 8px -16px 0; padding: 0; list-style: none; }
+  html .more-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; font-size: 17px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+
+  /* The Inbox: one column, the head holding two strips that scroll sideways;
+     an open Ticket or Spec takes the whole screen under a Back bar. */
+  html .inbox { display: flex; flex-direction: column; height: auto; min-height: calc(100dvh - var(--tab-h)); }
+  html .inbox-list { border: 0; padding-bottom: 24px; overflow: visible; }
+  html .inbox-detail { padding: 12px 16px 32px; overflow: visible; }
+  html .row { padding: 12px 16px; }
+
+  html .phone-head { position: sticky; top: 0; z-index: 5; background: var(--rail); color: var(--rail-text); padding: env(safe-area-inset-top) 0 6px; box-shadow: inset 0 -1px var(--rail-rule); }
+  html .phone-head-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px 16px; }
+  html .phone-head h1 { display: flex; align-items: center; gap: 10px; margin: 0 auto 0 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+  html .phone-head h1::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 4px solid currentColor; flex: none; }
+  html .phone-head .new-split { position: relative; flex: none; }
+  html .phone-head .btn { background: transparent; color: var(--rail-text); border-color: color-mix(in srgb, var(--rail-text) 30%, transparent); }
+  html .phone-head .btn.primary { background: #f4f2ec; border-color: #f4f2ec; color: #12224a; }
+  html .phone-head .new-split .new-more { border-left-color: color-mix(in srgb, #12224a 25%, transparent); }
+  html .phone-head .new-menu { left: auto; right: 0; min-width: 15rem; color: var(--text); }
+  html .phone-strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 16px; scrollbar-width: none; scroll-padding-inline: 16px; }
+  html .phone-strip .filter, html .phone-strip .project-row { flex: none; }
+  html .phone-strip .filter { width: auto; min-height: 40px; gap: 8px; padding: 0 12px; border-radius: 20px; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--rail-rule); font-size: 14px; }
+  html .phone-strip .filter.on { box-shadow: none; }
+  html .phone-strip .count { color: var(--rail-muted); font-family: var(--mono); font-size: 12px; }
+  html .phone-strip .count.loud { color: #f5b43c; }
+  html .phone-strip .project-row { flex-wrap: nowrap; gap: 0; padding-left: 12px; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--rail-rule); }
+  html .phone-strip .project-row:has(.filter.on) { background: var(--rail-2); box-shadow: none; }
+  html .phone-strip .project-row > .filter { box-shadow: none; padding-left: 8px; background: none; }
+  html .phone-strip .project-row .menu-toggle { display: none; }
+
+  html .phone-back { position: sticky; top: 0; z-index: 5; background: var(--rail); padding-top: env(safe-area-inset-top); box-shadow: inset 0 -1px var(--rail-rule); }
+  html .phone-back button { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 16px 0 10px; border: 0; background: none; color: var(--rail-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+
+  /* Every other view: nothing scrolls the page sideways and forms stack
+     label over input. The Board scrolls inside its own canvas, its columns
+     snapping; the Map graph already does (.ticket-graph), and wide tables
+     scroll in their own box. */
+  html body { overflow-x: hidden; }
+  html .view-head { flex-wrap: wrap; gap: 8px 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; }
+  html .view-body, html .options-body, html .project-options { padding: 16px; }
+  html .field { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
+  html .field input:not([type="checkbox"]):not([type="radio"]), html .field select, html .option-text { width: 100%; box-sizing: border-box; min-height: var(--control-h); }
+  html .project-options-rules > li { grid-template-columns: minmax(0, 1fr); }
+  html .board { height: calc(100dvh - var(--tab-h)); }
+  html .data-table, html .project-options-models { display: block; overflow-x: auto; }
+  html .board-scroll { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
+  html .board-heads > *, html .board-cells > * { scroll-snap-align: start; }
+  html .board-heads, html .board-cells { grid-template-columns: repeat(var(--cols), minmax(78vw, 1fr)); }
+  html .map-body { flex-direction: column; align-items: stretch; }
+  html .ticket-controls, html .ticket-controls > *, html .ticket-controls .auto-accept-row, html .ticket-controls .model-choice-row { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  html .ticket-control, html .ticket-controls .model-choice-row form { flex-wrap: wrap; }
+  html .repos { grid-template-columns: minmax(0, 1fr); }
+  html .chat-popup { right: 0; bottom: var(--tab-h); width: 100vw; max-width: none; height: calc(100dvh - var(--tab-h)); max-height: none; border-radius: 0; }
+}

@@ -36,9 +36,9 @@ export default defineConfig({
     testTimeout: 10000,
     // Test files share their workers' module state rather than each
     // getting a fresh environment, which halves the suite's CPU. No file
-    // mocks modules or globals, and the setup cleans up after each test,
-    // so they don't lean on each other: a shuffled order and one worker
-    // pass the same.
+    // mocks modules, a stubbed global is unstubbed, and the setup cleans
+    // up after each test, so they don't lean on each other: a shuffled
+    // order and one worker pass the same.
     isolate: false,
   },
 });

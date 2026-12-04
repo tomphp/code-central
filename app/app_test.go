@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -16,6 +15,7 @@ import (
 	"github.com/tomoram/code-central/app"
 	"github.com/tomoram/code-central/client"
 	"github.com/tomoram/code-central/clock"
+	"github.com/tomoram/code-central/codecentraltest"
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/ids"
@@ -26,7 +26,7 @@ import (
 // running is a service started by app.Run in-process.
 type running struct {
 	bound          []string
-	stdout, stderr *bytes.Buffer
+	stdout, stderr *codecentraltest.SyncBuffer
 	cancel         context.CancelFunc
 	done           chan error
 }
@@ -46,7 +46,7 @@ func start(t *testing.T, o app.Options) (*running, error) {
 	if o.Addrs == nil {
 		o.Addrs = []string{"127.0.0.1:0"}
 	}
-	r := &running{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, done: make(chan error, 1)}
+	r := &running{stdout: &codecentraltest.SyncBuffer{}, stderr: &codecentraltest.SyncBuffer{}, done: make(chan error, 1)}
 	o.Stdout, o.Stderr = r.stdout, r.stderr
 	listening := make(chan []string, 1)
 	o.OnListening = func(a []string) { listening <- a }
@@ -264,7 +264,7 @@ func TestRunSendsTheStartupSummaryWhenNeedsMeIsNotEmpty(t *testing.T) {
 		sent = append(sent, n)
 	}
 	port := r.bound[0][strings.LastIndex(r.bound[0], ":")+1:]
-	want := notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: "http://localhost:" + port + "/?view=inbox"}
+	want := notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: "http://localhost:" + port + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"}
 	if len(sent) != 1 || sent[0] != want {
 		t.Fatalf("sent %+v, want %+v", sent, want)
 	}

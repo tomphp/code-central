@@ -27,6 +27,10 @@ Plain Linux Docker
   --bind adds one specific address. Never give it a LAN address: the
   service has no authentication, and it never binds 0.0.0.0.
 
+Phone
+  To use Code Central from a phone, run tailscale serve --bg 7733 on the
+  host; never --bind, the Tailscale address included. --bind refuses it.
+
 Docker Desktop
   Try CODE_CENTRAL_URL=http://host.docker.internal:7733 in the container;
   if it can't connect, use --bind as for plain Linux Docker.

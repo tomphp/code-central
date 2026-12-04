@@ -7,6 +7,7 @@ package web
 
 import (
 	"io/fs"
+	"mime"
 	"net/http"
 )
 
@@ -16,5 +17,14 @@ func Handler() http.Handler {
 	if err != nil {
 		panic(err)
 	}
-	return http.FileServerFS(sub)
+	return handler(sub)
+}
+
+// handler serves the UI's files from ui, the Web App Manifest with its own
+// type, which Go's table lacks.
+func handler(ui fs.FS) http.Handler {
+	if err := mime.AddExtensionType(".webmanifest", "application/manifest+json"); err != nil {
+		panic(err)
+	}
+	return http.FileServerFS(ui)
 }

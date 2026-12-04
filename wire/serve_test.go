@@ -9,13 +9,76 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/tomoram/code-central/cli"
 	"github.com/tomoram/code-central/store/storetest"
+	"github.com/tomoram/code-central/tailnet/tailnettest"
 )
+
+// serveWithTailnet runs serve on addr with f as tailscaled.
+func serveWithTailnet(t *testing.T, f *tailnettest.Fake, addr string) (stderr *syncBuffer, failed *result) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	listening := make(chan []string, 1)
+	done := make(chan result, 1)
+	errOut := &syncBuffer{}
+	go func() {
+		var out bytes.Buffer
+		code := cli.Run(ctx, []string{"serve", "--store", t.TempDir()}, cli.Env{
+			Stdin: strings.NewReader(""), Stdout: &out, Stderr: errOut,
+			Getenv:      func(string) string { return "" },
+			UserHomeDir: userHomeDir(nil),
+			ServeAddrs:  []string{addr},
+			Tailnet:     f,
+			OnListening: func(a []string) { listening <- a },
+		})
+		done <- result{code, out.String(), errOut.String()}
+	}()
+	select {
+	case <-listening:
+		t.Cleanup(func() { cancel(); <-done })
+		return errOut, nil
+	case r := <-done:
+		cancel()
+		return nil, &r
+	case <-time.After(5 * time.Second):
+		cancel()
+		t.Fatal("serve neither listened nor exited")
+		return nil, nil
+	}
+}
+
+type syncBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (s *syncBuffer) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.Write(p)
+}
+
+func (s *syncBuffer) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.b.String()
+}
+
+func waitForOutput(t *testing.T, out *syncBuffer, want string) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !strings.Contains(out.String(), want) {
+		if time.Now().After(deadline) {
+			t.Fatalf("serve printed no %q:\n%s", want, out.String())
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
 
 // serveWith runs serve with the given environment, flags and addresses
 // (nil addrs: serve picks them, from the settings) and waits until it
@@ -161,10 +224,56 @@ func TestBindRefusesEverythingButOneSpecificAddress(t *testing.T) {
 	}
 }
 
+func TestBindRefusesTailscaleRangesNamingTailscaleServe(t *testing.T) {
+	t.Parallel()
+	for _, bad := range []string{"100.64.0.1", "100.127.255.254:7733", "fd7a:115c:a1e0::1", "[fd7a:115c:a1e0:ab12::7]:7733"} {
+		_, _, failed := serveWith(t, nil, []string{"127.0.0.1:0"}, "--bind", bad)
+		if failed == nil || failed.code != 1 || !strings.Contains(failed.stderr, "tailscale serve --bg <port>") {
+			t.Fatalf("--bind %q: %+v", bad, failed)
+		}
+	}
+}
+
+func TestServePrintsTheTailnetLineForAnOnAndAnOffState(t *testing.T) {
+	t.Parallel()
+	addr := fmt.Sprintf("127.0.0.1:%d", freePort(t))
+	on := tailnettest.New()
+	on.Set(tailnettest.Served("laptop.tail1234.ts.net", "zoe@example.com", "http://"+addr))
+	stderr, failed := serveWithTailnet(t, on, addr)
+	if failed != nil {
+		t.Fatalf("serve: %+v", *failed)
+	}
+	waitForOutput(t, stderr, "Tailnet: https://laptop.tail1234.ts.net for zoe@example.com\n")
+
+	off := tailnettest.New()
+	off.Stop()
+	stderr, failed = serveWithTailnet(t, off, "127.0.0.1:0")
+	if failed != nil {
+		t.Fatalf("serve: %+v", *failed)
+	}
+	waitForOutput(t, stderr, "Tailnet: off (Tailscale is not installed or not running)\n")
+}
+
+func TestServeUsageSaysNoNotifyAlsoSilencesPush(t *testing.T) {
+	t.Parallel()
+	r := run(t, nil, "", "help")
+	if !strings.Contains(r.stdout, "no Push Notifications") || !strings.Contains(r.stdout, "tailscale serve") {
+		t.Fatalf("help: %s", r.stdout)
+	}
+}
+
+func TestHelpSandboxesSendsThePhoneToTailscaleServeNeverBind(t *testing.T) {
+	t.Parallel()
+	r := run(t, nil, "", "help", "sandboxes")
+	if !strings.Contains(r.stdout, "tailscale serve") || !strings.Contains(r.stdout, "never --bind") {
+		t.Fatalf("help sandboxes: %s", r.stdout)
+	}
+}
+
 func TestServeUsageWarnsAgainstALANAddress(t *testing.T) {
 	t.Parallel()
 	r := run(t, nil, "", "help")
-	if !strings.Contains(r.stdout, "--bind") || !strings.Contains(r.stdout, "never a LAN address") {
+	if !strings.Contains(r.stdout, "--bind") || !strings.Contains(r.stdout, "never a LAN or Tailscale address") {
 		t.Fatalf("help: %s", r.stdout)
 	}
 }

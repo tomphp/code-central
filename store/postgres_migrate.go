@@ -31,7 +31,7 @@ var failPostgresMigrationBeforeCommit error
 // which a Migration drops and makes again: every table of the schema but
 // meta and the services'. A table a newer format adds is made by the
 // schema; one it drops goes here, to be dropped.
-var recordTables = []string{"projects", "options", "ci_runs", "specs", "tickets", "labels", "tags",
+var recordTables = []string{"projects", "options", "push", "ci_runs", "specs", "tickets", "labels", "tags",
 	"pushed_commits", "blockers", "replacements", "claims", "usage_records"}
 
 // migrateShared brings the Shared Store from format from up to format, in

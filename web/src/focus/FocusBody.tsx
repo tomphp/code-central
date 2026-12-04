@@ -1,8 +1,10 @@
 // Focus Mode's body: its layout, from the session it is given. The header
 // names the Project in scope, says how many Focus Items are left and holds
-// + New ▾ and Exit; under it, the session's note, then the Focus Item on
-// screen, or All clear (or the dashboard in its place), or the offer to go
-// through the skipped ones again, or Loading… while there is nothing yet.
+// + New ▾ and Exit; on the phone the Tab bar replaces Exit and the Project
+// picker button the Project's name, sticky at the top; under it, the
+// session's note, then the Focus Item on screen, or All clear (or the
+// dashboard in its place), or the offer to go through the skipped ones
+// again, or Loading… while there is nothing yet.
 // Its root's class scopes the Focus styles, so the panels inside read
 // larger here and nowhere else.
 //
@@ -18,6 +20,8 @@ import { ViewHeader } from "../controls/ViewHeader";
 import { OneProject } from "../inbox/ShortId";
 import type { InboxData } from "../live";
 import { NewSplit } from "../requirement/NewSplit";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import type { UiLocation } from "../url";
 import { FocusItemView, ticketLinkOf } from "./FocusItemView";
 import type { FocusSession } from "./session";
@@ -51,6 +55,7 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
   const scope = scoped ?? loc.project;
   const project = data?.projects.find((p) => p.key === scope);
   const { item } = session;
+  const onPhone = usePhoneLayout();
 
   return (
     <OneProject.Provider value={!!scope}>
@@ -59,10 +64,14 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
         title="Focus"
         left={
           <>
-            {scope && (
-              <span className="focus-project">
-                <ProjectName name={project?.display_name ?? scope} projectKey={scope} />
-              </span>
+            {onPhone ? (
+              <ProjectPickerButton projects={data?.projects ?? []} project={scope} navigate={navigate} />
+            ) : (
+              scope && (
+                <span className="focus-project">
+                  <ProjectName name={project?.display_name ?? scope} projectKey={scope} />
+                </span>
+              )
             )}
             {data && !session.clear && <Count n={session.remaining} of="left" />}
           </>
@@ -79,7 +88,7 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
                 onSubmitted={({ kind }) => session.say(`${kind} added`)}
               />
             </div>
-            <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>
+            {!onPhone && <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>}
           </>
         }
       />

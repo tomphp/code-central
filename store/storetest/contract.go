@@ -315,6 +315,7 @@ func Run(t *testing.T, f Factory) {
 	runImport(t, f)
 	runLinks(t, f)
 	runOptions(t, f)
+	runPush(t, f)
 	runLanding(t, f)
 	runCI(t, f)
 	runGitHubIssues(t, f)

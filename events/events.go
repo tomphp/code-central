@@ -16,6 +16,9 @@ const (
 	CIChanged = "ci.changed"
 	// OptionsChanged is about no Project: its Project and ID are empty.
 	OptionsChanged = "options.changed"
+	// PhoneChanged is the phone's state changing: the Tailnet State, the
+	// Push Subscription or the last failure. Its Project and ID are empty.
+	PhoneChanged = "phone.changed"
 	// ChatChanged is a Project's Conversation changing: a new one, a
 	// reply starting or ending, or its availability. Its ID is empty.
 	ChatChanged = "chat.changed"

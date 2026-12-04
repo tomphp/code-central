@@ -32,6 +32,7 @@ var roots = []reflect.Type{
 	reflect.TypeFor[api.StorageView](),
 	reflect.TypeFor[api.ConversationView](),
 	reflect.TypeFor[api.OptionsView](),
+	reflect.TypeFor[api.PhoneView](),
 	reflect.TypeFor[api.Acknowledgement](),
 }
 

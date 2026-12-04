@@ -139,6 +139,9 @@ func (s *FileStore) load() error {
 	if err := s.loadOptions(); err != nil {
 		return err
 	}
+	if err := s.loadPush(); err != nil {
+		return err
+	}
 	entries, err := os.ReadDir(filepath.Join(s.dir, "projects"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil

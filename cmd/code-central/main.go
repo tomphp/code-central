@@ -10,6 +10,7 @@ import (
 
 	"github.com/tomoram/code-central/cli"
 	"github.com/tomoram/code-central/notify"
+	"github.com/tomoram/code-central/tailnet/tailscaled"
 	_ "github.com/tomoram/code-central/wire"
 )
 
@@ -23,6 +24,7 @@ func main() {
 		UserHomeDir: os.UserHomeDir,
 		Program:     os.Args[0],
 		Notifier:    notify.OS(),
+		Tailnet:     &tailscaled.Client{},
 	})
 	stop()
 	os.Exit(code)

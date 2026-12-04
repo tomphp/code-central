@@ -17,6 +17,7 @@ type index struct {
 	mu       sync.RWMutex
 	projects map[string]*projectData
 	options  domain.Options
+	push     domain.Push
 	// persist, when set, makes a record durable before memory changes.
 	persist func(record any, project string) error
 	// usage is where the Store keeps Usage: in memory here, the File
@@ -49,7 +50,7 @@ func (x *index) Size() (int64, error) {
 		size += int64(len(b))
 		return err
 	}
-	errs := []error{add(x.options)}
+	errs := []error{add(x.options), add(x.push)}
 	days, err := x.usage.Days()
 	errs = append(errs, err)
 	for key, d := range days {
@@ -159,6 +160,8 @@ func (r reader) NextNumber(project string) int {
 
 func (r reader) Options() domain.Options { return r.x.options }
 
+func (r reader) Push() domain.Push { return r.x.push }
+
 func (r reader) CIRuns(project string) []domain.CIRun {
 	p, ok := r.x.projects[project]
 	if !ok {
@@ -177,7 +180,7 @@ func (w *writer) begin(record any, project string) error {
 		return ErrSecondWrite
 	}
 	switch record.(type) {
-	case domain.Project, domain.Options:
+	case domain.Project, domain.Options, domain.Push:
 	default:
 		if _, ok := w.x.projects[project]; !ok {
 			return ErrUnknownProject
@@ -314,6 +317,17 @@ func (w *writer) PutOptions(o domain.Options) error {
 		return err
 	}
 	w.x.options = o
+	return nil
+}
+
+func (w *writer) PutPush(p domain.Push) error {
+	if err := p.Check(); err != nil {
+		return err
+	}
+	if err := w.begin(p, ""); err != nil {
+		return err
+	}
+	w.x.push = p
 	return nil
 }
 

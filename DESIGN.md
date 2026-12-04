@@ -224,6 +224,21 @@ Spacing runs on 4 / 6 / 8 / 12 / 16 / 24px. Rows are 9px by 14px with a hairline
 
 Below 900px the Inbox becomes one column: the rail wraps into a horizontal band at the top, each rail group starting its own line under its heading.
 
+### Phone
+
+One breakpoint, `max-width: 640px`. Below it the same routes and components restyle; the only phone-only components are the Tab bar, the More sheet, the Inbox head and Back bar, and the Project picker button. Phone rules sit under `html`, and its tokens under `html:root`, so they outrank `styles.css`.
+
+- **Tab bar**: fixed along the foot of every view, Focus Mode included: 56px plus the home indicator's inset, Midnight Enamel with a Rail Rule top edge. Three tabs, **Focus** (with the Needs Me count in an Answer Amber badge), **Inbox** and **More**; the current one is white with a 3px Porcelain bar at its top, the others Rail Muted. It replaces Focus Mode's Exit and the view heads' Search, and the Chat icon rises above it.
+- **More sheet**: full-screen, one 52px row per view at 17px: Search, Board, Activity, Project Options (only while a Project is in scope), CI, Usage and Options. No Keyboard shortcuts: the phone has no keyboard.
+- **Focus head**: sticky. The first row holds the title, the count and + New ▾; the second a full-width Project picker opening the Project picker popup.
+- **The Round's answer controls**: a sticky bar above the Tab bar. Answer is full-width at 52px; Dismiss and Prototype this sit side by side at 48px; Skip is full-width. The Question is 25px, the textarea 17px.
+- **Touch targets**: 44px at least, 40px for the filter pills that scroll sideways. Text fields are 16px or more so iOS doesn't zoom into them. `kbd` hints are hidden.
+- **New**: in the heads of Focus Mode and the Inbox; never a tab or a floating button.
+- **Inbox**: two strips that scroll sideways under a rail head: the Projects with their Factory Status dot and count, then the lists (Needs Me, All Tickets, the States, Specs). An open Ticket or Spec takes the screen under a sticky ← Back bar.
+- **Popups**: every one full-screen, with a sticky head, a 44px close and its actions pinned at the foot, the hint above them.
+- **Every other view**: no page-wide sideways scroll; forms stack label over input. The Board and the Map graph scroll sideways inside their own canvas, the Board's columns snapping.
+- **Options**: the Phone section comes first, Push notifications at its top, and no QR code: the phone is the device that would scan it.
+
 ## Elevation & Depth
 
 Flat by default. Depth comes from the tonal step between rail, porcelain surface, white panels and linen insets, and from hairline borders. Shadows belong only to things that float over the page: menus and tooltips, the + New menu, modals, the Chat icon and pop-up, and the Limits popup.
@@ -272,6 +287,7 @@ Quiet, firm, signage-weight (600).
 ### Navigation
 - **The rail:** midnight enamel, 18px by 10px padding, a 1px Rail Rule inner edge. Brand with roundel; + New and Focus; sections (Projects, View, Admin) under Rail Muted signage labels. Filters are 6px-cornered rows; the selected one is Rail Lit and 700 white; counts are mono in Rail Muted, the Needs Me count in amber. State filters carry a station ring on the rail's own colour; Project filters carry their ribbon bar.
 - **The view head:** the rail laid across the top: 56px, midnight enamel, roundel before the title, rail-styled controls and segmented toggles (pressed = Porcelain).
+- **The Tab bar:** the phone's navigation in place of the rail; see Layout > Phone.
 - **Tabs:** muted text, a 2px Cobalt Signal underline when selected. **Segmented toggle:** hairline group, pressed segment in primary.
 
 ### Needs Me lines (signature)
@@ -287,7 +303,7 @@ A Requirement's route: one line, a station per Stage. Each Stage is a 5px top st
 Ticket nodes are 6px-cornered white boxes outlined 1.5px in their progress colour, with a 10px station before the uppercase type; queued nodes dash, needing nodes halo, cancelled nodes fade and strike through.
 
 ### Icons
-An authored 16-unit SVG set drawn in the diagram's own strokes (2px, round caps, currentColor): Station (Focus), Caret, More (three stops on a faint line) and Blocked (a barred ring). Icons are decorative and hidden; their control carries the name.
+An authored 16-unit SVG set drawn in the diagram's own strokes (2px, round caps, currentColor): Station (Focus), Tray (the Inbox), Caret, More (three stops on a faint line) and Blocked (a barred ring). Icons are decorative and hidden; their control carries the name.
 
 ## Do's and Don'ts
 

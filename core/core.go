@@ -19,6 +19,7 @@ import (
 	"github.com/tomoram/code-central/clock"
 	"github.com/tomoram/code-central/core/factories"
 	"github.com/tomoram/code-central/core/foundation"
+	"github.com/tomoram/code-central/core/phone"
 	"github.com/tomoram/code-central/core/searchindex"
 	"github.com/tomoram/code-central/domain"
 	"github.com/tomoram/code-central/events"
@@ -41,6 +42,8 @@ type Core struct {
 	factories *factories.Factories
 	// searchIndex is the Search area.
 	searchIndex *searchindex.SearchIndex
+	// phone is the Phone area.
+	phone *phone.Phone
 	// activity is the in-memory last-activity record behind Silent Claims.
 	activity *activity
 	// usage records agents' MCP calls (Usage); nil records nothing.
@@ -83,7 +86,7 @@ func New(s store.Store, clk clock.Clock, idSource ids.Source) *Core {
 	f := foundation.New(clk, idSource, bus)
 	area, index := factories.New(f), searchindex.New(f)
 	f.Store = newNotifying(foundation.ArchiveGuard{Store: s}, bus, area, index)
-	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area, searchIndex: index}
+	c := &Core{store: f.Store, clock: clk, ids: idSource, events: bus, foundation: f, factories: area, searchIndex: index, phone: phone.New(f)}
 	c.activity = newActivity(c.now())
 	c.watchers = &watchers{all: map[watcherKey]watcherStatus{}, leases: map[string]store.Lease{}}
 	c.supervised = newSupervisedFactories()
@@ -98,6 +101,10 @@ func (c *Core) Factories() *factories.Factories { return c.factories }
 // SearchIndex is the Search area: the Search Index, its Indexer and
 // search. Its start-up build runs once SearchIndex().Build is called.
 func (c *Core) SearchIndex() *searchindex.SearchIndex { return c.searchIndex }
+
+// Phone is the Phone area: the Tailnet State, the Push Subscription, the
+// VAPID keys and the last Push Notification's failure.
+func (c *Core) Phone() *phone.Phone { return c.phone }
 
 // now is the current time as stored: UTC, whole seconds.
 func (c *Core) now() time.Time { return c.clock.Now().UTC().Truncate(time.Second) }

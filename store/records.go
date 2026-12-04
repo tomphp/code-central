@@ -877,6 +877,9 @@ func encode(record any, project string) (string, []byte, error) {
 	case domain.Options:
 		rel = "options.yaml"
 		data, err = encodeYAML(optionsFileOf(r))
+	case domain.Push:
+		rel = pushName
+		data, err = encodeYAML(pushFileOf(r))
 	case domain.Spec:
 		rel = filepath.Join("projects", project, "specs", strconv.Itoa(r.Number)+".md")
 		var front []byte

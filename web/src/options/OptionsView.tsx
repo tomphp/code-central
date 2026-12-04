@@ -2,12 +2,15 @@
 // from a set is one entry in OPTIONS, saved the moment it's chosen, so a
 // later one is another entry there; gh path, a path typed in, is saved
 // with its own Save. Leaving returns to the view the human came from, as
-// the URL's from says.
+// the URL's from says. On the phone the Phone section comes first.
 import { useEffect, useId, useState, type FormEvent } from "react";
 import type { Api } from "../api/api";
 import type { ApiError, Options } from "../api/types";
 import { returnViewOf, type UiLocation } from "../url";
 import { Button } from "../controls/Button";
+import type { PushWindow } from "../phone/push";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { PhoneSection } from "./PhoneSection";
 import "./options.css";
 
 // An OptionChoice is one value an Option can take, as the human reads it.
@@ -70,15 +73,19 @@ export interface OptionsViewProps {
   options: { data?: Options; error?: ApiError };
   loc: UiLocation;
   navigate(patch: Partial<UiLocation>): void;
+  pushWindow: PushWindow;
+  now: () => Date;
 }
 
-export function OptionsView({ api, options, loc, navigate }: OptionsViewProps) {
+export function OptionsView({ api, options, loc, navigate, pushWindow, now }: OptionsViewProps) {
   // saved is what the last save answered, until the next read replaces it.
   const [saved, setSaved] = useState<Options>();
   const [error, setError] = useState<ApiError>();
   useEffect(() => setSaved(undefined), [options.data]);
   const shown = saved ?? options.data;
   const back = returnViewOf(loc);
+  const onPhone = usePhoneLayout();
+  const phoneSection = <PhoneSection pushWindow={pushWindow} now={now} />;
 
   // save saves change, and reports whether the service took it.
   const save = (change: Partial<Options>) =>
@@ -109,10 +116,12 @@ export function OptionsView({ api, options, loc, navigate }: OptionsViewProps) {
             {shownError.message}
           </p>
         )}
+        {onPhone && phoneSection}
         {OPTIONS.map((o) => (
           <Option key={o.name} option={o} value={shown?.[o.name]} disabled={!shown} onChange={(v) => save({ [o.name]: v })} />
         ))}
         <GHPathOption value={shown?.gh_path} disabled={!shown} invalid={error?.field === "gh_path"} onSave={(gh_path) => save({ gh_path })} />
+        {!onPhone && phoneSection}
       </div>
     </main>
   );

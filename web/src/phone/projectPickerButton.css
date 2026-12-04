@@ -1,0 +1,6 @@
+/* The Project picker button: a row of its own under a view's head, the
+   head's own outline button, with the Project's ribbon, a name that
+   truncates and a caret. The head wraps to make room for it. */
+html .view-head:has(> .phone-project-picker) { flex-wrap: wrap; }
+html .phone-project-picker { order: 10; flex-basis: 100%; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; padding: 0 12px; box-sizing: border-box; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--rail-text) 30%, transparent); background: transparent; color: var(--rail-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+html .phone-project-picker span:not(.ribbon) { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -110,6 +110,7 @@ var migrations = []MigrationStep{
 	{From: 63, Name: "add the Needs Me reason managed_factory_failed to the Focus Kinds"},
 	{From: 64, Name: "add a Project's Bugs Spec"},
 	{From: 65, Name: "add bug to the kinds of work a Models row may name"},
+	{From: 66, Name: "add the global Push record"},
 }
 
 // githubIssuesRepositoryBecomesAList is format 46 to 47 (Spec
