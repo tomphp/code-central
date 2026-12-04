@@ -322,9 +322,9 @@ function follow(doFetch: typeof fetch, url: string, retryMs: number, h: Follower
       paused = true;
       return;
     }
-    ctrl = new AbortController();
+    const mine = (ctrl = new AbortController());
     try {
-      const res = await doFetch(url, { headers: { ...headers, ...h.headers?.() }, signal: ctrl.signal });
+      const res = await doFetch(url, { headers: { ...headers, ...h.headers?.() }, signal: mine.signal });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       h.onOpen?.({ reconnect: opened });
       opened = true;
@@ -332,7 +332,8 @@ function follow(doFetch: typeof fetch, url: string, retryMs: number, h: Follower
     } catch {
       // Dropped or refused: retry below.
     }
-    if (!closed && !paused) timer = setTimeout(connect, retryMs);
+    // A newer connection (after a pause) owns the retry.
+    if (!closed && !paused && ctrl === mine) timer = setTimeout(connect, retryMs);
   };
   const onVisibility = () => {
     if (closed) return;

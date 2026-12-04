@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHttpApi } from "./http";
 
+// The per-view streams (Transcript, Chat, Factory Log) hold no connection
+// while the tab is hidden, so background tabs don't use up the browser's pool.
+
 const encoder = new TextEncoder();
 
 // A fetch whose streams stay open until aborted, recording each request.
@@ -51,6 +54,18 @@ describe("per-view streams follow the tab's visibility", () => {
     await settle();
     expect(requests).toHaveLength(2);
     expect(requests[1]!.lastId).toBe("7");
+    stop();
+  });
+
+  it("holds one connection after the tab hides and shows again at once", async () => {
+    const { requests, fetch } = openStreams();
+    const stop = createHttpApi({ fetch, retryMs: 5 }).subscribeTranscript("acme", "acme-1", 1, { onEvent: vi.fn() });
+    await settle();
+
+    setVisibility("hidden");
+    setVisibility("visible");
+    await settle(30);
+    expect(requests.filter((r) => !r.aborted)).toHaveLength(1);
     stop();
   });
 
