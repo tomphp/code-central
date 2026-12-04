@@ -144,7 +144,7 @@ describe("the Board's columns", () => {
 });
 
 describe("the Board's cards", () => {
-  it("show the ID, kind, Blocked, the needs-you dot and the Spec's kind and name", async () => {
+  it("show the ID, kind, Blocked, the needs-you dot and the Spec's name", async () => {
     const fake = await world();
     await fake.s.askRound("acme", fake.ids.signup);
     await renderApp(fake, "/?view=board&project=acme");
@@ -154,7 +154,8 @@ describe("the Board's cards", () => {
     expect(reset).toHaveTextContent("Prototype");
     expect(within(reset).getByTitle("Has open Blockers")).toHaveTextContent(/^Blocked$/);
     expect(within(reset).queryByRole("img", { name: "Needs you" })).toBeNull();
-    expect(reset).toHaveTextContent(/Spec\s*Login$/);
+    expect(reset).toHaveTextContent(/Login$/);
+    expect(reset.querySelector(".board-card-spec .kind-badge")).toBeNull();
     expect(within(card("Sign-up page")).getByRole("img", { name: "Needs you" })).toBeInTheDocument();
 
     const form = card("Login form");
@@ -194,7 +195,7 @@ describe("the Board's cards", () => {
     await renderApp(fake, "/?view=board");
     loaded();
     expect(within(card("Login form")).getByRole("button", { name: fake.ids.form })).toHaveTextContent(fake.ids.form);
-    expect(card("Beta export")).toHaveTextContent(new RegExp(`^${fake.ids.beta}\\s*Beta export\\s*Spec\\s*A Spec$`));
+    expect(card("Beta export")).toHaveTextContent(new RegExp(`^${fake.ids.beta}\\s*Beta export\\s*A Spec$`));
   });
 
   it("are newest first by creation", async () => {

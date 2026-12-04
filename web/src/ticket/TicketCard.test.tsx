@@ -22,7 +22,7 @@ describe("TicketCard", () => {
   it("shows its kind, Blocked, the needs-you dot and its Spec", () => {
     render(
       <Needing tickets={[t as ProjectTicket]} reasons={{ [t.id]: "in_review" }}>
-        <TicketCard t={{ ...t, blocked: true }} link={link} badge="Prototype" spec={{ kind: "Map", title: "Sign-in" }} />
+        <TicketCard t={{ ...t, blocked: true }} link={link} badge="Prototype" spec={{ title: "Sign-in" }} />
       </Needing>,
     );
     const card = screen.getByRole("link");
@@ -30,7 +30,9 @@ describe("TicketCard", () => {
     expect(screen.getByText("Prototype").className).toBe("stage-badge");
     expect(screen.getByTitle("Has open Blockers")).toHaveTextContent(/^Blocked$/);
     expect(screen.getByRole("img", { name: "Needs you" }).className).toBe("dot reason-in_review");
-    expect(card.querySelector(".board-card-spec")!.textContent).toBe("Map Sign-in");
+    const specLine = card.querySelector(".board-card-spec")!;
+    expect(specLine.textContent).toBe("Sign-in");
+    expect(specLine.querySelector(".kind-badge")).toBeNull();
   });
 
   it("shows its CI badge before Blocked and the needs-you dot, and none when Done", () => {
