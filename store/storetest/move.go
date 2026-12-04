@@ -51,6 +51,7 @@ func Fill(t testing.TB, s store.Store) {
 	write(func(w store.Writer) error {
 		return w.PutOptions(domain.Options{FocusClear: domain.FocusAllClear, FocusPopup: domain.FocusPopupOn, LimitsPopup: domain.LimitsPopupOff, GHPath: "/opt/tools/gh"})
 	})
+	write(func(w store.Writer) error { return w.PutPush(filledPush) })
 	for _, day := range []string{"2026-11-06", "2026-11-07"} {
 		for _, rec := range []usage.Record{usageCall("find_tickets"), usageResponse("acme-3"), usageCall("get_ticket")} {
 			if err := s.Usage().Append("acme", day, rec); err != nil {
@@ -60,12 +61,18 @@ func Fill(t testing.TB, s store.Store) {
 	}
 }
 
+var filledPush = domain.Push{
+	VAPID:        domain.VAPIDKeys{Public: "BPub", Private: "priv"},
+	Subscription: domain.PushSubscription{Endpoint: "https://push.example/abc", P256dh: "BKey", Auth: "secret", Device: "Pixel", Made: t0},
+}
+
 // Contents is everything a Store holds that Store Move copies, read so
 // two Stores' can be compared: each Project with its records, CI Runs
-// and Usage, and the Options.
+// and Usage, the Options and the Push record.
 type Contents struct {
 	Projects map[string]ProjectContents
 	Options  domain.Options
+	Push     domain.Push
 }
 
 // ProjectContents is one Project's part of a Store's Contents. Project
@@ -85,7 +92,7 @@ func ContentsOf(t testing.TB, s store.Store) Contents {
 		for _, p := range r.Projects() {
 			c.Projects[p.Key] = ProjectContents{Project: p, Records: slices.Collect(r.Records(p.Key)), CIRuns: r.CIRuns(p.Key)}
 		}
-		c.Options = r.Options()
+		c.Options, c.Push = r.Options(), r.Push()
 		return nil
 	})
 	if err != nil {
@@ -150,6 +157,9 @@ func SameContents(t testing.TB, a, b Contents) {
 	t.Helper()
 	if a.Options != b.Options {
 		t.Errorf("Options %+v, then %+v", a.Options, b.Options)
+	}
+	if !a.Push.Equal(b.Push) {
+		t.Errorf("Push record %+v, then %+v", a.Push, b.Push)
 	}
 	keys := slices.Sorted(maps.Keys(a.Projects))
 	if got := slices.Sorted(maps.Keys(b.Projects)); !slices.Equal(keys, got) {
@@ -258,6 +268,9 @@ func runMove(t *testing.T, f Factory) {
 					return w.PutOptions(o)
 				})
 			},
+			"a Push record": func(s store.Store) {
+				put(t, s, func(w store.Writer) error { return w.PutPush(domain.Push{VAPID: filledPush.VAPID}) })
+			},
 			"Usage under a key with no Project": func(s store.Store) {
 				appendUsage(t, s, "gone", "2026-11-07", usageCall("get_spec"))
 			},
@@ -272,12 +285,14 @@ func runMove(t *testing.T, f Factory) {
 
 	t.Run("comparing tallies names each difference", func(t *testing.T) {
 		a := store.Tally{Projects: map[string]store.ProjectTally{"acme": {Specs: 2, Tickets: 4, CIRuns: 1, UsageDays: 3}, "beta": {}}, Options: domain.DefaultOptions()}
-		b := store.Tally{Projects: map[string]store.ProjectTally{"acme": {Specs: 2, Tickets: 3, CIRuns: 1, UsageDays: 3}}, Options: domain.Options{GHPath: "/x"}}
+		b := store.Tally{Projects: map[string]store.ProjectTally{"acme": {Specs: 2, Tickets: 3, CIRuns: 1, UsageDays: 3}}, Options: domain.Options{GHPath: "/x"},
+			Push: domain.Push{VAPID: filledPush.VAPID}}
 		got := store.CompareTallies(a, b)
 		want := []string{
 			"acme: 4 Tickets in the source, 3 in the target",
 			"beta: in the source, not in the target",
 			"the Options differ",
+			"the Push record differs",
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("differences %q, want %q", got, want)

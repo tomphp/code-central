@@ -176,6 +176,11 @@ func (w *noticeWriter) PutOptions(o domain.Options) error {
 	return w.put(w.Writer.PutOptions(o), events.Event{Type: events.OptionsChanged})
 }
 
+// PutPush sends phone.changed, which names no Project and no ID.
+func (w *noticeWriter) PutPush(p domain.Push) error {
+	return w.put(w.Writer.PutPush(p), events.Event{Type: events.PhoneChanged})
+}
+
 // PutCIRuns sends ci.changed, which names the Project only.
 func (w *noticeWriter) PutCIRuns(key string, runs []domain.CIRun) error {
 	return w.put(w.Writer.PutCIRuns(key, runs), events.Event{Type: events.CIChanged, Project: key})

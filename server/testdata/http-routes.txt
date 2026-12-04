@@ -10,6 +10,7 @@ approve	POST	/api/p/{key}/tickets/{n}/approve
 archive_project	POST	/api/p/{key}/archive_project
 cancel	POST	/api/p/{key}/tickets/{n}/cancel
 claim	POST	/api/p/{key}/claim
+clear_push_subscription	POST	/api/clear_push_subscription
 comment	POST	/api/p/{key}/tickets/{n}/comment
 create_linked_spec	POST	/api/p/{key}/integration/create_linked_spec
 create_linked_ticket	POST	/api/p/{key}/integration/create_linked_ticket
@@ -35,6 +36,7 @@ get_import_guide	GET	/api/p/{key}/import-guide
 get_issue_watch	GET	/api/p/{key}/integration/issue-watch
 get_model_choice	GET	/api/p/{key}/tickets/{n}/model-choice
 get_options	GET	/api/options
+get_phone	GET	/api/phone
 get_project	GET	/api/projects/{key}
 get_pull_request_watch	GET	/api/p/{key}/pull-request-watch
 get_spec	GET	/api/p/{key}/specs/{n}
@@ -108,6 +110,7 @@ set_options	POST	/api/set_options
 set_parallel_turns	POST	/api/p/{key}/set_parallel_turns
 set_permissions	POST	/api/p/{key}/set_permissions
 set_project_mode	POST	/api/projects/{key}/set_project_mode
+set_push_subscription	POST	/api/set_push_subscription
 set_repository_ci	POST	/api/p/{key}/set_repository_ci
 set_session	POST	/api/p/{key}/tickets/{n}/set_session
 set_subagent_exploration	POST	/api/p/{key}/set_subagent_exploration

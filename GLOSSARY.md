@@ -827,6 +827,22 @@ _Avoid_: mobile alert, web notification
 The phone's registration to receive Push Notifications. Code Central keeps one.
 _Avoid_: device, endpoint
 
+**Push record**:
+The global Store record, beside Options and in no Project, holding the VAPID keys and the one Push Subscription. A Store without one has no Push Subscription.
+_Avoid_: push config, push settings
+
+**VAPID keys**:
+The key pair the service signs each Push Notification with, made once per Store when the service first starts on it. The public key is what the phone subscribes with; the private key never leaves the service.
+_Avoid_: push keys, server keys
+
+**Web Push Sender**:
+The Sender beside the OS's that sends each Notification to the Push Subscription as a Declarative Web Push message, while the Tailnet State is on, and records how the push service answered.
+_Avoid_: push client, mobile sender
+
+**Notification Tag**:
+What a Notification is about, so a newer one replaces the older on the phone: the Ticket's ID, the Project's key, or `code-central` for a summary.
+_Avoid_: group, thread
+
 **Question**:
 A query an agent puts to the human on a Ticket, which stops the work on that Ticket until it is answered.
 _Avoid_: Comment, prompt

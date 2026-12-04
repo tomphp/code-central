@@ -359,7 +359,10 @@ export type ChangeEvent =
   // starting or ending, or its availability changing.
   | { type: "chat.changed"; project: string }
   // options.changed is about no Project: the Options changed.
-  | { type: "options.changed" };
+  | { type: "options.changed" }
+  // phone.changed is about no Project: the Tailnet State, the Push
+  // Subscription or the last Push Notification's failure changed.
+  | { type: "phone.changed" };
 
 // ---- Options ----
 

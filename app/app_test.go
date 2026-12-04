@@ -264,7 +264,7 @@ func TestRunSendsTheStartupSummaryWhenNeedsMeIsNotEmpty(t *testing.T) {
 		sent = append(sent, n)
 	}
 	port := r.bound[0][strings.LastIndex(r.bound[0], ":")+1:]
-	want := notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: "http://localhost:" + port + "/?view=inbox"}
+	want := notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: "http://localhost:" + port + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"}
 	if len(sent) != 1 || sent[0] != want {
 		t.Fatalf("sent %+v, want %+v", sent, want)
 	}

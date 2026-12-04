@@ -26,6 +26,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/tomoram/code-central/domain"
 	"gopkg.in/yaml.v3"
 )
 
@@ -43,6 +44,7 @@ func exportFiles(ctx context.Context, q querier, d dialect, dir string, format i
 		}
 		return x.yamlFile("options.yaml", doc, nil)
 	})
+	x.exportPush(format)
 	x.rows(`SELECT key, doc FROM projects`, func(scan func(...any) error) error {
 		var key string
 		var doc []byte
@@ -277,6 +279,11 @@ func importFiles(ctx context.Context, q querier, d dialect, from *FileStore) err
 	err := from.View(func(r Reader) error {
 		if err := write(func(w *sqlWriter) error { return w.PutOptions(r.Options()) }); err != nil {
 			return err
+		}
+		if p := r.Push(); p != (domain.Push{}) {
+			if err := write(func(w *sqlWriter) error { return w.PutPush(p) }); err != nil {
+				return err
+			}
 		}
 		for _, p := range r.Projects() {
 			if err := write(func(w *sqlWriter) error { return w.PutProject(p) }); err != nil {

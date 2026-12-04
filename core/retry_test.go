@@ -76,6 +76,7 @@ func (w *abandonedWriter) PutSpec(string, domain.Spec) error                    
 func (w *abandonedWriter) PutTicket(string, domain.Ticket, ...store.Part) error { return w.write() }
 func (w *abandonedWriter) PutImport(string, store.Import) error                 { return w.write() }
 func (w *abandonedWriter) PutOptions(domain.Options) error                      { return w.write() }
+func (w *abandonedWriter) PutPush(domain.Push) error                            { return w.write() }
 func (w *abandonedWriter) PutCIRuns(string, []domain.CIRun) error               { return w.write() }
 func (w *abandonedWriter) Announce(store.Change)                                {}
 
