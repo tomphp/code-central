@@ -99,7 +99,7 @@ func throughServe(r *http.Request) bool {
 	}
 	for _, v := range r.Header.Values("X-Forwarded-For") {
 		for _, a := range strings.Split(v, ",") {
-			if ip, err := netip.ParseAddr(strings.TrimSpace(a)); err == nil && isTailscale(ip) {
+			if ip, err := netip.ParseAddr(strings.TrimSpace(a)); err == nil && IsTailscale(ip) {
 				return true
 			}
 		}
@@ -107,7 +107,8 @@ func throughServe(r *http.Request) bool {
 	return false
 }
 
-func isTailscale(ip netip.Addr) bool {
+// IsTailscale is whether ip is an address Tailscale gives its nodes.
+func IsTailscale(ip netip.Addr) bool {
 	for _, p := range tailscaleRanges {
 		if p.Contains(ip.Unmap()) {
 			return true

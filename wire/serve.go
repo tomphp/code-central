@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/tomoram/code-central/cli"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/tomoram/code-central/app"
 	"github.com/tomoram/code-central/home"
+	"github.com/tomoram/code-central/server"
 	"github.com/tomoram/code-central/store"
 )
 
@@ -28,7 +30,8 @@ func loopback(port int) []string {
 func init() {
 	cli.Register("serve", cli.Command{
 		Usage: "serve [--store <dir>] [--port <n>] [--bind <ip>] [--no-notify] [--log <file>]  run the service in the foreground; --port serves on that loopback port instead of 7733; --bind adds one address " +
-			"(such as the Docker bridge IP), never a LAN address; --log appends serve's output to a file",
+			"(such as the Docker bridge IP), never a LAN or Tailscale address (for the phone, use `tailscale serve --bg <port>`); " +
+			"--no-notify sends no OS Notifications and also no Push Notifications; --log appends serve's output to a file",
 		Run: runServe,
 	})
 }
@@ -42,7 +45,7 @@ type serveOptions struct {
 	// bind is --bind: one extra address, "" for none.
 	bind    string
 	bindSet bool
-	// noNotify is --no-notify: no OS Notifications this run.
+	// noNotify is --no-notify: no OS or Push Notifications this run.
 	noNotify bool
 	// log is --log: the file serve appends its output to, "" for none.
 	// Windows' scheduled task needs it, as its action can't redirect.
@@ -55,7 +58,7 @@ func parseServe(args []string) (serveOptions, error) {
 	fs.StringVar(&o.store, "store", "", "store directory")
 	fs.IntVar(&o.port, "port", 0, "loopback port to serve on")
 	fs.StringVar(&o.bind, "bind", "", "one extra address to listen on")
-	fs.BoolVar(&o.noNotify, "no-notify", false, "send no OS Notifications this run")
+	fs.BoolVar(&o.noNotify, "no-notify", false, "send no OS or Push Notifications this run")
 	fs.StringVar(&o.log, "log", "", "file to append output to")
 	pos, err := cli.Parse(fs, args)
 	if err != nil {
@@ -195,6 +198,9 @@ func parseBind(v string, port int) (addr string, err error) {
 	ip := net.ParseIP(host)
 	if ip == nil {
 		return "", cli.UsageError("--bind takes one IP address, such as the Docker bridge IP, not %q", v)
+	}
+	if addr, ok := netip.AddrFromSlice(ip); ok && server.IsTailscale(addr) {
+		return "", cli.UsageError("--bind never takes a Tailscale address (%s): for the phone, run `tailscale serve --bg <port>` and let Code Central follow it", host)
 	}
 	if ip.IsUnspecified() {
 		return "", cli.UsageError("--bind never takes %s: it would expose the service to the network; name one specific address", host)

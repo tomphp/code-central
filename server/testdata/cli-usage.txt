@@ -42,7 +42,7 @@ Commands:
   resume <id> [--note <md>] [--project <key>]  resume a Stopped Claim, so the Factory takes it up again
   search <query>... [--kind spec|ticket] [--state <s>]... [--label <l>]... [--finished[=false]] [--limit <n>]  one line per Hit (ID, State, title, matched field), then its snippet
   send-back <id> [--note <md> | --file <path|->] [--full]  Accepted work that can't land (a merge conflict) back to Ready; the note is required
-  serve [--store <dir>] [--port <n>] [--bind <ip>] [--no-notify] [--log <file>]  run the service in the foreground; --port serves on that loopback port instead of 7733; --bind adds one address (such as the Docker bridge IP), never a LAN address; --log appends serve's output to a file
+  serve [--store <dir>] [--port <n>] [--bind <ip>] [--no-notify] [--log <file>]  run the service in the foreground; --port serves on that loopback port instead of 7733; --bind adds one address (such as the Docker bridge IP), never a LAN or Tailscale address (for the phone, use `tailscale serve --bg <port>`); --no-notify sends no OS Notifications and also no Push Notifications; --log appends serve's output to a file
   service install [--store <dir>] [--bind <ip>] | service restart  run serve as a login item (launchd on macOS, systemd user unit on Linux, a scheduled task on Windows); install again after an upgrade
   set-session <id> --claim <claim-id> [--session <id>] [--working-dir <dir>] [--resume-command <command>] [--full]  (session defaults to $CLAUDE_CODE_SESSION_ID)
   set-tags <id> <key>=<value>...
