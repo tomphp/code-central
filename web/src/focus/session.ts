@@ -238,7 +238,7 @@ function focusQueue({ needsMe, project, scope, startOn, onScreen, ticket, skippe
   const item =
     unskipped.find((i) => i.key === onScreen?.key) ??
     (onScreen?.roundKey ? unskipped.find((i) => i.roundKey === onScreen.roundKey) : undefined) ??
-    unskipped.find((i) => startOn && i.row.id === startOn) ??
+    unskipped.find((i) => startOn && rowIsAbout(i.row, startOn)) ??
     unskipped[0];
   const remaining = rows.reduce((n, r) => n + (r.reason === "needs_answer" ? (r.round?.open ?? 1) : 1), 0);
   return {
@@ -250,6 +250,10 @@ function focusQueue({ needsMe, project, scope, startOn, onScreen, ticket, skippe
     keys: focusKeys(rows, ticket),
   };
 }
+
+// rowIsAbout is whether row is the Ticket's own, or the CI item that lists it.
+export const rowIsAbout = (row: NeedsMeRow, ticket: string): boolean =>
+  row.id === ticket || !!row.ci_item?.tickets.some((t) => t.id === ticket);
 
 // focusKeys is the key of every Focus Item of rows, given the latest read
 // of the on-screen item's Ticket: the one place keys are made, for the

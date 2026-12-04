@@ -13,7 +13,7 @@ import { useProjectScope } from "../projectScope";
 import type { UiLocation } from "../url";
 import { ActivityDashboard } from "./ActivityDashboard";
 import { FocusBody } from "./FocusBody";
-import { useFocusSession } from "./session";
+import { rowIsAbout, useFocusSession } from "./session";
 
 export interface FocusProps {
   api: Api;
@@ -40,10 +40,11 @@ export function Focus({ api, now, data, focusClear, loc, navigate, replace }: Fo
   const session = useFocusSession({ api, project, startOn });
   const { say } = session;
   useEffect(() => {
-    if (!data || !loc.ticket) return;
+    const ticket = loc.ticket;
+    if (!data || !ticket) return;
     replace({ ticket: undefined });
-    if (!needsMe.focusItems({ project }).some((row) => row.id === loc.ticket)) {
-      say(`${project ? shortOf(loc.ticket) : loc.ticket} needs nothing from you now`);
+    if (!needsMe.focusItems({ project }).some((row) => rowIsAbout(row, ticket))) {
+      say(`${project ? shortOf(ticket) : ticket} needs nothing from you now`);
     }
   }, [data, loc.ticket, project, needsMe, replace, say]);
   const dashboard =
