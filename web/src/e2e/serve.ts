@@ -154,7 +154,8 @@ async function post(url: string, actor: "agent" | "human", path: string, body: u
     headers: { "Content-Type": "application/json", "X-Code-Central-Actor": actor },
     body: JSON.stringify(body),
   });
-  const v = await res.json();
-  if (!res.ok) throw new Error(`${path}: ${JSON.stringify(v)}`);
+  const text = await res.text();
+  const v = text ? JSON.parse(text) : undefined;
+  if (!res.ok) throw new Error(`${path}: ${text}`);
   return v;
 }

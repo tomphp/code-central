@@ -5,6 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/types";
+import type { ProjectSpec } from "../live";
 import type { UiLocation } from "../url";
 import { ActivityDashboardBody, type ActivityDashboardBodyProps } from "./ActivityDashboardBody";
 import { dashboardData, type DashboardData } from "./storyData";
@@ -56,6 +57,38 @@ describe("the Activity Dashboard body in All Projects", () => {
     rerender(<ActivityDashboardBody {...props} changes={{ [d.ids.signup]: 1 }} />);
     expect(inProgress()[0]).toHaveAttribute("data-pulsing", "true");
     expect(inProgress()[1]).not.toHaveAttribute("data-pulsing");
+  });
+});
+
+describe("the Activity Dashboard body's Stage Ticket entries", () => {
+  const asStageTicket = (requirements: ProjectSpec[]) => ({
+    ...d.data,
+    requirements,
+    tickets: d.data.tickets.map((t) => (t.id === d.ids.signup ? { ...t, stage: "grilling" as const, spec: "acme-9" } : t)),
+  });
+  const requirement = { id: "acme-9", project: "acme", title: "Let people sign up" } as ProjectSpec;
+  const signupEntry = () => inProgress().find((e) => within(e).queryByText(d.ids.signup))!;
+
+  it("shows the Requirement's title and a Stage badge, and no Requirement line", () => {
+    renderBody({ data: asStageTicket([requirement]) });
+    const entry = signupEntry();
+    expect(entry).toHaveTextContent("Let people sign up");
+    expect(entry).not.toHaveTextContent("Sign-up page");
+    expect(within(entry).getByText("Grilling")).toHaveClass("stage-badge");
+    expect(entry).not.toHaveTextContent("Requirement:");
+  });
+
+  it("falls back to the Ticket's title until the Requirement is in the data", () => {
+    renderBody({ data: asStageTicket([]) });
+    const entry = signupEntry();
+    expect(entry).toHaveTextContent("Sign-up page");
+    expect(within(entry).getByText("Grilling")).toHaveClass("stage-badge");
+    expect(entry).not.toHaveTextContent("Requirement:");
+  });
+
+  it("shows no Stage badge on a Ticket that isn't a Stage Ticket", () => {
+    renderBody();
+    expect(inProgress()[0].querySelector(".stage-badge")).toBeNull();
   });
 });
 

@@ -7,6 +7,7 @@
 // Browser set-up as in round.e2e.test.ts.
 import { chromium, devices, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { LONG_TITLE, seedLongEntries } from "./longEntries";
 import { serve, type Service } from "./serve";
 
 const iPhone = devices["iPhone 13"];
@@ -53,6 +54,26 @@ describe("end-to-end: the phone", () => {
 
     await page.getByRole("region", { name: "Activity Dashboard" }).getByRole("group", { name: "CI Running" }).tap();
     await page.getByRole("main", { name: "CI" }).waitFor();
+  }, 30_000);
+
+  it("lays an In Progress entry out as its title, then one line of facts, then its latest Session Event, in Focus Mode and the Activity view", async () => {
+    await seedLongEntries(svc);
+
+    for (const url of ["/?view=focus", "/?view=activity&project=acme"]) {
+      await page.goto(svc.url + url);
+      const entries = page.getByRole("region", { name: "Activity Dashboard" }).getByRole("list", { name: "In Progress" }).getByRole("listitem");
+      const stage = entries.filter({ has: page.locator(".stage-badge") });
+      for (const entry of [entries.filter({ hasText: LONG_TITLE }), stage]) {
+        const title = (await entry.locator(".dashboard-entry-title").boundingBox())!;
+        const id = (await entry.locator(".tid").boundingBox())!;
+        const event = (await entry.locator(".dashboard-entry-detail").boundingBox())!;
+        expect(id.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+        expect(event.y).toBeGreaterThanOrEqual(id.y + id.height - 1);
+      }
+      const badge = (await stage.locator(".stage-badge").boundingBox())!;
+      const id = (await stage.locator(".tid").boundingBox())!;
+      expect(Math.abs(badge.y + badge.height / 2 - (id.y + id.height / 2))).toBeLessThan(8);
+    }
   }, 30_000);
 
   it("answers a live Round in Focus Mode by tapping, then opens the Inbox strips and a Ticket under Back", async () => {

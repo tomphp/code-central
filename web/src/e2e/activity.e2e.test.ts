@@ -6,6 +6,7 @@
 // Browser set-up as in round.e2e.test.ts.
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { clampedLines, LONG_TITLE, seedLongEntries } from "./longEntries";
 import { serve, type Service } from "./serve";
 
 describe("end-to-end: the human opens the Activity Dashboard from the Inbox", () => {
@@ -75,5 +76,21 @@ describe("end-to-end: the human opens the Activity Dashboard from the Inbox", ()
     expect(boxes[2].y).toBeCloseTo(boxes[0].y, 0);
     expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
     expect(boxes[2].x).toBeGreaterThan(boxes[1].x);
+  }, 30_000);
+
+  it("keeps an In Progress entry's Short ID and title on a top row and clamps long titles to two lines, CI Running cards' too", async () => {
+    const page = await browser.newPage();
+    await seedLongEntries(svc);
+
+    await page.goto(svc.url + "/?view=activity&project=acme");
+    const dashboard = page.getByRole("region", { name: "Activity Dashboard" });
+    const entry = dashboard.getByRole("list", { name: "In Progress" }).getByRole("listitem").filter({ hasText: LONG_TITLE });
+    const title = entry.locator(".dashboard-entry-title");
+    const id = (await entry.locator(".tid").boundingBox())!;
+    expect(Math.abs((await title.boundingBox())!.y - id.y)).toBeLessThan(8);
+    expect(await clampedLines(title)).toEqual({ lines: 2, clipped: true });
+
+    const card = dashboard.getByRole("list", { name: "CI Running" }).getByRole("listitem");
+    expect(await clampedLines(card.locator(".dashboard-entry-title"))).toEqual({ lines: 2, clipped: true });
   }, 30_000);
 });
