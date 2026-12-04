@@ -50,4 +50,4 @@ Commit messages are [Conventional Commits](https://www.conventionalcommits.org/)
 
 ## When Making UI Changes
 
-Make sure e2e tests still pass.
+Look at the changed view at the width the Ticket targets with `make screenshot VIEWPORT=phone` (or `desktop`) and Read the PNG, then make sure e2e tests still pass. See `docs/agents/running-the-ui.md`.

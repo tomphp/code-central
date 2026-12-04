@@ -31,15 +31,18 @@ To change what it seeds, edit `internal/demostore/main.go`.
 
 ## Screenshots without the Chrome tools
 
-`web/node_modules/playwright-core` drives a browser; `make e2e` installs Chromium (`npx playwright-core install chromium`), and the e2e tests use the installed Chrome unless `PLAYWRIGHT_CHANNEL` says otherwise. A script in the scratchpad, run from `web/` so the import resolves:
+Look at a changed view at the width its Ticket targets with one command, from the worktree:
 
-```js
-import { chromium } from "playwright-core";
-const browser = await chromium.launch(process.env.PLAYWRIGHT_CHANNEL === "" ? {} : { channel: "chrome" });
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-await page.goto("http://127.0.0.1:5173/p/demo");
-await page.screenshot({ path: "/tmp/ui.png" });
-await browser.close();
+```
+make screenshot VIEW='/?view=board&project=demo' VIEWPORT=phone OUT=/tmp/ui-1464.png PORT=7864
 ```
 
-Then Read the PNG.
+It ends with the line to Read:
+
+```
+phone http://127.0.0.1:7864/?view=board&project=demo -> /tmp/ui-1464.png
+```
+
+Then Read the PNG. It builds the binary with the UI from your working tree, starts the demo store (above) on a scratch `PORT` (default 7802, never 7733), screenshots, and stops the service. `VIEWPORT` is `phone` (390×844, touch, 2× scale) or `desktop` (1280×800, the default); `VIEW` is the path and query to open (default the demo Project's Board); `OUT` defaults to `/tmp/ui.png`. Pick a spare `PORT` per session, as for `make demo-store`. The script drives `web/node_modules/playwright-core` with the installed Chrome unless `PLAYWRIGHT_CHANNEL` says otherwise (`make e2e` installs Chromium for that).
+
+To click around first, or to look at your own seed data, write your own Playwright script against a `make demo-store` service instead.

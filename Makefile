@@ -5,7 +5,7 @@ TEST_BUDGET := 60
 # npm ci writes this; it is newer than the lockfile while node_modules is current.
 WEB_DEPS := web/node_modules/.package-lock.json
 
-.PHONY: test test-base test-verbose typecheck lint vitest vitest-related vitest-stress e2e e2e-run scale build web clean hooks context-report ci-failures serve-components build-components corewasm wiretypes demo-store demo
+.PHONY: test test-base test-verbose typecheck lint vitest vitest-related vitest-stress e2e e2e-run scale build web clean hooks context-report ci-failures serve-components build-components corewasm wiretypes demo-store demo screenshot
 
 # Every recipe is one command that runs the same under cmd.exe and POSIX
 # sh, so a Windows developer needs only GNU make. Binaries get .exe there.
@@ -141,6 +141,15 @@ scale: build corewasm
 # docs/agents/running-the-ui.md says how to use it.
 demo-store demo: build
 	go run ./internal/demostore -bin bin/code-central$(EXE) -port $(or $(PORT),7801) $(ARGS)
+
+# A PNG of one view of the UI built from the working tree, on a scratch demo
+# service that lives for the run (never 7733). VIEW is the path to open
+# (default /?view=board&project=demo), VIEWPORT phone (390x844, touch) or desktop (1280x800,
+# the default), OUT the PNG (default /tmp/ui.png), PORT the scratch port
+# (default 7802). Read the PNG afterwards.
+screenshot: build
+	go build -o bin/demostore ./internal/demostore
+	node web/scripts/screenshot.mjs '$(or $(VIEW),/?view=board&project=demo)' $(or $(VIEWPORT),desktop) $(or $(OUT),/tmp/ui.png) $(or $(PORT),7802)
 
 clean:
 	go run ./internal/clean bin web/dist web/src/api/core/core.wasm web/src/api/core/wasm_exec.js
