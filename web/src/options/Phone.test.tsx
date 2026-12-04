@@ -3,25 +3,18 @@
 // service worker). It checks what the human sees and does: the state of
 // the Push Subscription, turning it on and off for this device, a refused
 // permission, and a browser that can't push.
-import { screen, within } from "@testing-library/react";
+import { within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { newWorld, type World } from "../api/core/core";
 import { ApiError } from "../api/types";
-import { NEED_HOME_SCREEN, NEED_PUSH_API, PERMISSION_REFUSED, type PushWindow } from "../phone/push";
+import { NEED_HOME_SCREEN, NEED_PUSH_API, PERMISSION_REFUSED } from "../phone/push";
 import { FakePushBrowser, IPAD, noPushAPI, notInstalled, PUSH_SUBSCRIPTION } from "../phone/pushTesting";
 import { renderApp, settle } from "../worldTesting";
+import { openPhone as open, push } from "./phoneTesting";
 
-const phone = () => screen.getByRole("region", { name: "Phone" });
-const push = () => within(phone()).getByRole("region", { name: "Push notifications" });
 const state = () => within(push()).getByRole("status");
 const button = (name: string) => within(push()).getByRole("button", { name });
-
-async function open(browser: PushWindow = new FakePushBrowser()) {
-  const w = await newWorld();
-  await renderApp(w, "/?view=options", w.api, browser);
-  return w;
-}
 
 async function tap(w: World, name: string) {
   await userEvent.click(button(name));
@@ -82,6 +75,18 @@ describe("the Push notifications block", () => {
     expect(state()).toHaveTextContent("On for this device, turned on just now.");
   });
 
+  it("follows a Push Subscription set and cleared elsewhere, without a reload", async () => {
+    const w = await open();
+    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "Pixel" });
+    await settle(w);
+    expect(state()).toHaveTextContent("On for another device, Pixel, turned on just now.");
+
+    await w.advance(2 * 24 * 60 * 60 * 1000);
+    await w.api.clearPushSubscription();
+    await settle(w);
+    expect(state()).toHaveTextContent("Off: no device gets Push Notifications.");
+  });
+
   it("replaces a Push Subscription this browser had before, made with an old key", async () => {
     const browser = new FakePushBrowser();
     const w = await open(browser);
@@ -125,6 +130,23 @@ describe("the Push notifications block", () => {
     w.advance(2 * 60 * 60 * 1000);
     await renderApp(w, "/?view=options", w.api, new FakePushBrowser());
     expect(push()).toHaveTextContent("The last Push Notification failed 2h ago: 503 Service Unavailable");
+  });
+
+  it("shows the last failure as it happens, and an expired Push Subscription as off", async () => {
+    const w = await open();
+    await w.api.setPushSubscription({ subscription: PUSH_SUBSCRIPTION, device: "iPhone" });
+    await settle(w);
+    expect(push()).not.toHaveTextContent("failed");
+
+    w.failPush(503, "Service Unavailable");
+    await settle(w);
+    expect(push()).toHaveTextContent("The last Push Notification failed just now: 503 Service Unavailable");
+    expect(state()).toHaveTextContent("On for another device");
+
+    w.failPush(410, "Gone");
+    await settle(w);
+    expect(state()).toHaveTextContent("Off: no device gets Push Notifications.");
+    expect(push()).toHaveTextContent("expired: turn it on again on the phone");
   });
 
   it("says to add Code Central to the Home Screen on iOS before it is installed, in place of the button", async () => {
