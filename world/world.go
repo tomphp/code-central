@@ -82,6 +82,9 @@ func New(start time.Time) *World {
 	c.SetService(core.Service{ID: Host, Host: Host, Version: Version})
 	c.Register(context.Background()) // a fresh memory Store refuses no Registration
 	c.SearchIndex().Build()
+	if err := c.Phone().EnsureKeys(); err != nil {
+		panic(err) // a fresh memory Store takes the VAPID keys
+	}
 	w := &World{
 		core:     c,
 		store:    s,

@@ -14,6 +14,7 @@ import {
   type CIOverviewFilter,
   type NeedsMeView,
   type Options,
+  type PhoneView,
   type ProjectRow,
   type SessionUsageFilter,
   type SessionUsageView,
@@ -165,6 +166,13 @@ export function useInbox(): ReadResult<InboxData> {
 export function useOptions(): ReadResult<Options> {
   const { api, version } = useLive("useOptions");
   return useFetch(() => api.options(), [api, version]);
+}
+
+// usePhone reads the Tailnet State and the Push Subscription, live, so the
+// Phone section follows phone.changed from another device.
+export function usePhone(): ReadResult<PhoneView> {
+  const { api, version } = useLive("usePhone");
+  return useFetch(() => api.phone(), [api, version]);
 }
 
 // useSpec reads a Spec, live; it reads nothing until given both.

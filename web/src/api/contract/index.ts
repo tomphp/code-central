@@ -17,6 +17,7 @@ import { labelsContract } from "./labels";
 import { landingContract } from "./landing";
 import { needsMeContract } from "./needs_me";
 import { optionsContract } from "./options";
+import { phoneContract } from "./phone";
 import { projectSettingsContract } from "./project_settings";
 import { projectsContract } from "./projects";
 import { reviewContract } from "./review";
@@ -48,6 +49,7 @@ export function apiContract(name: string, newDriver: () => Promise<Driver>) {
     landingContract(() => d);
     needsMeContract(() => d);
     optionsContract(() => d);
+    phoneContract(() => d);
     projectSettingsContract(() => d);
     projectsContract(() => d);
     reviewContract(() => d);

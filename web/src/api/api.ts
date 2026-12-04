@@ -19,6 +19,7 @@ import type {
   ManagedFactorySettings,
   NeedsMeView,
   Options,
+  PhoneView,
   ProjectRow,
   ProjectView,
   SpecAcknowledgement,
@@ -36,6 +37,7 @@ import type {
   UsageFilter,
   SessionUsageFilter,
   SessionUsageView,
+  SetPushSubscriptionInput,
   StorageView,
   TargetView,
   ChatItem,
@@ -296,6 +298,11 @@ export interface Api {
   // outside its set is refused as invalid, naming it, and nothing changes.
   options(): Promise<Options>;
   setOptions(change: Partial<Options>): Promise<Options>;
+  // phone reads the Tailnet State and the Push Subscription; setting and
+  // clearing the Push Subscription answer with them as they now stand.
+  phone(): Promise<PhoneView>;
+  setPushSubscription(input: SetPushSubscriptionInput): Promise<PhoneView>;
+  clearPushSubscription(): Promise<PhoneView>;
   // usage reads Usage: the Code Central calls agents made in one Project,
   // or all of them, over the last 7 (the default), 30 or 90 local days.
   // An unknown Project is not_found.

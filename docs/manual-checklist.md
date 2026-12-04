@@ -94,6 +94,17 @@ Run this by hand once v1 is built (`make build`). These paths can't be automated
 - [ ] With two active Projects and All Projects selected, open **New Bug**, pick the second Project, type some text and press Escape: **New requirement** opens on the second Project, and **New Bug** shows your text again. Reload: both still hold. Submit the Bug: the next **New Bug** is empty. Archive the second Project: **New requirement** opens on the first; unarchive it and the second is the default again. Filter to one Project: the dialog asks nothing and the text is still there.
 - [ ] In Focus Mode, with a few items skipped, submit a Requirement, a Map and a Small Change from **+ New ▾** in the header: the Focus Item stays, the skipped list is kept, a "Requirement added", "Map added" or "Small Change added" note shows under the header and goes after about 4 seconds, and with Focus Mode filtered to a Project, the dialog preselects it. Submitting a Small Change from the sidebar opens its new Ticket, Ready, on the Small Changes Spec. The ▾ menu's keyboard behaviour works as in the sidebar, over its four items (↓ opens on the first item, ↑ and ↓ wrap, Esc returns to ▾, Tab closes), and in light and dark themes the button looks plain beside **Exit**.
 
+## The phone
+
+On an iPhone on the same tailnet, with `tailscale serve` proxying HTTPS to the service's port, open `https://<Tailnet Address>` in Safari.
+
+- [ ] **Install**: Options shows **Phone**, and under **Push notifications** says to add Code Central to the Home Screen in place of the button. Share, then **Add to Home Screen**: the icon is the white roundel on midnight enamel, named Code Central. Open it from the Home Screen: it opens on Focus Mode, with no Safari address bar.
+- [ ] **Turn on push**: in the installed app's Options, tap **Turn on for this device**: iOS asks to allow notifications; allow it. The line reads `On for this device, turned on just now.` and the button **Turn off**. On the laptop's Options the line reads `On for another device, iPhone, …`.
+- [ ] **Receive one**: with the app closed, have an agent post a Round: a Push Notification arrives on the iPhone, lock screen included. A second one for the same Ticket replaces the first rather than stacking.
+- [ ] **Tap it**: tapping the Notification opens the installed app (not Safari) on that Ticket, both with the app closed and with it open on another view.
+- [ ] **Offline page**: turn off the laptop's Wi-Fi (or `tailscale down` on it), then open the app or pull to reload: it shows `Code Central can't be reached. Is the laptop awake and on the tailnet?` with **Retry**. Bring the laptop back and tap **Retry**: the app loads.
+- [ ] **Turn off**: tap **Turn off**: the line reads `Off: no device gets Push Notifications.` and the next Round sends no Push Notification. Deny notifications in Settings and tap **Turn on for this device**: it says to allow them in Settings.
+
 ## Keyboard shortcuts
 
 - [ ] **Go-to keys**: with nothing focused, press `g i`, `g r`, `g t`, `g b`, `g a` and `g f`: each opens its view (Inbox, Requirements, All Tickets, Board, Activity, Focus Mode). Back returns to the view before. Press `g` and wait over 1.5 seconds, then `b`: nothing happens. Press `g` then Escape, or `g` then `z`: the sequence is dropped.

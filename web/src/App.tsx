@@ -8,6 +8,7 @@ import { Inbox } from "./inbox/Inbox";
 import type { FocusClear } from "./api/types";
 import { Live, useApi, useInbox, useOptions, useSpec, useTicket, useVersion } from "./live";
 import { OptionsView } from "./options/OptionsView";
+import type { PushWindow } from "./phone/push";
 import { ProjectOptions } from "./options/ProjectOptions";
 import { NeedsMeProvider } from "./needsme/context";
 import { needsMeOf } from "./needsme/model";
@@ -30,18 +31,20 @@ export interface AppProps {
   api: Api;
   // now is the clock "how long it waited" is measured against; tests pin it.
   now?: () => Date;
+  // pushWindow is the browser Push Notifications go through; tests stand one in.
+  pushWindow?: PushWindow;
 }
 
 // App mounts <Live>, the UI's one change feed, and reads through it.
-export function App({ api, now = () => new Date() }: AppProps) {
+export function App({ api, now = () => new Date(), pushWindow = window }: AppProps) {
   return (
     <Live api={api}>
-      <Views now={now} />
+      <Views now={now} pushWindow={pushWindow} />
     </Live>
   );
 }
 
-function Views({ now }: { now: () => Date }) {
+function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow }) {
   const api = useApi();
   useVersion();
   const [loc, navigate, replace] = useUiLocation();
@@ -118,7 +121,7 @@ function Views({ now }: { now: () => Date }) {
           </>
         );
       case "options":
-        return <OptionsView api={api} options={options} loc={loc} navigate={navigate} />;
+        return <OptionsView api={api} options={options} loc={loc} navigate={navigate} pushWindow={pushWindow} now={now} />;
       case "usage":
         return <UsageView projects={inbox.data?.projects} loc={loc} navigate={navigate} now={now()} />;
       case "ci":

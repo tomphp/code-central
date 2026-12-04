@@ -8,6 +8,8 @@ import type { Api } from "../api/api";
 import type { ApiError, Options } from "../api/types";
 import { returnViewOf, type UiLocation } from "../url";
 import { Button } from "../controls/Button";
+import type { PushWindow } from "../phone/push";
+import { PhoneSection } from "./PhoneSection";
 import "./options.css";
 
 // An OptionChoice is one value an Option can take, as the human reads it.
@@ -70,9 +72,11 @@ export interface OptionsViewProps {
   options: { data?: Options; error?: ApiError };
   loc: UiLocation;
   navigate(patch: Partial<UiLocation>): void;
+  pushWindow: PushWindow;
+  now: () => Date;
 }
 
-export function OptionsView({ api, options, loc, navigate }: OptionsViewProps) {
+export function OptionsView({ api, options, loc, navigate, pushWindow, now }: OptionsViewProps) {
   // saved is what the last save answered, until the next read replaces it.
   const [saved, setSaved] = useState<Options>();
   const [error, setError] = useState<ApiError>();
@@ -113,6 +117,7 @@ export function OptionsView({ api, options, loc, navigate }: OptionsViewProps) {
           <Option key={o.name} option={o} value={shown?.[o.name]} disabled={!shown} onChange={(v) => save({ [o.name]: v })} />
         ))}
         <GHPathOption value={shown?.gh_path} disabled={!shown} invalid={error?.field === "gh_path"} onSave={(gh_path) => save({ gh_path })} />
+        <PhoneSection pushWindow={pushWindow} now={now} />
       </div>
     </main>
   );

@@ -7,15 +7,17 @@ import { App } from "./App";
 import { nextTask, type World } from "./api/core/core";
 import { scenario as worldScenario, type Scenario } from "./api/scenario";
 import { Live } from "./live";
+import type { PushWindow } from "./phone/push";
 
 // focus is Focus Mode's main region.
 export const focus = () => screen.getByRole("main", { name: "Focus Mode" });
 
 // renderApp renders the App at url, over w and its clock, or api wrapping
-// w's, and settles, so a test asserts with getBy* straight after.
-export async function renderApp(w: World, url = "/?view=focus", api = w.api) {
+// w's, and pushWindow when given, and settles, so a test asserts with
+// getBy* straight after.
+export async function renderApp(w: World, url = "/?view=focus", api = w.api, pushWindow?: PushWindow) {
   window.history.replaceState(null, "", url);
-  const r = render(<App api={api} now={w.now} />);
+  const r = render(<App api={api} now={w.now} pushWindow={pushWindow} />);
   await settle(w);
   return r;
 }
