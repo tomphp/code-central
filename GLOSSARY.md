@@ -672,7 +672,7 @@ The one row the UI shows a Spec in, in the Requirements view, Needs Me and By Sp
 _Avoid_: Spec card, Requirement row, bs-card
 
 **Spec kind**:
-What kind of Spec a Spec is, as its badge on a Spec row, a Lane header and a Ticket row's Spec line says: Requirement, Map, Long-lived or Spec, read in that order, so a Long-lived Requirement is a Requirement. A Spec row and a Lane header show no badge for a Requirement, whose Stage strip says it. The service says each Spec's kind; the UI only words it.
+What kind of Spec a Spec is, as its badge on a Spec row and a Lane header says: Requirement, Map, Long-lived or Spec, read in that order, so a Long-lived Requirement is a Requirement. A Spec row and a Lane header show no badge for a Requirement, whose Stage strip says it. The service says each Spec's kind; the UI only words it.
 _Avoid_: Spec type, Spec badge
 
 **Stage strip**:
@@ -688,7 +688,7 @@ The one row the UI lists a Ticket in, in the State lists, All Tickets, Needs Me,
 _Avoid_: Ticket line, State row
 
 **Ticket card**:
-A Ticket on the Board view: Short ID, Stage badge, Blocked and needs-you dot, then the title, then its Spec's kind and title outside a lane. In the Needs Me column it also shows its State chip and Reason badge. It pulses when it joins its column (the Needs Me column too) or its Ticket changes. Clicking it opens its Focus popup or Ticket popup.
+A Ticket on the Board view: Short ID, Stage badge, Blocked and needs-you dot, then the title, then its Spec's title outside a lane. In the Needs Me column it also shows its State chip and Reason badge. It pulses when it joins its column (the Needs Me column too) or its Ticket changes. Clicking it opens its Focus popup or Ticket popup.
 _Avoid_: Board card, Ticket tile
 
 **Focus Pop-up**:

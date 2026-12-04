@@ -51,7 +51,6 @@ describe("the All Tickets view", () => {
     const proto = within(list()).getByRole("link", { name: /acme-13/ });
     expect(proto).toHaveTextContent("Prototype");
     expect(proto).toHaveTextContent("Ready");
-    expect(proto).toHaveTextContent("Spec");
     expect(proto).toHaveTextContent("acme-5");
     expect(proto).toHaveTextContent("Archive finished Projects");
     expect(within(list()).getByRole("link", { name: /acme-3/ })).toHaveTextContent("spec");
@@ -59,7 +58,7 @@ describe("the All Tickets view", () => {
     expect(within(within(list()).getByRole("link", { name: /acme-7/ })).getByLabelText("Needs you")).toBeInTheDocument();
   });
 
-  it("badges each row's Spec line with its Spec's kind", async () => {
+  it("shows each row's Spec line as its Short ID and title, with no kind badge", async () => {
     const w = await ticketsWorld();
     const s = scenario(w);
     const longLived = await s.spec("acme", { title: "CI Fixes", labels: ["long-lived"] }); // acme-14
@@ -67,11 +66,10 @@ describe("the All Tickets view", () => {
     await renderApp(w);
     within(nav()).getByRole("button", { name: /^All Tickets/ });
     await allTickets();
-    const badge = (id: string, kind: string) => within(list().querySelector<HTMLElement>(`a[data-id="${id}"]`)!).getByText(kind);
-    expect(badge("acme-3", "Requirement")).toHaveClass("kind-badge", "kind-requirement");
-    expect(badge("acme-6", "Spec")).toHaveClass("kind-badge", "kind-spec");
-    expect(badge("acme-10", "Map")).toHaveClass("kind-badge", "kind-map");
-    expect(badge("acme-15", "Long-lived")).toHaveClass("kind-badge", "kind-long-lived");
+    for (const id of ["acme-3", "acme-6", "acme-10", "acme-15"]) {
+      expect(list().querySelector(`a[data-id="${id}"] .kind-badge`)).toBeNull();
+    }
+    expect(list().querySelector(`a[data-id="acme-15"]`)).toHaveTextContent(/acme-14\s+CI Fixes/);
   });
 
   it("follows the Project filter and opens a Ticket on the right", async () => {
