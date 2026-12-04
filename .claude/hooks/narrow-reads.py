@@ -146,8 +146,8 @@ def sed_reads(words, cwd):
 
 
 def long_reads(command, cwd):
-    """The watched files a command reads at length outside a pipe, when
-    together they pass LIMIT lines: whole `cat`s and `sed -n` ranges.
+    """The watched files a command reads at length outside a pipe, each one
+    that passes LIMIT lines on its own: whole `cat`s and `sed -n` ranges.
 
     A `cd` earlier in the command moves where later paths are read from,
     and a glob names every file it matches.
@@ -161,13 +161,16 @@ def long_reads(command, cwd):
                 out += cat_reads(segment, cwd)
             elif segment[0] == "sed":
                 out += sed_reads(segment, cwd)
-    return out if sum(n for _, n in out) > LIMIT else []
+    per_file = {}
+    for path, n in out:
+        per_file[path] = per_file.get(path, 0) + n
+    return [(p, n) for p, n in per_file.items() if n > LIMIT]
 
 
 def deny(found, cwd):
     files = ", ".join(f"{p} ({n} lines)" for p, n in found)
     reason = (
-        f"Read refused: {files} is too long to read at once (over {LIMIT} lines). Find what you need "
+        f"Read refused: {files} too long to read at once (over {LIMIT} lines a file). Find what you need "
         "with `grep -n` (or `go doc ./pkg Name` for a Go API), then read just "
         "that range with `sed -n A,Bp` or Read with offset and limit."
     )
