@@ -1,5 +1,6 @@
-// Helpers for the e2e tests of the Activity Dashboard's entries, in the
-// Project acme: an In Progress Ticket and a running CI Run, each with a
+// Helpers for the e2e tests of long titles: LONG_TITLE and clampedLines also
+// serve the popup and Focus Item headings. seedLongEntries seeds the Activity
+// Dashboard's entries, in the Project acme: an In Progress Ticket and a running CI Run, each with a
 // title long enough to need more than two lines at any width, and an In
 // Progress Stage Ticket. Each In Progress entry has a Session Event.
 import type { Locator } from "playwright-core";
