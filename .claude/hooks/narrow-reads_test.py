@@ -144,6 +144,10 @@ class HookTest(unittest.TestCase):
         self.assertIn(big, reason)
         self.assertNotIn(small, reason)
 
+    def test_one_file_read_in_pieces_adds_up(self):
+        f = write("a.go", "package x\n" * 200)
+        self.assertTrue(self.refused(f"cat {f} && sed -n 1,150p {f}"))
+
     def test_short_file_allowed(self):
         self.assertIsNone(self.run_hook({"tool_name": "Read", "tool_input": {"file_path": write("s.go", "package x\n")}}))
 

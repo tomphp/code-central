@@ -170,7 +170,7 @@ def long_reads(command, cwd):
 def deny(found, cwd):
     files = ", ".join(f"{p} ({n} lines)" for p, n in found)
     reason = (
-        f"Read refused: {files} too long to read at once (over {LIMIT} lines a file). Find what you need "
+        f"Read refused: {files} too long to read at once (over {LIMIT} lines in one file). Find what you need "
         "with `grep -n` (or `go doc ./pkg Name` for a Go API), then read just "
         "that range with `sed -n A,Bp` or Read with offset and limit."
     )
