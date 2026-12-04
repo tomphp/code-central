@@ -19,7 +19,7 @@ import (
 // Copy writes everything from holds into to, an empty Store: each
 // Project, then its Specs and Tickets with every History part as one
 // Import, then its CI Runs and its Usage, day by day; then the Options,
-// unless they are the defaults. Each Project is its own Updates, so a
+// unless they are the defaults, and the Push record, if any. Each Project is its own Updates, so a
 // failure leaves to holding part of the copy. A Usage line from could
 // not parse isn't copied, since no read could give it, and neither is
 // Usage under a key with no Project, which a File Store couldn't load.
@@ -46,12 +46,18 @@ func Copy(to, from Store) error {
 		}
 	}
 	var opts domain.Options
-	if err := from.View(func(r Reader) error { opts = r.Options(); return nil }); err != nil {
+	var push domain.Push
+	if err := from.View(func(r Reader) error { opts, push = r.Options(), r.Push(); return nil }); err != nil {
 		return err
 	}
 	if opts != domain.DefaultOptions() {
 		if err := to.Update(func(w Writer) error { return w.PutOptions(opts) }); err != nil {
 			return fmt.Errorf("copying the Options: %w", err)
+		}
+	}
+	if push != (domain.Push{}) {
+		if err := to.Update(func(w Writer) error { return w.PutPush(push) }); err != nil {
+			return fmt.Errorf("copying the Push record: %w", err)
 		}
 	}
 	return nil
@@ -115,10 +121,12 @@ func copyUsage(to, from usage.Store, key string, days []string) error {
 }
 
 // Tally is what a Store holds, counted as Copy copies it: each Project's
-// Specs, Tickets, CI Runs and Usage days, by key, and the Options.
+// Specs, Tickets, CI Runs and Usage days, by key, the Options and the Push
+// record.
 type Tally struct {
 	Projects map[string]ProjectTally
 	Options  domain.Options
+	Push     domain.Push
 }
 
 // ProjectTally is one Project's counts in a Tally.
@@ -127,9 +135,9 @@ type ProjectTally struct {
 }
 
 // Empty is whether the Store holds nothing Copy would copy: no Project,
-// and the default Options.
+// the default Options and no Push record.
 func (t Tally) Empty() bool {
-	return len(t.Projects) == 0 && t.Options == domain.DefaultOptions()
+	return len(t.Projects) == 0 && t.Options == domain.DefaultOptions() && t.Push == domain.Push{}
 }
 
 // IsEmpty is whether s holds nothing at all: an empty Tally, and no Usage
@@ -171,7 +179,7 @@ func TallyOf(s Store) (Tally, error) {
 			}
 			t.Projects[p.Key] = pt
 		}
-		t.Options = r.Options()
+		t.Options, t.Push = r.Options(), r.Push()
 		return nil
 	})
 	if err != nil {
@@ -221,6 +229,9 @@ func CompareTallies(source, target Tally) []string {
 	}
 	if source.Options != target.Options {
 		out = append(out, "the Options differ")
+	}
+	if !source.Push.Equal(target.Push) {
+		out = append(out, "the Push record differs")
 	}
 	return out
 }

@@ -147,7 +147,7 @@ func TestANewRoundSendsOneNotificationNamingTheTicketAfterTheWindow(t *testing.T
 	f.closeWindow()
 	f.want(notify.Notification{
 		Title: "acme-2 has a new Round", Body: "Task A",
-		URL: base + "/?view=inbox&ticket=acme-2",
+		URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2",
 	})
 }
 
@@ -159,7 +159,7 @@ func TestANewFailureReportSendsOneNotification(t *testing.T) {
 	f.closeWindow()
 	f.want(notify.Notification{
 		Title: "acme-2 has a new Failure Report", Body: "Task A",
-		URL: base + "/?view=inbox&ticket=acme-2",
+		URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2",
 	})
 }
 
@@ -175,7 +175,7 @@ func TestABurstSendsOneSummary(t *testing.T) {
 	f.closeWindow()
 	f.want(notify.Notification{
 		Title: "Code Central", Body: "3 new Rounds, 1 failure across 2 Projects",
-		URL: base + "/?view=inbox",
+		URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus",
 	})
 }
 
@@ -186,7 +186,7 @@ func TestASummaryInOneProjectNamesIt(t *testing.T) {
 	f.round("acme", "2")
 	f.failure("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "Code Central", Body: "1 new Round, 1 failure in acme", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "1 new Round, 1 failure in acme", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 }
 
 // The next window holds only what happened after the last one closed.
@@ -196,10 +196,10 @@ func TestEachWindowStartsEmpty(t *testing.T) {
 	f.start()
 	f.round("acme", "2")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2 has a new Round", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2 has a new Round", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 }
 
 // In Review and Answered count toward Needs Me but no agent is waiting,
@@ -212,12 +212,12 @@ func TestInReviewAndAnsweredNeverNotify(t *testing.T) {
 	must(t)(f.core.Finish(ctx, "acme", api.FinishInput{Ticket: "2", ClaimID: claim, Summary: "done"}))
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 
 	must(t)(f.core.Answer(api.WithActor(ctx, api.Human), "acme", api.AnswerInput{Ticket: "3", Question: 1, Text: "A"}))
 	f.round("acme", "4")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-4 has a new Round", Body: "Task C", URL: base + "/?view=inbox&ticket=acme-4"})
+	f.want(notify.Notification{Title: "acme-4 has a new Round", Body: "Task C", URL: base + "/?view=inbox&ticket=acme-4", Tag: "acme-4", Path: "/?view=focus&ticket=acme-4"})
 }
 
 func TestAcceptedButNotLandedNeverNotifies(t *testing.T) {
@@ -231,7 +231,7 @@ func TestAcceptedButNotLandedNeverNotifies(t *testing.T) {
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 }
 
 func TestToMergeNeverNotifies(t *testing.T) {
@@ -244,7 +244,7 @@ func TestToMergeNeverNotifies(t *testing.T) {
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 }
 
 func TestAClaimTurningSilentNotifiesOncePerCrossing(t *testing.T) {
@@ -255,7 +255,7 @@ func TestAClaimTurningSilentNotifiesOncePerCrossing(t *testing.T) {
 	f.clock.BlockUntil(1) // the Silent tick
 	f.clock.Advance(core.SilentAfter)
 	f.closeWindow()
-	silent := notify.Notification{Title: "acme-2 has a Silent Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"}
+	silent := notify.Notification{Title: "acme-2 has a Silent Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"}
 	f.want(silent)
 
 	// Still Silent on later ticks: nothing more.
@@ -265,7 +265,7 @@ func TestAClaimTurningSilentNotifiesOncePerCrossing(t *testing.T) {
 	}
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 
 	// A ping ends the silence; crossing the mark again notifies again.
 	f.core.Factories().Ping(ctx, "s-2")
@@ -296,7 +296,7 @@ func TestAClaimTurningLongNotifiesOncePerClaim(t *testing.T) {
 	}
 	f.tickActive("2", time.Minute) // past core.LongAfter without a move
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2 has a Long Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2 has a Long Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 
 	// Still Long on later ticks, then Silent, then Long again: the Silent
 	// crossing notifies, the Claim never notifies as Long again.
@@ -306,12 +306,12 @@ func TestAClaimTurningLongNotifiesOncePerClaim(t *testing.T) {
 	f.clock.BlockUntil(1)
 	f.clock.Advance(core.SilentAfter)
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2 has a Silent Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2 has a Silent Claim", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 	f.tickActive("2", notify.Tick)
 	f.tickActive("2", notify.Tick)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 }
 
 func TestStartupSendsOneSummaryWhenNeedsMeIsNotEmpty(t *testing.T) {
@@ -323,14 +323,14 @@ func TestStartupSendsOneSummaryWhenNeedsMeIsNotEmpty(t *testing.T) {
 	f.claim("beta", "2")
 	f.clock.Advance(core.SilentAfter) // beta-2 is already Silent at startup
 	f.start()
-	f.want(notify.Notification{Title: "Code Central", Body: "3 Tickets need you across 2 Projects", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "3 Tickets need you across 2 Projects", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 
 	// beta-2 went into the summary, so it never notifies on its own.
 	f.clock.BlockUntil(1)
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "4")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-4 has a new Round", Body: "Task C", URL: base + "/?view=inbox&ticket=acme-4"})
+	f.want(notify.Notification{Title: "acme-4 has a new Round", Body: "Task C", URL: base + "/?view=inbox&ticket=acme-4", Tag: "acme-4", Path: "/?view=focus&ticket=acme-4"})
 }
 
 func TestStartupSendsNothingWhenNeedsMeIsEmpty(t *testing.T) {
@@ -345,7 +345,7 @@ func TestStartupSummaryForOneTicket(t *testing.T) {
 	f.project("acme", 1)
 	f.round("acme", "2")
 	f.start()
-	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 }
 
 // ciWatcher reports the status of key's CI Watcher, turning CI Tracking
@@ -367,7 +367,7 @@ func TestACIWatcherGoingIntoAnErrorNotifiesOnceNotOncePerPoll(t *testing.T) {
 	f.ciWatcher("acme", api.WatcherError, "gh isn't logged in")
 	f.ciWatcher("acme", api.WatcherError, "gh isn't logged in")
 	f.closeWindow()
-	inError := notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme"}
+	inError := notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"}
 	f.want(inError)
 
 	// Another error while in error is no new one; nor is it when the tick
@@ -376,7 +376,7 @@ func TestACIWatcherGoingIntoAnErrorNotifiesOnceNotOncePerPoll(t *testing.T) {
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "2")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2 has a new Round", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2 has a new Round", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 
 	// Back to Watching, then into an error again: one more.
 	f.ciWatcher("acme", api.WatcherWatching, "")
@@ -394,11 +394,11 @@ func TestACIWatcherErrorAfterCITrackingIsTurnedBackOnNotifies(t *testing.T) {
 	f.start()
 	f.ciWatcher("acme", api.WatcherError, "gh isn't logged in")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 	must(t)(f.core.SetCITracking(api.WithActor(ctx, api.Human), "acme", api.SetCITrackingInput{Tracking: false, Repository: "acme/web"}))
 	f.ciWatcher("acme", api.WatcherError, "gh isn't logged in")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 }
 
 // An error that clears before notify looks still notifies, with its own
@@ -411,7 +411,7 @@ func TestACIWatcherErrorThatClearedBeforeNotifyLookedStillNotifies(t *testing.T)
 	f.ciWatcher("acme", api.WatcherError, "gh isn't logged in")
 	f.ciWatcher("acme", api.WatcherWatching, "")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's CI Watcher is in error", Body: "gh isn't logged in", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 	f.wantNothing()
 }
 
@@ -439,7 +439,7 @@ func TestAnIssueWatcherGoingIntoAnErrorNotifiesOnceAndARateLimitNever(t *testing
 	f.issueWatcher("acme", inError)
 	f.issueWatcher("acme", inError)
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's Issue Watcher is in error", Body: "gh can't triage acme/web", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's Issue Watcher is in error", Body: "gh can't triage acme/web", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 	f.wantNothing()
 }
 
@@ -474,13 +474,13 @@ func TestATicketGoingToCIFailedNotifiesOnce(t *testing.T) {
 	// Another failed run on the same commit is the same CI failed.
 	f.ciRun("acme", "2", "abc123", 2, domain.CICompleted, domain.CIFailure)
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2's CI failed", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2's CI failed", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 
 	// Nor does the tick's look say it again.
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 	f.wantNothing()
 }
 
@@ -493,12 +493,12 @@ func TestATicketAlreadyCIFailedAtStartupIsInTheStartupSummary(t *testing.T) {
 	f.pushed("acme", "2", "abc123")
 	f.ciRun("acme", "2", "abc123", 1, domain.CICompleted, domain.CIFailure)
 	f.start()
-	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 	f.clock.BlockUntil(1)
 	f.clock.Advance(notify.Tick)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 	f.wantNothing()
 }
 
@@ -513,7 +513,7 @@ func TestATicketGoingToCICancelledSendsNoCIFailedAlert(t *testing.T) {
 	f.ciRun("acme", "2", "abc123", 1, domain.CICompleted, domain.CICancelled)
 	f.round("acme", "3")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3"})
+	f.want(notify.Notification{Title: "acme-3 has a new Round", Body: "Task B", URL: base + "/?view=inbox&ticket=acme-3", Tag: "acme-3", Path: "/?view=focus&ticket=acme-3"})
 	f.wantNothing()
 }
 
@@ -524,7 +524,7 @@ func TestATicketAlreadyCICancelledAtStartupIsInTheStartupSummary(t *testing.T) {
 	f.pushed("acme", "2", "abc123")
 	f.ciRun("acme", "2", "abc123", 1, domain.CICompleted, domain.CICancelled)
 	f.start()
-	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "1 Ticket needs you in acme", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 }
 
 // Tickets waiting on one pushed commit share its CI failed item
@@ -539,7 +539,7 @@ func TestTicketsSharingAPushedCommitNotifyItsCIFailureOnce(t *testing.T) {
 	f.start()
 	f.ciRun("acme", "2", "abc123", 1, domain.CICompleted, domain.CIFailure)
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme-2's CI failed", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2"})
+	f.want(notify.Notification{Title: "acme-2's CI failed", Body: "Task A", URL: base + "/?view=inbox&ticket=acme-2", Tag: "acme-2", Path: "/?view=focus&ticket=acme-2"})
 	f.wantNothing()
 }
 
@@ -550,14 +550,14 @@ func TestAManagedFactoryGoingFailedNotifiesOnceWithTheReason(t *testing.T) {
 	f.start()
 	f.core.FailManagedFactory(ctx, "acme", "the login expired")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: "the login expired", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: "the login expired", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 
 	// The tick looking again finds nothing new; the next failure is one
 	// more.
 	f.clock.Advance(notify.Tick)
 	f.core.FailManagedFactory(ctx, "acme", ".mcp.json isn't committed on main")
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: ".mcp.json isn't committed on main", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's Managed Factory failed", Body: ".mcp.json isn't committed on main", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 	f.wantNothing()
 }
 
@@ -569,7 +569,7 @@ func TestAManagedFactoryCrashStreakReachingTheLongestWaitNotifiesOnceNotOncePerC
 	f.core.ReportManagedFactoryRun(ctx, "acme", api.ManagedFactoryRunReport{Restarts: 10, LastLine: "panic: boom", Ceiling: true})
 	f.core.ReportManagedFactoryRun(ctx, "acme", api.ManagedFactoryRunReport{Restarts: 11, LastLine: "panic: boom again", Ceiling: true})
 	f.closeWindow()
-	f.want(notify.Notification{Title: "acme's Managed Factory keeps crashing", Body: "panic: boom", URL: base + "/?view=project-options&project=acme"})
+	f.want(notify.Notification{Title: "acme's Managed Factory keeps crashing", Body: "panic: boom", URL: base + "/?view=project-options&project=acme", Tag: "acme", Path: "/?view=focus"})
 	f.wantNothing()
 }
 
@@ -582,5 +582,5 @@ func TestManagedFactoryEventsCountInASummary(t *testing.T) {
 	f.core.FailManagedFactory(ctx, "acme", "the login expired")
 	f.core.ReportManagedFactoryRun(ctx, "beta", api.ManagedFactoryRunReport{Restarts: 10, LastLine: "panic: boom", Ceiling: true})
 	f.closeWindow()
-	f.want(notify.Notification{Title: "Code Central", Body: "1 Managed Factory failure, 1 crashing Managed Factory across 2 Projects", URL: base + "/?view=inbox"})
+	f.want(notify.Notification{Title: "Code Central", Body: "1 Managed Factory failure, 1 crashing Managed Factory across 2 Projects", URL: base + "/?view=inbox", Tag: "code-central", Path: "/?view=focus"})
 }

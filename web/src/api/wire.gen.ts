@@ -1013,6 +1013,20 @@ export interface OptionsView {
   gh_path: string;
 }
 
+// PhoneView is what Get Phone shows: whether the phone can reach the
+// service, whether it is subscribed to Push Notifications, and why the
+// last one failed, if it did.
+export interface PhoneView {
+  tailnet: TailnetView;
+  push: PushSubscriptionView;
+  // LastFailure is the last Push Notification that failed, nil when the
+  // last one was delivered or none has been sent.
+  last_failure?: PushFailureView;
+  // VAPIDPublicKey is the applicationServerKey the browser subscribes
+  // with, base64url without padding.
+  vapid_public_key: string;
+}
+
 // Acknowledgement is a write's short result: what it wrote, never the
 // values it wrote.
 export interface Acknowledgement {
@@ -1693,6 +1707,13 @@ export interface SetOptionsInput {
   limits_popup?: LimitsPopup;
   // GHPath is an absolute path, or "" to clear it.
   gh_path?: string;
+}
+
+// SetPushSubscriptionInput is the browser's PushSubscription, as its
+// toJSON gives it, and a label for the device it was made on.
+export interface SetPushSubscriptionInput {
+  subscription?: BrowserPushSubscription;
+  device?: string;
 }
 
 // GetStorageInput is a Storage read: one Project's counts, or every
@@ -2747,6 +2768,36 @@ export interface ChatMessageView {
   error?: string;
 }
 
+// TailnetView is the Tailnet State: on with the Tailnet Address and
+// Login, or off with the reason.
+export interface TailnetView {
+  on: boolean;
+  address?: string;
+  login?: string;
+  reason?: string;
+  // URL is https://<Tailnet Address>, the one the phone opens.
+  url?: string;
+}
+
+// PushSubscriptionView is the Push Subscription's state: none, or on with
+// the device it was made on and when.
+export interface PushSubscriptionView {
+  on: boolean;
+  device?: string;
+  made?: string;
+  // Endpoint is the push service's URL, which tells the browser whether
+  // the subscription is its own.
+  endpoint?: string;
+}
+
+// PushFailureView is when a Push Notification failed and why: the push
+// service's status, or the error when there was no response.
+export interface PushFailureView {
+  when: string;
+  status?: number;
+  error: string;
+}
+
 // RepositoryWork is a Ticket's branch and its head commit in one
 // Repository, as finish and report_changed_repositories take them.
 export interface RepositoryWork {
@@ -2781,6 +2832,13 @@ export interface RepositoryCI {
 export interface ImportPayload {
   specs: ImportSpec[];
   tickets: ImportTicket[];
+}
+
+// BrowserPushSubscription is PushSubscription.toJSON().
+export interface BrowserPushSubscription {
+  endpoint: string;
+  expirationTime?: number;
+  keys: BrowserPushSubscriptionKeys;
 }
 
 // WorkItemStates are the State names of Azure Boards' Work Item States.
@@ -3228,6 +3286,13 @@ export interface ImportTicket {
   blocked_by?: string[];
   replacements?: string[];
   comment?: string;
+}
+
+// BrowserPushSubscriptionKeys are the browser's keys: p256dh, its P-256
+// public key, and auth, the shared secret, each base64url.
+export interface BrowserPushSubscriptionKeys {
+  p256dh: string;
+  auth: string;
 }
 
 // LandingMethodCapabilities is what the Options form offers with one
@@ -3927,6 +3992,27 @@ export const OPERATIONS = {
     query: {},
     input: "SetOptionsInput",
   },
+  get_phone: {
+    method: "GET",
+    path: "/api/phone",
+    bind: {},
+    query: {},
+    input: "EmptyInput",
+  },
+  set_push_subscription: {
+    method: "POST",
+    path: "/api/set_push_subscription",
+    bind: {},
+    query: {},
+    input: "SetPushSubscriptionInput",
+  },
+  clear_push_subscription: {
+    method: "POST",
+    path: "/api/clear_push_subscription",
+    bind: {},
+    query: {},
+    input: "EmptyInput",
+  },
   get_storage: {
     method: "GET",
     path: "/api/storage",
@@ -4151,6 +4237,9 @@ export interface OperationInputs {
   submit_bug: SubmitBugInput;
   get_options: EmptyInput;
   set_options: SetOptionsInput;
+  get_phone: EmptyInput;
+  set_push_subscription: SetPushSubscriptionInput;
+  clear_push_subscription: EmptyInput;
   get_storage: GetStorageInput;
   set_ci_tracking: SetCITrackingInput;
   set_auto_fix: SetAutoFixInput;

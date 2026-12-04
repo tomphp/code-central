@@ -34,13 +34,24 @@ const Window = 15 * time.Second
 // Silent and for anything a dropped change notice hid.
 const Tick = time.Minute
 
-// Notification is one OS Notification. URL is opened on a click where the
-// platform allows it.
+// Notification is one Notification, shown on the laptop and sent to the
+// phone. URL is opened on a click of the OS Notification where the
+// platform allows it; Path is the UI's view a tap on the Push Notification
+// opens. Tag is what it is about, so a newer Notification about the same
+// thing replaces the older one on the phone.
 type Notification struct {
 	Title string
 	Body  string
 	URL   string
+	Tag   string
+	Path  string
 }
+
+// summaryTag tags a summary, so each replaces the last.
+const summaryTag = "code-central"
+
+// focusPath is the Focus view; a Ticket's opens it on the Ticket.
+const focusPath = "/?view=focus"
 
 // Sender shows a Notification. It must not wait for the human.
 type Sender interface {
@@ -313,17 +324,20 @@ func (w *watcher) single(e event) Notification {
 	case managedFactoryFailed, managedFactoryCrashing:
 		return w.aboutProject(e, fmt.Sprintf(reasons[e.reason].title, e.ticket.Project))
 	}
+	id := url.QueryEscape(e.ticket.ID)
 	return Notification{
 		Title: fmt.Sprintf(reasons[e.reason].title, e.ticket.ID), Body: e.ticket.Title,
-		URL: w.cfg.BaseURL + "/?view=inbox&ticket=" + url.QueryEscape(e.ticket.ID),
+		URL: w.cfg.BaseURL + "/?view=inbox&ticket=" + id,
+		Tag: e.ticket.ID, Path: focusPath + "&ticket=" + id,
 	}
 }
 
 // aboutProject is a Notification about e's Project; a click opens the
-// Project's options.
+// Project's options, a tap the Focus view.
 func (w *watcher) aboutProject(e event, title string) Notification {
 	return Notification{Title: title, Body: e.ticket.Title,
-		URL: w.cfg.BaseURL + "/?view=project-options&project=" + url.QueryEscape(e.ticket.Project)}
+		URL: w.cfg.BaseURL + "/?view=project-options&project=" + url.QueryEscape(e.ticket.Project),
+		Tag: e.ticket.Project, Path: focusPath}
 }
 
 func (w *watcher) summary(es []event) Notification {
@@ -370,9 +384,11 @@ func (w *watcher) startup(all []api.AttentionTicket) {
 	w.send(w.needsMe(plural(len(projects), "Ticket", "Tickets") + verb + where(projects)))
 }
 
-// needsMe is a summary Notification; a click opens Needs Me.
+// needsMe is a summary Notification; a click opens Needs Me, a tap the
+// Focus view.
 func (w *watcher) needsMe(body string) Notification {
-	return Notification{Title: "Code Central", Body: body, URL: w.cfg.BaseURL + "/?view=inbox"}
+	return Notification{Title: "Code Central", Body: body, URL: w.cfg.BaseURL + "/?view=inbox",
+		Tag: summaryTag, Path: focusPath}
 }
 
 // where is " in acme" for one Project, else " across 3 Projects".

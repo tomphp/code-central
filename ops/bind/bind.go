@@ -11,6 +11,7 @@ import (
 	"github.com/tomoram/code-central/api"
 	"github.com/tomoram/code-central/core"
 	"github.com/tomoram/code-central/core/factories"
+	"github.com/tomoram/code-central/core/phone"
 	"github.com/tomoram/code-central/core/searchindex"
 	"github.com/tomoram/code-central/ops"
 )
@@ -35,6 +36,14 @@ func bind[In, Out any](d *ops.Definition[In, Out], call func(c *core.Core, ctx c
 func bindFactories[In, Out any](d *ops.Definition[In, Out], call func(f *factories.Factories, ctx context.Context, key string, in In) (Out, error)) binding {
 	return bind(d, func(c *core.Core, ctx context.Context, key string, in In) (Out, error) {
 		return call(c.Factories(), ctx, key, in)
+	})
+}
+
+// bindPhone binds d to call, a method of the Phone area, which takes no
+// Project key.
+func bindPhone[In, Out any](d *ops.Definition[In, Out], call func(p *phone.Phone, ctx context.Context, in In) (Out, error)) binding {
+	return bind(d, func(c *core.Core, ctx context.Context, _ string, in In) (Out, error) {
+		return call(c.Phone(), ctx, in)
 	})
 }
 
@@ -231,6 +240,11 @@ var all = []binding{
 	bind(ops.SetOptions, func(c *core.Core, ctx context.Context, _ string, in api.SetOptionsInput) (api.OptionsView, error) {
 		return c.SetOptions(ctx, in)
 	}),
+
+	// The phone (Spec code-central-1446). HTTP only.
+	bindPhone(ops.GetPhone, func(p *phone.Phone, ctx context.Context, _ struct{}) (api.PhoneView, error) { return p.Get(ctx) }),
+	bindPhone(ops.SetPushSubscription, (*phone.Phone).SetSubscription),
+	bindPhone(ops.ClearPushSubscription, (*phone.Phone).ClearSubscription),
 
 	// The Storage tab (Spec code-central-1032). HTTP only.
 	bind(ops.GetStorage, func(c *core.Core, ctx context.Context, _ string, in api.GetStorageInput) (api.StorageView, error) {

@@ -315,6 +315,11 @@ var all = []entry{
 	defined(GetOptions),
 	defined(SetOptions),
 
+	// The phone (Spec code-central-1446). HTTP only.
+	defined(GetPhone),
+	defined(SetPushSubscription),
+	defined(ClearPushSubscription),
+
 	// The Storage tab (Spec code-central-1032). HTTP only.
 	defined(GetStorage),
 

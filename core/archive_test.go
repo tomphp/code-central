@@ -544,7 +544,7 @@ var writesOnAcme = map[string]func(f fixture) error{
 
 func TestAnArchivedProjectRefusesEveryWrite(t *testing.T) {
 	// Writes that aren't on one existing Project can't be refused by one.
-	notOnAProject := []string{"create_project", "unarchive_project", "set_options"}
+	notOnAProject := []string{"create_project", "unarchive_project", "set_options", "set_push_subscription", "clear_push_subscription"}
 	for _, op := range ops.All() {
 		if _, ok := writesOnAcme[op.Name]; op.Write && !ok && !slices.Contains(notOnAProject, op.Name) {
 			t.Errorf("write %s has no case in writesOnAcme", op.Name)

@@ -55,6 +55,8 @@ type Reader interface {
 	NextNumber(project string) int
 	// Options is always a whole value: the defaults until any are written.
 	Options() domain.Options
+	// Push is the Push record: the zero value until any is written.
+	Push() domain.Push
 	// CIRuns is the project's CI Runs, in the order they were written.
 	CIRuns(project string) []domain.CIRun
 }
@@ -75,6 +77,8 @@ type Writer interface {
 	PutImport(project string, im Import) error
 	// PutOptions replaces the Options whole. It touches no Project.
 	PutOptions(domain.Options) error
+	// PutPush replaces the Push record whole. It touches no Project.
+	PutPush(domain.Push) error
 	// PutCIRuns replaces the project's CI Runs whole.
 	PutCIRuns(project string, runs []domain.CIRun) error
 	// Announce tells the other services sharing the Store of the update's

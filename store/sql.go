@@ -276,6 +276,7 @@ func (d dialect) schema() []string {
 		`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS projects (key TEXT PRIMARY KEY, doc ` + d.json + ` NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS options (id INTEGER PRIMARY KEY, doc ` + d.json + ` NOT NULL)`,
+		`CREATE TABLE IF NOT EXISTS push (id INTEGER PRIMARY KEY, doc ` + d.json + ` NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS ci_runs (project TEXT PRIMARY KEY, doc ` + d.json + ` NOT NULL)`,
 		`CREATE TABLE IF NOT EXISTS specs (project TEXT NOT NULL, number INTEGER NOT NULL, created BIGINT NOT NULL, updated BIGINT NOT NULL,
 			link_integration TEXT NOT NULL, link_id TEXT NOT NULL, doc ` + d.json + ` NOT NULL, PRIMARY KEY (project, number))`,

@@ -22,6 +22,7 @@ func Schema() string {
 	}
 	file("store.yaml", storeFile{})
 	file("options.yaml (optional): the global Options; a key left out takes its default", optionsFile{})
+	file("push.yaml (optional): the VAPID keys and the one Push Subscription; written only by the service", pushFile{})
 	file("projects/<key>/project.yaml", projectFile{})
 	file("projects/<key>/specs/<n>.md: YAML frontmatter between --- lines, then the Markdown body", specFront{})
 	file("projects/<key>/tickets/<n>.yaml", ticketFile{})
