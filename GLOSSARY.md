@@ -756,8 +756,12 @@ The human's Land anyway or Re-run request for one pushed commit, or the fix Tick
 _Avoid_: CI choice, override record
 
 **Focus Mode**:
-A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped. The sidebar's Focus button opens it, as does the Keyboard shortcut `g f`.
+A view showing the human one Focus Item at a time from Needs Me, moving to the next as each is dealt with or skipped. The sidebar's Focus button opens it, as do the Keyboard shortcut `g f` and the Tab bar's Focus tab. Its `ticket=<id>` link, which a Push Notification about a Ticket opens, starts it on that Ticket's Focus Item (its first open Question, if a Round), then it carries on in its usual order; when the Ticket has no Focus Item any more it opens as usual, saying "<Short ID> needs nothing from you now".
 _Avoid_: Zen mode, queue view
+
+**Tab bar**:
+The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views.
+_Avoid_: bottom nav, footer
 
 **Focus Item**:
 One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link.
@@ -795,9 +799,33 @@ _Avoid_: Show usage popup
 The Option naming where the `gh` command-line tool is, for when Code Central can't find it on its `PATH` or in the usual install places.
 _Avoid_: gh binary setting
 
+**Tailnet Address**:
+This machine's full `<machine>.<tailnet>.ts.net` name, the one the phone opens. `tailscale serve` proxies it to the service's loopback port.
+_Avoid_: tailnet name, ts.net name, FQDN
+
+**Tailnet Login**:
+The Tailscale login the Guard admits on the Tailnet Address: the owner of this machine's node.
+_Avoid_: user, account, allowlist
+
+**Tailnet State**:
+Whether the phone can reach the service: on, with the Tailnet Address and Tailnet Login; or off, with the reason (Tailscale not installed or not running, logged out, a tagged node, or no Serve config proxying HTTPS to the service's port). Read live from `tailscaled`, with no override.
+_Avoid_: tailscale status, remote mode
+
+**Phone section**:
+The Options section showing the Tailnet State, its reason, the QR code for the Tailnet Address and the Push Subscription button.
+_Avoid_: mobile settings, devices
+
 **Notification**:
-An interruption sent to the human when an agent is stopped and waiting on them, as distinct from the Needs Me count.
+An interruption sent to the human when an agent is stopped and waiting on them, as distinct from the Needs Me count. Every Notification is shown as an OS Notification on the laptop and sent as a Push Notification to the phone.
 _Avoid_: Alert, ping
+
+**Push Notification**:
+A Notification delivered to the phone, as distinct from the OS Notification on the laptop.
+_Avoid_: mobile alert, web notification
+
+**Push Subscription**:
+The phone's registration to receive Push Notifications. Code Central keeps one.
+_Avoid_: device, endpoint
 
 **Question**:
 A query an agent puts to the human on a Ticket, which stops the work on that Ticket until it is answered.

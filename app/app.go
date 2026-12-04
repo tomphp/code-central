@@ -30,6 +30,7 @@ import (
 	"github.com/tomoram/code-central/pullrequestwatcher"
 	"github.com/tomoram/code-central/server"
 	"github.com/tomoram/code-central/store"
+	"github.com/tomoram/code-central/tailnet"
 	"github.com/tomoram/code-central/usage"
 	"github.com/tomoram/code-central/watchers"
 	"github.com/tomoram/code-central/web"
@@ -60,6 +61,9 @@ type Options struct {
 	Stdout, Stderr io.Writer
 	// Notifier shows OS Notifications; nil sends none.
 	Notifier notify.Sender
+	// Tailnet reaches tailscaled, for the Tailnet State the Guard admits
+	// the Tailnet Address by; nil keeps the tailnet off.
+	Tailnet tailnet.Client
 	// OnListening, when set, is called with the bound addresses once the
 	// service listens.
 	OnListening func(addrs []string)
@@ -122,12 +126,11 @@ func Run(ctx context.Context, o Options) error {
 	c.SearchIndex().Build()
 	stopTimers := watchTimers(ctx, c)
 	defer stopTimers()
-	handler := newHandler(c, o, bindHosts)
-
 	bound := make([]string, 0, len(listeners))
 	for _, l := range listeners {
 		bound = append(bound, l.Addr().String())
 	}
+	handler := newHandler(c, o, followTailnet(ctx, o, listeners[0]), bindHosts)
 	c.SetUIURL(uiURL(bound[0]))
 	// Serve returns once every Watcher has stopped, so none outlives
 	// it; one that does, if the service is killed, exits when the pipe
@@ -286,8 +289,29 @@ func watchTimers(ctx context.Context, c *core.Core) (stop func()) {
 
 // newHandler is the service's handler: the API, MCP and the UI, behind
 // the Guard, stamped with the version.
-func newHandler(c *core.Core, o Options, bindHosts []string) http.Handler {
-	return server.Versioned(server.Handler(c, web.Handler(), o.Stderr, bindHosts...), o.Version)
+func newHandler(c *core.Core, o Options, tailnetState func() tailnet.State, bindHosts []string) http.Handler {
+	return server.Versioned(server.Handler(c, web.Handler(), o.Stderr, tailnetState, bindHosts...), o.Version)
+}
+
+// tailnetRecheck is how often the tailnet module looks at the Serve
+// config again, as tailscaled's bus says nothing when it changes.
+const tailnetRecheck = 10 * time.Second
+
+// followTailnet follows tailscaled for the Tailnet State of the service's
+// port, l's, until ctx ends, logging each change; nil without o.Tailnet.
+func followTailnet(ctx context.Context, o Options, l net.Listener) func() tailnet.State {
+	if o.Tailnet == nil {
+		return nil
+	}
+	recheck := time.NewTicker(tailnetRecheck)
+	context.AfterFunc(ctx, recheck.Stop)
+	t := tailnet.Start(ctx, tailnet.Config{
+		Client:  o.Tailnet,
+		Port:    l.Addr().(*net.TCPAddr).Port,
+		Log:     o.Stderr,
+		Recheck: recheck.C,
+	})
+	return t.State
 }
 
 // supervise runs every kind of Watcher the Projects configure, as self,
