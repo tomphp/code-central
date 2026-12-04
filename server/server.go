@@ -12,12 +12,14 @@ import (
 	"github.com/tomoram/code-central/httpapi"
 	"github.com/tomoram/code-central/mcp"
 	"github.com/tomoram/code-central/ops/bind"
+	"github.com/tomoram/code-central/tailnet"
 )
 
 // Handler returns the service's handler. ui may be nil; log, when not
-// nil, gets a line per MCP tool call; bindHosts are extra addresses (from
-// --bind) the Guard accepts as Host and Origin.
-func Handler(c *core.Core, ui http.Handler, log io.Writer, bindHosts ...string) http.Handler {
+// nil, gets a line per MCP tool call; tailnetState, when not nil, gives
+// the Tailnet State the Guard admits the Tailnet Address by; bindHosts are
+// extra addresses (from --bind) the Guard accepts as Host and Origin.
+func Handler(c *core.Core, ui http.Handler, log io.Writer, tailnetState func() tailnet.State, bindHosts ...string) http.Handler {
 	mux := http.NewServeMux()
 	s := bind.Serve(c)
 	httpapi.Register(mux, Calls(s, c, log, Door{Name: "http"}))
@@ -31,5 +33,5 @@ func Handler(c *core.Core, ui http.Handler, log io.Writer, bindHosts ...string) 
 			ui.ServeHTTP(w, r)
 		})
 	}
-	return Guard(mux, bindHosts...)
+	return Guard(mux, tailnetState, bindHosts...)
 }

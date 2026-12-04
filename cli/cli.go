@@ -25,6 +25,7 @@ import (
 	"github.com/tomoram/code-central/home"
 	"github.com/tomoram/code-central/notify"
 	"github.com/tomoram/code-central/ops"
+	"github.com/tomoram/code-central/tailnet"
 )
 
 // Env is everything a command touches outside itself, so tests can run
@@ -62,6 +63,10 @@ type Env struct {
 	// Notifier shows serve's OS Notifications. nil sends none, so tests
 	// never show a real one; main passes notify.OS().
 	Notifier notify.Sender
+	// Tailnet reaches tailscaled for serve's Tailnet State. nil keeps the
+	// tailnet off, so tests never reach a real one; main passes
+	// tailscaled's client.
+	Tailnet tailnet.Client
 }
 
 // home is where the default paths are found.

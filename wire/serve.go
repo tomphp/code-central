@@ -127,7 +127,7 @@ func runServe(ctx context.Context, e cli.Env, args []string) (err error) {
 	}
 	return app.Run(ctx, app.Options{
 		Store: loc, Addrs: addrs, Bind: bind, Version: e.StampedVersion(),
-		Stdout: e.Stdout, Stderr: e.Stderr, Notifier: notifier, OnListening: e.OnListening,
+		Stdout: e.Stdout, Stderr: e.Stderr, Notifier: notifier, Tailnet: e.Tailnet, OnListening: e.OnListening,
 	})
 }
 

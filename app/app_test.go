@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,9 +27,27 @@ import (
 // running is a service started by app.Run in-process.
 type running struct {
 	bound          []string
-	stdout, stderr *bytes.Buffer
+	stdout, stderr *lockedBuffer
 	cancel         context.CancelFunc
 	done           chan error
+}
+
+// lockedBuffer is a buffer the service may write while a test reads it.
+type lockedBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *lockedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *lockedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 // filesAt is the File Store at dir, as the service opens it.
@@ -46,7 +65,7 @@ func start(t *testing.T, o app.Options) (*running, error) {
 	if o.Addrs == nil {
 		o.Addrs = []string{"127.0.0.1:0"}
 	}
-	r := &running{stdout: &bytes.Buffer{}, stderr: &bytes.Buffer{}, done: make(chan error, 1)}
+	r := &running{stdout: &lockedBuffer{}, stderr: &lockedBuffer{}, done: make(chan error, 1)}
 	o.Stdout, o.Stderr = r.stdout, r.stderr
 	listening := make(chan []string, 1)
 	o.OnListening = func(a []string) { listening <- a }

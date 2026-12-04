@@ -86,7 +86,7 @@ func New(start time.Time) *World {
 		core:     c,
 		store:    s,
 		clock:    clk,
-		handler:  server.Versioned(server.Handler(c, nil, nil), Version),
+		handler:  server.Versioned(server.Handler(c, nil, nil, nil), Version),
 		requests: map[*request]struct{}{},
 		others:   map[string]*core.Core{},
 	}

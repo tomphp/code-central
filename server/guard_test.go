@@ -13,13 +13,14 @@ import (
 	"github.com/tomoram/code-central/httpapi"
 	"github.com/tomoram/code-central/ops"
 	"github.com/tomoram/code-central/server"
+	"github.com/tomoram/code-central/tailnet"
 )
 
 func TestGuardAllowsOnlyLocalHostsAndOrigins(t *testing.T) {
 	reached := false
 	h := server.Guard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		reached = true
-	}), "192.168.65.1")
+	}), nil, "192.168.65.1")
 
 	cases := []struct {
 		name, host, origin string
@@ -59,6 +60,68 @@ func TestGuardAllowsOnlyLocalHostsAndOrigins(t *testing.T) {
 			}
 			if !c.allowed && rec.Code != http.StatusForbidden {
 				t.Fatalf("status %d, want 403", rec.Code)
+			}
+		})
+	}
+}
+
+// The Guard's rules for the tailnet, in order: a Funnel request is
+// refused; a local Host is admitted as before unless the request came
+// through tailscale serve; the exact Tailnet Address is admitted only
+// while the Tailnet State is on, for the Tailnet Login, from its own
+// https origin; anything else is refused, naming the rule.
+func TestGuardAdmitsTheTailnetAddressOnlyForTheTailnetLogin(t *testing.T) {
+	const address, login = "laptop.tail1234.ts.net", "tom@example.com"
+	on := tailnet.State{On: true, Address: address, Login: login}
+	cases := []struct {
+		name    string
+		state   tailnet.State
+		host    string
+		headers map[string]string
+		refusal string // "" when admitted
+	}{
+		{"the Tailnet Login on the Tailnet Address", on, address, map[string]string{"Tailscale-User-Login": login}, ""},
+		{"the address in another case, with a port", on, "Laptop.Tail1234.TS.net:443", map[string]string{"Tailscale-User-Login": login}, ""},
+		{"from the Tailnet Address's origin", on, address, map[string]string{"Tailscale-User-Login": login, "Origin": "https://" + address}, ""},
+		{"a Q-encoded login", tailnet.State{On: true, Address: address, Login: "zoë@example.com"}, address,
+			map[string]string{"Tailscale-User-Login": "=?utf-8?q?zo=C3=AB@example.com?="}, ""},
+		{"the wrong login", on, address, map[string]string{"Tailscale-User-Login": "eve@example.com"}, "only the Tailnet Login"},
+		{"a login differing in case", on, address, map[string]string{"Tailscale-User-Login": "Tom@example.com"}, "only the Tailnet Login"},
+		{"no login, as from a tagged device", on, address, map[string]string{"X-Forwarded-For": "100.101.102.103"}, "only the Tailnet Login"},
+		{"from another origin", on, address, map[string]string{"Tailscale-User-Login": login, "Origin": "https://evil.tail1234.ts.net"}, "cross-origin"},
+		{"from the address over plain HTTP", on, address, map[string]string{"Tailscale-User-Login": login, "Origin": "http://" + address}, "cross-origin"},
+		{"while the Tailnet State is off", tailnet.State{Reason: tailnet.NoServe}, address, map[string]string{"Tailscale-User-Login": login}, "Host must be"},
+		{"a changed address", on, "old-laptop.tail1234.ts.net", map[string]string{"Tailscale-User-Login": login}, "Host must be"},
+		{"another machine on the tailnet", on, "desktop.tail1234.ts.net", map[string]string{"Tailscale-User-Login": login}, "Host must be"},
+		{"a wildcard-looking host", on, "*.tail1234.ts.net", map[string]string{"Tailscale-User-Login": login}, "Host must be"},
+		{"a host ending in the address", on, "evil" + address, map[string]string{"Tailscale-User-Login": login}, "Host must be"},
+		{"a Funnel request", on, address, map[string]string{"Tailscale-User-Login": login, "Tailscale-Funnel-Request": "?1"}, "Funnel"},
+		{"a Funnel request on loopback", on, "localhost:7733", map[string]string{"Tailscale-Funnel-Request": "?1"}, "Funnel"},
+		{"loopback unchanged", on, "localhost:7733", nil, ""},
+		{"loopback unchanged while off", tailnet.State{Reason: tailnet.NotRunning}, "127.0.0.1:7733", nil, ""},
+		{"loopback behind a local proxy", on, "localhost:7733", map[string]string{"X-Forwarded-For": "127.0.0.1"}, ""},
+		{"a local Host through serve, with a login", on, "localhost:7733", map[string]string{"Tailscale-User-Login": login}, "through tailscale serve"},
+		{"a local Host through serve, from a tagged device", on, "localhost:7733", map[string]string{"X-Forwarded-For": "100.101.102.103"}, "through tailscale serve"},
+		{"a local Host through serve over IPv6", on, "[::1]:7733", map[string]string{"X-Forwarded-For": "fd7a:115c:a1e0::1"}, "through tailscale serve"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			reached := false
+			h := server.Guard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				reached = true
+			}), func() tailnet.State { return c.state })
+			req := httptest.NewRequest("POST", "/api/p/acme/create_spec", strings.NewReader(`{}`))
+			req.Host = c.host
+			for k, v := range c.headers {
+				req.Header.Set(k, v)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if admitted := c.refusal == ""; reached != admitted {
+				t.Fatalf("reached handler: %v, want %v (status %d: %s)", reached, admitted, rec.Code, rec.Body)
+			}
+			if c.refusal != "" && (rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), c.refusal)) {
+				t.Fatalf("status %d: %q, want 403 naming %q", rec.Code, rec.Body, c.refusal)
 			}
 		})
 	}
@@ -155,7 +218,7 @@ func TestGETNeverWrites(t *testing.T) {
 }
 
 func TestGuardSendsNoCORSHeaders(t *testing.T) {
-	h := server.Guard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	h := server.Guard(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}), nil)
 	for _, origin := range []string{"http://localhost:7733", "http://evil.example"} {
 		for _, method := range []string{"OPTIONS", "GET", "POST"} {
 			req := httptest.NewRequest(method, "/api/projects", nil)
