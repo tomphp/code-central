@@ -213,6 +213,7 @@ export function toError(status: number, text: string): ApiError {
 function subscribeTranscript(doFetch: typeof fetch, url: string, retryMs: number, h: TranscriptHandlers): () => void {
   let last: string | undefined;
   const stop = follow(doFetch, url, retryMs, {
+    pauseWhenHidden: true,
     headers: (): Record<string, string> => (last ? { "Last-Event-ID": last } : {}),
     onOpen: h.onOpen,
     onFrame: (f) => {
@@ -235,6 +236,7 @@ function subscribeTranscript(doFetch: typeof fetch, url: string, retryMs: number
 function subscribeFactoryLog(doFetch: typeof fetch, url: string, retryMs: number, h: FactoryLogHandlers): () => void {
   let last: string | undefined;
   const stop = follow(doFetch, url, retryMs, {
+    pauseWhenHidden: true,
     headers: (): Record<string, string> => (last ? { "Last-Event-ID": last } : {}),
     onOpen: h.onOpen,
     onFrame: (f) => {
@@ -256,6 +258,7 @@ function subscribeFactoryLog(doFetch: typeof fetch, url: string, retryMs: number
 function subscribeChat(doFetch: typeof fetch, url: string, retryMs: number, h: ChatHandlers): () => void {
   let last: string | undefined;
   return follow(doFetch, url, retryMs, {
+    pauseWhenHidden: true,
     headers: (): Record<string, string> => (last ? { "Last-Event-ID": last } : {}),
     onOpen: h.onOpen,
     onFrame: (f) => {
@@ -297,7 +300,12 @@ interface Follower {
   headers?(): Record<string, string>;
   onOpen?(info: { reconnect: boolean }): void;
   onFrame(f: Frame): void;
+  // pauseWhenHidden holds no connection while the document is hidden, and
+  // reconnects (with the headers, so resuming) when it is visible again.
+  pauseWhenHidden?: boolean;
 }
+
+const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 
 // follow reads an SSE stream over fetch (so it runs in Node as well as
 // the browser) and reconnects after retryMs whenever the stream ends.
@@ -306,11 +314,17 @@ function follow(doFetch: typeof fetch, url: string, retryMs: number, h: Follower
   let ctrl: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let opened = false;
+  let paused = false;
+  const pausing = h.pauseWhenHidden && typeof document !== "undefined";
 
   const connect = async () => {
-    ctrl = new AbortController();
+    if (pausing && hidden()) {
+      paused = true;
+      return;
+    }
+    const mine = (ctrl = new AbortController());
     try {
-      const res = await doFetch(url, { headers: { ...headers, ...h.headers?.() }, signal: ctrl.signal });
+      const res = await doFetch(url, { headers: { ...headers, ...h.headers?.() }, signal: mine.signal });
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
       h.onOpen?.({ reconnect: opened });
       opened = true;
@@ -318,11 +332,25 @@ function follow(doFetch: typeof fetch, url: string, retryMs: number, h: Follower
     } catch {
       // Dropped or refused: retry below.
     }
-    if (!closed) timer = setTimeout(connect, retryMs);
+    // A newer connection (after a pause) owns the retry.
+    if (!closed && !paused && ctrl === mine) timer = setTimeout(connect, retryMs);
   };
+  const onVisibility = () => {
+    if (closed) return;
+    if (hidden()) {
+      paused = true;
+      clearTimeout(timer);
+      ctrl?.abort();
+    } else if (paused) {
+      paused = false;
+      connect();
+    }
+  };
+  if (pausing) document.addEventListener("visibilitychange", onVisibility);
   connect();
   return () => {
     closed = true;
+    if (pausing) document.removeEventListener("visibilitychange", onVisibility);
     clearTimeout(timer);
     ctrl?.abort();
   };
