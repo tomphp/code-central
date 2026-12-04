@@ -81,11 +81,11 @@ describe("p", () => {
     expect(popup()).toBeNull();
   });
 
-  it("shows p on the Project picker's button", async () => {
+  it("tells assistive technology p on the Project picker's button, without drawing it", async () => {
     await at("/?view=board&project=acme");
     const button = projectPicker(document.body);
     expect(button).toHaveAttribute("aria-keyshortcuts", "p");
-    expect(within(button).getByText("p")).toHaveAttribute("aria-hidden", "true");
+    expect(button).not.toHaveTextContent(/\bp\b/);
     expect(button).toHaveAccessibleName(/^Projects.*Acme$/);
   });
 });
