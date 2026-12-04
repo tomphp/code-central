@@ -763,6 +763,14 @@ _Avoid_: Zen mode, queue view
 The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views.
 _Avoid_: bottom nav, footer
 
+**Inbox head**:
+The phone's Inbox head, in place of the rail: the title and + New, then two strips that scroll sideways, the Projects (each with its Factory Status dot and count) and the lists (Needs Me, All Tickets, the States, Specs).
+_Avoid_: header, filter bar
+
+**Back bar**:
+The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticket or Spec is open; Back returns to the list it was opened from.
+_Avoid_: back button, breadcrumb
+
 **Focus Item**:
 One thing in Needs Me, of a reason its Project's Focus Kinds leave on, that the human can decide alone: one open Question, one waiting Ticket, one pushed commit's CI failed, CI cancelled or CI unavailable, a Project's Base diverged or Base missing, or a Repository missing. It opens with a Focus badge naming its reason. Its Ticket IDs show as Short IDs. When it is one Ticket's, its title links to that Ticket in the Inbox, a Stage Ticket's in its Requirement; a CI item's title and an item with no Ticket have no link.
 _Avoid_: Action, card, task
