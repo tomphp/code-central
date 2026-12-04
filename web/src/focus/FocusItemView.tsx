@@ -2,7 +2,9 @@
 // and the Focus popup. Where it's from, why it waits, then its Question
 // with the answer form, or its reason's panel, and the Base diverged and
 // Base missing fixes. What differs by host is passed in: the Api to act
-// through, and the optional Skip and the title's link to its Ticket.
+// through, and the optional Skip and the title's link to its Ticket. Each
+// host keys it on the Focus Item, so each item shows from its top.
+import { useRef } from "react";
 import type { Api } from "../api/api";
 import type { NeedsMeRow, TicketView } from "../api/types";
 import { duration, shortCommit } from "../format";
@@ -19,6 +21,7 @@ import { RetroBadge } from "../ticket/RetroBadge";
 import { VerdictChip } from "../ticket/VerdictChip";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import type { FocusItem } from "./session";
+import { useStartAtTop } from "./useStartAtTop";
 import { Button } from "../controls/Button";
 import { Loading } from "../controls/Empty";
 import { ProjectName } from "../controls/ProjectName";
@@ -72,6 +75,8 @@ export function FocusItemView({
   ticketLink,
   inOneProject,
 }: FocusItemViewProps) {
+  const top = useRef<HTMLElement>(null);
+  useStartAtTop(top);
   const project = data.projects.find((p) => p.key === row.project);
   const Panel = panelFor(row.reason, ticket?.state)?.Component;
   const waited = duration(now, row.since);
@@ -85,6 +90,7 @@ export function FocusItemView({
   return (
     <WithApi api={api}>
     <article
+      ref={top}
       aria-label="Focus Item"
       className={question ? "focus-item focus-item-question" : "focus-item"}
     >
