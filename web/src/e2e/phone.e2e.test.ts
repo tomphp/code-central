@@ -26,6 +26,35 @@ describe("end-to-end: the phone", () => {
     await svc?.stop();
   });
 
+  it("stacks the Activity Dashboard's Count blocks as rows in Focus Mode and the Activity view, and CI Running opens the CI view", async () => {
+    await svc.human("/api/p/acme/set_ci_tracking", { tracking: true, provider: "github_actions", repository: "acme/web", ignored_workflows: [] });
+
+    for (const url of ["/?view=focus", "/?view=activity&project=acme"]) {
+      await page.goto(svc.url + url);
+      const dashboard = page.getByRole("region", { name: "Activity Dashboard" });
+      await dashboard.getByRole("group", { name: "CI Running" }).waitFor();
+      const frame = (await dashboard.boundingBox())!;
+      const boxes = [];
+      for (const name of ["Ready", "In Progress", "CI Running"]) {
+        const block = dashboard.getByRole("group", { name });
+        const box = (await block.boundingBox())!;
+        const label = (await block.getByText(name, { exact: true }).boundingBox())!;
+        const number = (await block.getByTestId("count").boundingBox())!;
+        expect(box.width).toBeGreaterThan(frame.width * 0.9);
+        expect(label.x + label.width).toBeLessThanOrEqual(number.x);
+        expect(label.height).toBeLessThan(number.height * 1.5);
+        expect(label.y).toBeLessThan(number.y + number.height);
+        expect(number.y).toBeLessThan(label.y + label.height);
+        boxes.push(box);
+      }
+      expect(boxes[0].y + boxes[0].height).toBeLessThanOrEqual(boxes[1].y);
+      expect(boxes[1].y + boxes[1].height).toBeLessThanOrEqual(boxes[2].y);
+    }
+
+    await page.getByRole("region", { name: "Activity Dashboard" }).getByRole("group", { name: "CI Running" }).tap();
+    await page.getByRole("main", { name: "CI" }).waitFor();
+  }, 30_000);
+
   it("answers a live Round in Focus Mode by tapping, then opens the Inbox strips and a Ticket under Back", async () => {
     const spec: string = (await svc.agent("/api/p/acme/create_spec", { title: "Login", body: "" })).id;
     const id: string = (await svc.agent("/api/p/acme/create_ticket", { spec, title: "Login form", state: "Ready" })).id;

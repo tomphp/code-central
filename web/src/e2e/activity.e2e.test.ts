@@ -55,4 +55,25 @@ describe("end-to-end: the human opens the Activity Dashboard from the Inbox", ()
     await activity.getByRole("button", { name: "Back to the Inbox" }).click();
     await page.waitForURL(/view=inbox&project=acme$/);
   }, 30_000);
+
+  it("keeps the Count blocks side by side, each name under its number, on the desktop", async () => {
+    const page = await browser.newPage();
+    await svc.human("/api/p/acme/set_ci_tracking", { tracking: true, provider: "github_actions", repository: "acme/web", ignored_workflows: [] });
+
+    await page.goto(svc.url + "/?view=activity&project=acme");
+    const dashboard = page.getByRole("region", { name: "Activity Dashboard" });
+    await dashboard.getByRole("group", { name: "CI Running" }).waitFor();
+    const boxes = [];
+    for (const name of ["Ready", "In Progress", "CI Running"]) {
+      const block = dashboard.getByRole("group", { name });
+      const label = (await block.getByText(name, { exact: true }).boundingBox())!;
+      const number = (await block.getByTestId("count").boundingBox())!;
+      expect(label.y).toBeGreaterThanOrEqual(number.y + number.height);
+      boxes.push((await block.boundingBox())!);
+    }
+    expect(boxes[1].y).toBe(boxes[0].y);
+    expect(boxes[2].y).toBe(boxes[0].y);
+    expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
+    expect(boxes[2].x).toBeGreaterThan(boxes[1].x);
+  }, 30_000);
 });
