@@ -1,3 +1,6 @@
+// The phone's part in serve: the Tailnet State it follows, and the Web
+// Push Sender beside the OS Notifier.
+
 package app
 
 import (

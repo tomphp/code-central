@@ -70,6 +70,8 @@ func Start(ctx context.Context, cfg Config) notify.Sender {
 	return s
 }
 
+// sender queues Notifications for one goroutine that posts them to the
+// push service in turn.
 type sender struct {
 	cfg   Config
 	queue chan notify.Notification
@@ -98,6 +100,8 @@ func (s *sender) run(ctx context.Context) {
 	}
 }
 
+// deliver posts n to the Push Subscription the phone has now, and tells
+// the phone how the push service answered.
 func (s *sender) deliver(ctx context.Context, n notify.Notification) {
 	push, address, why := s.cfg.Phone.Target()
 	if why != s.dropping && why != "" {
@@ -145,6 +149,10 @@ func (s *sender) post(ctx context.Context, n notify.Notification, push domain.Pu
 	return resp.StatusCode, fmt.Errorf("the push service refused the Notification: %s %s", resp.Status, strings.TrimSpace(string(body)))
 }
 
+// declarativeWebPush is the web_push value that marks a Declarative Web
+// Push message: RFC 8030's number.
+const declarativeWebPush = 8030
+
 // declarative is a Declarative Web Push message, which the phone shows
 // without the service worker.
 type declarative struct {
@@ -163,7 +171,7 @@ type notification struct {
 // message is n as a Declarative Web Push message whose tap opens n's
 // Path on the Tailnet Address.
 func message(n notify.Notification, address string) []byte {
-	b, _ := json.Marshal(declarative{WebPush: 8030, Notification: notification{
+	b, _ := json.Marshal(declarative{WebPush: declarativeWebPush, Notification: notification{
 		Title: n.Title, Body: n.Body, Navigate: "https://" + address + n.Path, Tag: n.Tag,
 	}})
 	return b

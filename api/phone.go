@@ -1,3 +1,6 @@
+// The phone operations' wire types: Get Phone, and setting the Push
+// Subscription.
+
 package api
 
 import "time"

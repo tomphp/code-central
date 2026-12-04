@@ -1,3 +1,6 @@
+// The File Store's Push record: push.yaml, read strictly and written
+// only by the service.
+
 package store
 
 import (

@@ -1,3 +1,6 @@
+// Sending each Notification to several Senders: the laptop and the
+// phone.
+
 package notify
 
 import "errors"

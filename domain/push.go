@@ -1,3 +1,5 @@
+// The Push record: the VAPID keys and the one Push Subscription.
+
 package domain
 
 import (

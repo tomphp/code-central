@@ -1,3 +1,5 @@
+// The Store contract for the Push record.
+
 package storetest
 
 import (

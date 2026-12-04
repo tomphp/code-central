@@ -1,3 +1,6 @@
+// The Push record's writes: the VAPID keys, made once, and setting and
+// clearing the Push Subscription.
+
 package phone
 
 import (

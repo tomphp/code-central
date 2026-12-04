@@ -1,3 +1,6 @@
+// What the Web Push Sender asks of the phone area: where to send, and
+// what to record of the push service's answer.
+
 package phone
 
 import (

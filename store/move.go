@@ -19,10 +19,11 @@ import (
 // Copy writes everything from holds into to, an empty Store: each
 // Project, then its Specs and Tickets with every History part as one
 // Import, then its CI Runs and its Usage, day by day; then the Options,
-// unless they are the defaults, and the Push record, if any. Each Project is its own Updates, so a
-// failure leaves to holding part of the copy. A Usage line from could
-// not parse isn't copied, since no read could give it, and neither is
-// Usage under a key with no Project, which a File Store couldn't load.
+// unless they are the defaults, and the Push record, if any. Each
+// Project is its own Updates, so a failure leaves to holding part of the
+// copy. A Usage line from could not parse isn't copied, since no read
+// could give it, and neither is Usage under a key with no Project, which
+// a File Store couldn't load.
 func Copy(to, from Store) error {
 	var keys []string
 	if err := from.View(func(r Reader) error {

@@ -1,5 +1,7 @@
 //go:build !js
 
+// The SQL Stores' Push record: one row in the push table.
+
 package store
 
 import "github.com/tomoram/code-central/domain"
