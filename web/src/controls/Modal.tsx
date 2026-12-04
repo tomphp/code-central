@@ -5,11 +5,13 @@
 // stays inside it and focus goes back to the opener on close, unless closing
 // put it somewhere else, such as in the next dialog. "narrow" is the
 // 40rem dialog; "wide" is for popups, capped to the viewport, with its content
-// scrolling inside it while the page behind stays put. While any Modal is
+// scrolling inside it while the page behind stays put. Below the phone
+// breakpoint every Modal is full-screen (modal-full). While any Modal is
 // open, unless uncounted, useModalOpen says so: the automatic Focus popup
 // waits on it.
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePhoneLayout } from "../phone/phoneLayout";
 
 export interface ModalProps {
   // labelledBy is the ID of the element inside that names the dialog; label
@@ -39,6 +41,7 @@ export function Modal({
   children,
 }: ModalProps) {
   const card = useRef<HTMLDivElement>(null);
+  const full = usePhoneLayout() ? " modal-full" : "";
   const close = useRef(onClose);
   close.current = onClose;
   const pressedBackdrop = useRef(false);
@@ -94,7 +97,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className={`modal${size === "wide" ? " modal-popup" : ""}`}
+      className={`modal${size === "wide" ? " modal-popup" : ""}${full}`}
       onMouseDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget;
       }}
@@ -107,7 +110,7 @@ export function Modal({
     >
       <div
         ref={card}
-        className={`modal-card${size === "wide" ? " modal-wide" : ""}`}
+        className={`modal-card${size === "wide" ? " modal-wide" : ""}${full}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
