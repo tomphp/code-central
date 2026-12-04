@@ -463,10 +463,14 @@ func (h *Rig) Calls() []Call {
 }
 
 // WantCalls fails the test unless the fake Harness programs have run n
-// times, and returns the Calls. A test settles the Factory first.
+// times, and returns the Calls. A test settles the Factory first; a fake
+// still starting on a loaded machine is waited for, up to Timeout.
 func (h *Rig) WantCalls(n int) []Call {
 	h.t.Helper()
 	calls := h.Calls()
+	for deadline := time.Now().Add(Timeout); len(calls) < n && time.Now().Before(deadline); calls = h.Calls() {
+		time.Sleep(5 * time.Millisecond)
+	}
 	if len(calls) != n {
 		h.t.Fatalf("the Harness ran %d times, want %d: %+v", len(calls), n, calls)
 	}

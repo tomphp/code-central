@@ -107,6 +107,11 @@ type Env struct {
 	// Backoff is the first wait before resuming turns an outage cut off,
 	// doubling with each outage in a row; zero means a minute.
 	Backoff time.Duration
+	// LockWait is how long, on real time, the Factory retries a state-file
+	// lock another process holds before it refuses to start: a child
+	// forked as the last Factory exited keeps the lock until it execs.
+	// Zero means no retry.
+	LockWait time.Duration
 	// EventBatchEvery is how often waiting Session Events and token usage
 	// are posted; zero means postEvery.
 	EventBatchEvery time.Duration
@@ -609,7 +614,7 @@ func start(e Env, o options) (*factory, error) {
 	if err := os.MkdirAll(filepath.Dir(f.state.path), 0o755); err != nil {
 		return nil, fmt.Errorf("can't make the state folder: %v", err)
 	}
-	if f.lock, err = f.state.lock(project); err != nil {
+	if f.lock, err = f.state.lock(project, e.LockWait); err != nil {
 		return nil, err
 	}
 	if err := f.state.load(); err != nil {
