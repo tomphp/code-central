@@ -14,7 +14,7 @@
 // calls after each test; a story's world lives as long as the story.
 import type { Api } from "../api";
 import { createHttpApi } from "../http";
-import type { SessionEvent } from "../types";
+import type { SessionEvent, TailnetView } from "../types";
 
 // CoreModule is what cmd/corewasm sets on globalThis.codeCentralCore.
 interface CoreModule {
@@ -32,6 +32,7 @@ interface CoreModule {
   failManagedFactory(id: number, key: string, reason: string): void;
   appendFactoryLog(id: number, key: string, line: string): void;
   failPush(id: number, status: number, why: string): void;
+  setTailnet(id: number, tailnetJSON: string): void;
   postSessionEventsOn(id: number, host: string, sessionId: string, eventsJSON: string): void;
   dropStreams(id: number): void;
   transcriptStreams(id: number): number;
@@ -346,6 +347,12 @@ export class World {
   // Subscription with status, 0 for no response, and why.
   failPush(status: number, why: string) {
     this.live().failPush(this.id, status, why);
+  }
+
+  // setTailnet has the service's Tailnet State become tailnet, as the
+  // tailnet module reports each change; the URL follows from the address.
+  setTailnet(tailnet: Pick<TailnetView, "on" | "address" | "login" | "reason">) {
+    this.live().setTailnet(this.id, JSON.stringify(tailnet));
   }
 
   // postSessionEventsOn posts a session's Session Events to the service on
