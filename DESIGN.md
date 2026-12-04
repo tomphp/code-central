@@ -226,7 +226,7 @@ Below 900px the Inbox becomes one column: the rail wraps into a horizontal band 
 
 ### Phone
 
-One breakpoint, `max-width: 640px`. Below it the same routes and components restyle; the only phone-only components are the Tab bar, the More sheet, the Inbox head and Back bar, and the Project picker button. Phone rules sit under `html` so they outrank `styles.css`.
+One breakpoint, `max-width: 640px`. Below it the same routes and components restyle; the only phone-only components are the Tab bar, the More sheet, the Inbox head and Back bar, and the Project picker button. Phone rules sit under `html`, and its tokens under `html:root`, so they outrank `styles.css`.
 
 - **Tab bar**: fixed along the foot of every view, Focus Mode included: 56px plus the home indicator's inset, Midnight Enamel with a Rail Rule top edge. Three tabs, **Focus** (with the Needs Me count in an Answer Amber badge), **Inbox** and **More**; the current one is white with a 3px Porcelain bar at its top, the others Rail Muted. It replaces Focus Mode's Exit and the view heads' Search, and the Chat icon rises above it.
 - **More sheet**: full-screen, one 52px row per view at 17px: Search, Board, Activity, Project Options (only while a Project is in scope), CI, Usage and Options. No Keyboard shortcuts: the phone has no keyboard.

@@ -1,6 +1,7 @@
 // Focus Mode's body: its layout, from the session it is given. The header
 // names the Project in scope, says how many Focus Items are left and holds
-// + New ▾ and Exit, which the Tab bar replaces on the phone; under it, the
+// + New ▾ and Exit; on the phone the Tab bar replaces Exit and the Project
+// picker button the Project's name, sticky at the top; under it, the
 // session's note, then the Focus Item on screen, or All clear (or the
 // dashboard in its place), or the offer to go through the skipped ones
 // again, or Loading… while there is nothing yet.
@@ -20,6 +21,7 @@ import { OneProject } from "../inbox/ShortId";
 import type { InboxData } from "../live";
 import { NewSplit } from "../requirement/NewSplit";
 import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import type { UiLocation } from "../url";
 import { FocusItemView, ticketLinkOf } from "./FocusItemView";
 import type { FocusSession } from "./session";
@@ -62,10 +64,14 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
         title="Focus"
         left={
           <>
-            {scope && (
-              <span className="focus-project">
-                <ProjectName name={project?.display_name ?? scope} projectKey={scope} />
-              </span>
+            {onPhone ? (
+              <ProjectPickerButton projects={data?.projects ?? []} project={scope} navigate={navigate} />
+            ) : (
+              scope && (
+                <span className="focus-project">
+                  <ProjectName name={project?.display_name ?? scope} projectKey={scope} />
+                </span>
+              )
             )}
             {data && !session.clear && <Count n={session.remaining} of="left" />}
           </>

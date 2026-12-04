@@ -103,3 +103,34 @@
 .dashboard-ci-entry .dashboard-entry-detail { padding-right: 150px; }
 .dashboard-ci-github { position: absolute; right: 16px; bottom: 12px; font-size: 15px; white-space: nowrap; }
 .dashboard-entry { --sc: var(--s-in-progress); border-radius: 10px; }
+
+/* On the phone (Spec code-central-1446) the head sticks to the top: the
+   title, the count and + New ▾ on one row, the Project picker button on
+   the next. The column fills the width at body size, and the panels drop
+   their scaling for touch-sized buttons. A Question's answer buttons stick
+   above the Tab bar: Answer full width, then Dismiss and Prototype this;
+   Skip, full width, follows. Every rule is under html, as phone.css's. */
+@media (max-width: 640px) {
+  html .focus { min-height: calc(100dvh - var(--tab-h)); font-size: 17px; }
+  html .focus .view-head { position: sticky; top: 0; z-index: 5; flex-wrap: wrap; gap: 8px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; }
+  html .focus .view-head .count { font-size: 13px; }
+  html .focus .focus-note-slot { padding: 0 16px; }
+  html .focus .focus-note-slot .focus-note { left: 16px; right: 16px; }
+  html .focus .focus-item { padding: 20px 16px 24px; }
+  html .focus .focus-item h2 { font-size: 22px; }
+  html .focus .focus-item-question h2 { font-size: 17px; }
+  html .focus .focus-from, html .focus .focus-requirement, html .focus .focus-why, html .focus .focus-ticket .tid { font-size: 15px; }
+  html .focus .panel { zoom: 1; font-size: 16px; overflow-wrap: anywhere; }
+  html .focus .panel .actions .btn { flex: 1 1 auto; justify-content: center; }
+  html .focus .focus-question h3 { font-size: 25px; }
+  html .focus .focus-question textarea { font-size: 17px; min-height: 7.5em; max-height: 40dvh; field-sizing: content; }
+  html .focus .focus-question .question-actions { zoom: 1; position: sticky; bottom: var(--tab-h); z-index: 4; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 -16px; padding: 10px 16px; background: var(--bg); box-shadow: 0 -1px var(--border); }
+  html .focus .focus-question .question-actions .btn { min-height: 48px; font-size: 16px; justify-content: center; }
+  html .focus .focus-question .question-actions .btn.primary { grid-column: 1 / -1; min-height: 52px; font-size: 17px; font-weight: 700; }
+  html .focus .focus-question .question-actions > :last-child:nth-child(2) { grid-column: 1 / -1; }
+  html .focus .focus-skip { margin-top: 16px; }
+  html .focus .focus-skip .btn { width: 100%; justify-content: center; font-size: 16px; }
+  html .focus .dashboard-blocks { gap: 12px; }
+  html .focus .dashboard-ci-entry .dashboard-entry-detail { padding-right: 16px; }
+  html .focus .dashboard-ci-github { position: static; display: block; padding: 0 16px 12px; }
+}
