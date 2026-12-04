@@ -8,6 +8,7 @@
 // Browser set-up as in round.e2e.test.ts.
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { clampedLines, LONG_TITLE } from "./longEntries";
 import { serve, type Service } from "./serve";
 
 describe("end-to-end: the human opens the Board from the Inbox", () => {
@@ -55,6 +56,32 @@ describe("end-to-end: the human opens the Board from the Inbox", () => {
     await page.goBack();
     await popup.waitFor({ state: "detached" });
     expect(page.url()).toBe(boardAddress);
+  }, 30_000);
+
+  it("a long title is clamped to 3 lines in the Ticket popup and the Spec popup, and whole in the Inbox's panes", async () => {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 900, height: 900 });
+
+    await svc.agent("/api/projects/create_project", { key: "gamma", display_name: "Gamma" });
+    const spec: string = (await svc.agent("/api/p/gamma/create_spec", { title: LONG_TITLE, body: "" })).id;
+    const ticket: string = (await svc.agent("/api/p/gamma/create_ticket", { spec, title: LONG_TITLE, state: "Ready" })).id;
+
+    const popups = [
+      { name: "Ticket popup", id: ticket, inbox: `ticket=${ticket}`, pane: "Ticket" },
+      { name: "Spec popup", id: spec, inbox: `open=${spec}`, pane: "Spec" },
+    ];
+    for (const { name, id, inbox, pane } of popups) {
+      await page.goto(`${svc.url}/?view=board&project=gamma&popup=${id}`);
+      const heading = page.getByRole("dialog", { name }).getByRole("heading", { name: LONG_TITLE });
+      await heading.waitFor();
+      expect(await clampedLines(heading)).toEqual({ lines: 3, clipped: true });
+
+      await page.goto(`${svc.url}/?view=inbox&project=gamma&${inbox}`);
+      const whole = page.getByRole("heading", { name: LONG_TITLE }).last();
+      await whole.waitFor();
+      const { lines, clipped } = await clampedLines(whole);
+      expect({ pane, tall: lines > 3, clipped }).toEqual({ pane, tall: true, clipped: false });
+    }
   }, 30_000);
 
   it("an agent posts a Round, the human answers it in the card's Focus popup, which closes back to the Board once the agent picks the answers up", async () => {
