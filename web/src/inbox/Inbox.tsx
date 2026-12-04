@@ -26,7 +26,10 @@ import { UsageLink } from "../usage/UsageLink";
 import { CILink } from "../ci/CILink";
 import { ActivityLink } from "../activity/ActivityLink";
 import { BoardLink } from "../board/BoardLink";
-import { SidebarTop } from "./SidebarTop";
+import { SidebarTop, type SidebarTopProps } from "./SidebarTop";
+import { NewSplit } from "../requirement/NewSplit";
+import { BackBar, InboxHead } from "../phone/InboxHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
 import { ArchivedProjects, ProjectFilter } from "./Projects";
 import { AllTicketsBySpec, AllTicketsByTicket, matchesId } from "./AllTickets";
 import { SpecRow } from "./SpecRow";
@@ -180,65 +183,98 @@ export function Inbox({
     />
   );
 
+  const newProps: SidebarTopProps["newProps"] = {
+    projects: projects.filter((p) => !p.archived),
+    project: scope,
+    onSubmitted: (r) =>
+      navigate(
+        "ticket" in r
+          ? { requirement: undefined, ticket: r.ticket.id }
+          : { list: "requirements", state: undefined, requirement: r.spec.id, ticket: undefined },
+      ),
+  };
+  const projectFilters = (
+    <>
+      {!sole && (
+        <FilterButton
+          on={!scope}
+          label="All Projects"
+          count={totalCount}
+          loud
+          onClick={() => navigate({ project: undefined })}
+        />
+      )}
+      {projects.filter((p) => !p.archived).map(projectFilter)}
+    </>
+  );
+  const listFilters = (
+    <>
+      <FilterButton
+        on={!loc.state && !loc.list}
+        label="Needs Me"
+        count={shownCount}
+        loud
+        onClick={() => navigate({ state: undefined, list: undefined })}
+      />
+      <FilterButton
+        on={loc.list === "tickets"}
+        label="All Tickets"
+        count={tickets.filter((t) => !FINISHED.includes(t.state)).length}
+        onClick={() => navigate({ list: "tickets", state: undefined })}
+      />
+      {STATES.map((s) => (
+        <FilterButton
+          key={s}
+          sub
+          station={s}
+          on={loc.state === s}
+          label={s}
+          count={tickets.filter((t) => t.state === s && !t.stage).length}
+          onClick={() => navigate({ state: s, list: undefined })}
+        />
+      ))}
+    </>
+  );
+  // On a phone an open Ticket or Spec takes the screen, under a Back bar.
+  const onPhone = usePhoneLayout();
+  const open = !!(loc.ticket || loc.requirement);
+
   return (
     <OneProject.Provider value={!!scope}>
     <div className="inbox">
+      {onPhone ? (
+        open ? (
+          <BackBar onBack={() => navigate({ ticket: undefined, requirement: undefined })} />
+        ) : (
+          <InboxHead
+            newButton={<NewSplit variant="primary" {...newProps} />}
+            projects={projectFilters}
+            lists={
+              <>
+                {listFilters}
+                <FilterButton
+                  on={loc.list === "requirements"}
+                  label="Specs"
+                  count={listed.length}
+                  onClick={() => navigate({ list: "requirements", state: undefined })}
+                />
+              </>
+            }
+          />
+        )
+      ) : (
       <nav aria-label="Filters" className="inbox-nav">
         <div className="inbox-title">
           <h1>Code Central</h1>
           <SearchBox />
         </div>
-        <SidebarTop
-          newProps={{
-            projects: projects.filter((p) => !p.archived),
-            project: scope,
-            onSubmitted: (r) =>
-              navigate(
-                "ticket" in r
-                  ? { requirement: undefined, ticket: r.ticket.id }
-                  : { list: "requirements", state: undefined, requirement: r.spec.id, ticket: undefined },
-              ),
-          }}
-          onFocusMode={() => navigate({ view: "focus" })}
-        />
+        <SidebarTop newProps={newProps} onFocusMode={() => navigate({ view: "focus" })} />
         <h2>Projects</h2>
-        {!sole && (
-          <FilterButton
-            on={!scope}
-            label="All Projects"
-            count={totalCount}
-            loud
-            onClick={() => navigate({ project: undefined })}
-          />
-        )}
-        {projects.filter((p) => !p.archived).map(projectFilter)}
+        {projectFilters}
         <h2>View</h2>
         <ActivityLink loc={loc} navigate={navigate} className="filter" />
         <BoardLink loc={loc} navigate={navigate} className="filter" />
-        <FilterButton
-          on={!loc.state && !loc.list}
-          label="Needs Me"
-          count={shownCount}
-          loud
-          onClick={() => navigate({ state: undefined, list: undefined })}
-        />
-        <FilterButton
-          on={loc.list === "tickets"}
-          label="All Tickets"
-          count={tickets.filter((t) => !FINISHED.includes(t.state)).length}
-          onClick={() => navigate({ list: "tickets", state: undefined })}
-        />
-        {STATES.map((s) => (
-          <FilterButton
-            key={s}
-            sub
-            station={s}
-            on={loc.state === s}
-            label={s}
-            count={tickets.filter((t) => t.state === s && !t.stage).length}
-            onClick={() => navigate({ state: s, list: undefined })}
-          />
-        ))}
+        {listFilters}
         <h2>Admin</h2>
         <CILink loc={loc} navigate={navigate} className="filter" />
         <UsageLink loc={loc} navigate={navigate} className="filter" />
@@ -247,8 +283,9 @@ export function Inbox({
           {archived.map(projectFilter)}
         </ArchivedProjects>
       </nav>
+      )}
 
-      <main aria-label="Tickets" className="inbox-list">
+      {!(onPhone && open) && <main aria-label="Tickets" className="inbox-list">
         {!data ? (
           <p className="empty">Loading…</p>
         ) : loc.list === "requirements" ? (
@@ -352,22 +389,24 @@ export function Inbox({
             {drafts.length > 0 && <Drafts drafts={drafts} link={rowLink} />}
           </>
         )}
-      </main>
+      </main>}
 
-      <InboxDetail
-        now={now}
-        loc={loc}
-        navigate={navigate}
-        requirement={requirement}
-        map={map}
-        spec={spec}
-        requirementError={requirementError}
-        ticket={ticket}
-        ticketError={ticketError}
-        projects={projects}
-        isArchived={isArchived}
-        specLink={specLink}
-      />
+      {!(onPhone && !open) && (
+        <InboxDetail
+          now={now}
+          loc={loc}
+          navigate={navigate}
+          requirement={requirement}
+          map={map}
+          spec={spec}
+          requirementError={requirementError}
+          ticket={ticket}
+          ticketError={ticketError}
+          projects={projects}
+          isArchived={isArchived}
+          specLink={specLink}
+        />
+      )}
     </div>
     </OneProject.Provider>
   );
