@@ -142,6 +142,6 @@ describe("end-to-end: the human answers a live Round in Focus Mode", () => {
     await page.goto(svc.url + "/?view=focus&project=delta");
     const heading = page.getByRole("article", { name: "Focus Item" }).getByRole("heading", { name: LONG_TITLE });
     await heading.waitFor();
-    expect(await clampedLines(heading)).toEqual({ lines: 3, clipped: true });
+    await expect.poll(() => clampedLines(heading)).toEqual({ lines: 3, clipped: true });
   }, 30_000);
 });
