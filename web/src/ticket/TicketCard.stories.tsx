@@ -24,13 +24,13 @@ export const NeedsYou = card(({ stage }) => (
   </Needing>
 ));
 // Outside a lane, the card names its Spec.
-export const WithSpec = card(({ plain }) => <TicketCard t={plain} link={storyLink(plain.id)} spec={{ kind: "Spec", title: "Sign-in" }} />);
+export const WithSpec = card(({ plain }) => <TicketCard t={plain} link={storyLink(plain.id)} spec={{ title: "Sign-in" }} />);
 // With several Repositories, the card names the ones its Ticket changes.
 export const WithRepositories = card(({ plain }) => (
   <TicketCard t={{ ...plain, state: "In Progress", repositories: ["acme", "api"] }} link={storyLink(plain.id)} />
 ));
 export const Everything = card(({ linked }) => (
   <Needing tickets={[linked]} reasons={{ [linked.id]: "in_review" }}>
-    <TicketCard t={linked} link={storyLink(linked.id)} badge="Prototype" spec={{ kind: "Map", title: "Sign-in" }} />
+    <TicketCard t={linked} link={storyLink(linked.id)} badge="Prototype" spec={{ title: "Sign-in" }} />
   </Needing>
 ));
