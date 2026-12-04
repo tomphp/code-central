@@ -9,6 +9,8 @@ import type { FocusClear } from "./api/types";
 import { Live, useApi, useInbox, useOptions, useSpec, useTicket, useVersion } from "./live";
 import { OptionsView } from "./options/OptionsView";
 import type { PushWindow } from "./phone/push";
+import { usePhoneLayout } from "./phone/phoneLayout";
+import { TabBar } from "./phone/TabBar";
 import { ProjectOptions } from "./options/ProjectOptions";
 import { NeedsMeProvider } from "./needsme/context";
 import { needsMeOf } from "./needsme/model";
@@ -85,6 +87,7 @@ function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow })
     needsMe: inbox.data && needsMe,
   });
   const active = inbox.data?.projects.filter((p) => !p.archived).map((p) => p.key) ?? [];
+  const onPhone = usePhoneLayout();
 
   return (
     <ProjectScopeContext.Provider value={scope}>
@@ -93,6 +96,7 @@ function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow })
         <KeyboardShortcuts loc={loc} navigate={navigate}>
         <SearchHost loc={loc} navigate={navigate} project={scope.project} active={active}>
         {view()}
+        {onPhone && <TabBar loc={loc} navigate={navigate} />}
         <ChatDock project={project} />
         <LimitsPopup project={project} option={options.data?.limits_popup} now={now} />
         <ShortcutsKey />

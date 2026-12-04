@@ -109,6 +109,16 @@ export function Elbow({ size = 12 }: { size?: number }) {
   );
 }
 
+// Tray is the Inbox: a tray with its lip.
+export function Tray({ size = 14 }: { size?: number }) {
+  return (
+    <Svg size={size}>
+      <path d="M2 9l2-6h8l2 6v4H2z" />
+      <path d="M2 9h3.5l1 2h3l1-2H14" />
+    </Svg>
+  );
+}
+
 // SortCue is a column's sort state: a caret up or down for the sorted
 // column, both faint for a column that can be sorted.
 export function SortCue({ direction, size = 12 }: { direction?: "ascending" | "descending"; size?: number }) {

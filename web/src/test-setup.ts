@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, vi } from "vitest";
 import { dropWorlds } from "./api/core/core";
 import { pulseTiming } from "./focus/pulse";
 
@@ -34,4 +34,6 @@ afterEach(() => {
   // Files share their worker's jsdom (isolate: false), so what one stores,
   // such as the Board's column choices, must not reach the next.
   localStorage.clear();
+  // A global a test stubs, such as matchMedia at phone width, goes too.
+  vi.unstubAllGlobals();
 });

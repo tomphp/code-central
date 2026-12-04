@@ -1,0 +1,28 @@
+/* The phone layout: one breakpoint, 640px, the same views and components.
+   Every rule is under html so it outranks styles.css, which loads last.
+   Touch targets are 44px at least, 40px for the filter pills that scroll
+   sideways; text fields are 16px or more, so iOS doesn't zoom into them.
+   The Tab bar is 56px plus the home indicator's inset. */
+@media (max-width: 640px) {
+  html { --tab-h: calc(56px + env(safe-area-inset-bottom)); --control-h: 44px; }
+  html body { padding-bottom: var(--tab-h); }
+  html input, html textarea, html select { font-size: 16px; }
+  html .filter { min-height: 40px; }
+  html .popup-close { min-width: 44px; min-height: 44px; font-size: 26px; }
+  html kbd { display: none; }
+  html .btn.chat-icon { bottom: calc(var(--tab-h) + 12px); }
+
+  /* The Tab bar: midnight enamel, the shell's own colour, along the foot. */
+  html .tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tab-h); padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; background: var(--rail); box-shadow: inset 0 1px var(--rail-rule); }
+  html .tab-bar > a, html .tab-bar > button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; color: var(--rail-muted); text-decoration: none; cursor: pointer; }
+  html .tab-bar [aria-current="page"] { color: #fff; }
+  html .tab-bar [aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: #f4f2ec; }
+  html .tab-bar-count { position: absolute; top: 6px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #f5b43c; color: #12224a; font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+
+  /* The More sheet fills the screen: one 52px row per view. */
+  html .modal:has(.more-sheet) { padding: 0; place-items: stretch; }
+  html .modal-card:has(.more-sheet) { width: 100vw; height: 100dvh; border-radius: 0; box-shadow: none; padding: 0 16px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; overflow-y: auto; }
+  html .modal-card:has(.more-sheet) .popup-head { top: 0; margin: 0 -16px; padding: env(safe-area-inset-top) 6px 0; border-radius: 0; box-shadow: inset 0 -1px var(--border); min-height: 56px; }
+  html .more-sheet { display: flex; flex-direction: column; margin: 8px -16px 0; padding: 0; list-style: none; }
+  html .more-entry { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; font-size: 17px; color: var(--text); text-align: left; text-decoration: none; cursor: pointer; }
+}

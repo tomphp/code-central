@@ -2,7 +2,8 @@
 // draws the backdrop and closes on a click that starts and ends on the
 // backdrop or Escape, unless something inside already handled that Escape (an
 // open menu calls preventDefault on it). The card is the dialog: focus moves in on open, Tab
-// stays inside it and focus goes back to the opener on close. "narrow" is the
+// stays inside it and focus goes back to the opener on close, unless closing
+// put it somewhere else, such as in the next dialog. "narrow" is the
 // 40rem dialog; "wide" is for popups, capped to the viewport, with its content
 // scrolling inside it while the page behind stays put. While any Modal is
 // open, unless uncounted, useModalOpen says so: the automatic Focus popup
@@ -47,7 +48,8 @@ export function Modal({
     const el = card.current;
     if (el && !el.contains(document.activeElement)) el.focus();
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      const lost = !document.activeElement || document.activeElement === document.body;
+      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
 
