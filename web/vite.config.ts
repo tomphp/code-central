@@ -37,9 +37,8 @@ export default defineConfig({
     // Test files share their workers' module state rather than each
     // getting a fresh environment, which halves the suite's CPU. No file
     // mocks modules, a stubbed global is unstubbed, and the setup cleans
-    // up after each test,
-    // so they don't lean on each other: a shuffled order and one worker
-    // pass the same.
+    // up after each test, so they don't lean on each other: a shuffled
+    // order and one worker pass the same.
     isolate: false,
   },
 });

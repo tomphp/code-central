@@ -12,13 +12,13 @@ export interface ViewHeaderProps {
 }
 
 export function ViewHeader({ title, left, right }: ViewHeaderProps) {
-  const phone = usePhoneLayout();
+  const onPhone = usePhoneLayout();
   return (
     <header className="view-head">
       {title && <h1>{title}</h1>}
       {left}
       <div className="view-head-spacer" />
-      {!phone && <SearchBox />}
+      {!onPhone && <SearchBox />}
       {right}
     </header>
   );

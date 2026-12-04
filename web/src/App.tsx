@@ -87,7 +87,7 @@ function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow })
     needsMe: inbox.data && needsMe,
   });
   const active = inbox.data?.projects.filter((p) => !p.archived).map((p) => p.key) ?? [];
-  const phone = usePhoneLayout();
+  const onPhone = usePhoneLayout();
 
   return (
     <ProjectScopeContext.Provider value={scope}>
@@ -96,7 +96,7 @@ function Views({ now, pushWindow }: { now: () => Date; pushWindow: PushWindow })
         <KeyboardShortcuts loc={loc} navigate={navigate}>
         <SearchHost loc={loc} navigate={navigate} project={scope.project} active={active}>
         {view()}
-        {phone && <TabBar loc={loc} navigate={navigate} />}
+        {onPhone && <TabBar loc={loc} navigate={navigate} />}
         <ChatDock project={project} />
         <LimitsPopup project={project} option={options.data?.limits_popup} now={now} />
         <ShortcutsKey />

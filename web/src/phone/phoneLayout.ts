@@ -2,6 +2,7 @@
 // same views restyle for the phone and the Tab bar takes over navigation.
 import { useSyncExternalStore } from "react";
 
+// PHONE_QUERY is the breakpoint's media query; phone.css's @media repeats it.
 export const PHONE_QUERY = "(max-width: 640px)";
 
 const query = () => globalThis.matchMedia?.(PHONE_QUERY);

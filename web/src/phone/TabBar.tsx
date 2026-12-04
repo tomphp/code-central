@@ -8,17 +8,25 @@ import { clickTo, hrefFor, type UiLocation } from "../url";
 import { MoreSheet } from "./MoreSheet";
 import "./phone.css";
 
+// TabBarProps carry the address, which the tabs' links keep, and how to move.
 export interface TabBarProps {
   loc: UiLocation;
   navigate(patch: Partial<UiLocation>): void;
 }
 
+type Tab = "focus" | "inbox" | "more";
+
+// tabOf is the tab a view sits under: every view but Focus and the Inbox is
+// reached through More.
+const tabOf = (view: UiLocation["view"]): Tab => (view === "focus" || view === "inbox" ? view : "more");
+
+// TabBar is the Tab bar, its current tab marked, the Needs Me count of the
+// Project in scope on Focus.
 export function TabBar({ loc, navigate }: TabBarProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const { project } = useProjectScope();
   const count = useNeedsMe().count(project);
-  const current = (tab: "focus" | "inbox" | "more") =>
-    (loc.view === "focus" || loc.view === "inbox" ? loc.view : "more") === tab ? "page" : undefined;
+  const current = (tab: Tab) => (tabOf(loc.view) === tab ? "page" : undefined);
 
   return (
     <>

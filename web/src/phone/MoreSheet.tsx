@@ -11,6 +11,8 @@ import { SearchOpenerContext } from "../search/opener";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import { UsageLink } from "../usage/UsageLink";
 
+// MoreSheetProps carry the address the entries' links keep, how to move, and
+// how to close the sheet.
 export interface MoreSheetProps {
   loc: UiLocation;
   navigate(patch: Partial<UiLocation>): void;
@@ -19,6 +21,7 @@ export interface MoreSheetProps {
   onClose(): void;
 }
 
+// MoreSheet is the More sheet, one entry per view.
 export function MoreSheet({ loc, navigate, project, onClose }: MoreSheetProps) {
   const openSearch = useContext(SearchOpenerContext);
   const entry = "more-entry";

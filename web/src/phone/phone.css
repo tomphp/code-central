@@ -4,10 +4,9 @@
    sideways; text fields are 16px or more, so iOS doesn't zoom into them.
    The Tab bar is 56px plus the home indicator's inset. */
 @media (max-width: 640px) {
-  html { --tab-h: calc(56px + env(safe-area-inset-bottom)); }
+  html { --tab-h: calc(56px + env(safe-area-inset-bottom)); --control-h: 44px; }
   html body { padding-bottom: var(--tab-h); }
   html input, html textarea, html select { font-size: 16px; }
-  html .btn, html select { min-height: 44px; }
   html .filter { min-height: 40px; }
   html .popup-close { min-width: 44px; min-height: 44px; font-size: 26px; }
   html kbd { display: none; }

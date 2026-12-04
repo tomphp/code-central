@@ -53,7 +53,7 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
   const scope = scoped ?? loc.project;
   const project = data?.projects.find((p) => p.key === scope);
   const { item } = session;
-  const phone = usePhoneLayout();
+  const onPhone = usePhoneLayout();
 
   return (
     <OneProject.Provider value={!!scope}>
@@ -82,7 +82,7 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
                 onSubmitted={({ kind }) => session.say(`${kind} added`)}
               />
             </div>
-            {!phone && <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>}
+            {!onPhone && <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>}
           </>
         }
       />
