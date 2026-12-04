@@ -467,10 +467,8 @@ func (h *Rig) Calls() []Call {
 // still starting on a loaded machine is waited for, up to Timeout.
 func (h *Rig) WantCalls(n int) []Call {
 	h.t.Helper()
+	h.WaitFor(fmt.Sprintf("the Harness to run %d times", n), func() bool { return len(h.Calls()) >= n })
 	calls := h.Calls()
-	for deadline := time.Now().Add(Timeout); len(calls) < n && time.Now().Before(deadline); calls = h.Calls() {
-		time.Sleep(5 * time.Millisecond)
-	}
 	if len(calls) != n {
 		h.t.Fatalf("the Harness ran %d times, want %d: %+v", len(calls), n, calls)
 	}
