@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"github.com/tomoram/code-central/cli"
 	"net"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/tomoram/code-central/app"
 	"github.com/tomoram/code-central/home"
+	"github.com/tomoram/code-central/server"
 	"github.com/tomoram/code-central/store"
 )
 
@@ -43,7 +45,7 @@ type serveOptions struct {
 	// bind is --bind: one extra address, "" for none.
 	bind    string
 	bindSet bool
-	// noNotify is --no-notify: no OS Notifications this run.
+	// noNotify is --no-notify: no OS or Push Notifications this run.
 	noNotify bool
 	// log is --log: the file serve appends its output to, "" for none.
 	// Windows' scheduled task needs it, as its action can't redirect.
@@ -56,7 +58,7 @@ func parseServe(args []string) (serveOptions, error) {
 	fs.StringVar(&o.store, "store", "", "store directory")
 	fs.IntVar(&o.port, "port", 0, "loopback port to serve on")
 	fs.StringVar(&o.bind, "bind", "", "one extra address to listen on")
-	fs.BoolVar(&o.noNotify, "no-notify", false, "send no OS Notifications this run")
+	fs.BoolVar(&o.noNotify, "no-notify", false, "send no OS or Push Notifications this run")
 	fs.StringVar(&o.log, "log", "", "file to append output to")
 	pos, err := cli.Parse(fs, args)
 	if err != nil {
@@ -185,20 +187,6 @@ func blockLocation(b storeSettings, h home.Lookup) (store.Location, error) {
 	return l, nil
 }
 
-var tailscaleRanges = []*net.IPNet{
-	{IP: net.IPv4(100, 64, 0, 0), Mask: net.CIDRMask(10, 32)},
-	{IP: net.ParseIP("fd7a:115c:a1e0::"), Mask: net.CIDRMask(48, 128)},
-}
-
-func tailscaleRange(ip net.IP) bool {
-	for _, r := range tailscaleRanges {
-		if r.Contains(ip) {
-			return true
-		}
-	}
-	return false
-}
-
 // parseBind checks --bind: one specific IP address, with an optional port
 // (default: the service's port). It is never 0.0.0.0 or ::.
 func parseBind(v string, port int) (addr string, err error) {
@@ -211,7 +199,7 @@ func parseBind(v string, port int) (addr string, err error) {
 	if ip == nil {
 		return "", cli.UsageError("--bind takes one IP address, such as the Docker bridge IP, not %q", v)
 	}
-	if tailscaleRange(ip) {
+	if addr, ok := netip.AddrFromSlice(ip); ok && server.IsTailscale(addr) {
 		return "", cli.UsageError("--bind never takes a Tailscale address (%s): for the phone, run `tailscale serve --bg <port>` and let Code Central follow it", host)
 	}
 	if ip.IsUnspecified() {
