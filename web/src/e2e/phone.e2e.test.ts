@@ -2,7 +2,8 @@
 // viewport with touch against the UI embedded in the built binary, for the
 // phone scope only: the human answers a live Round in Focus Mode by tapping,
 // sees each next Question from its top in Focus Mode and the Focus popup,
-// opens the Inbox strips and a Ticket under Back, submits work from a
+// chooses a Project from the Inbox's picker button, opens its Lists strip and
+// a Ticket under Back, sees the Phone head stay in view down a long list, submits work from a
 // full-screen New popup, opens the More sheet and sees the Phone section
 // first in Options, opens a view from it without a page reload and opens
 // Search from it. No push subscription is made.
@@ -78,7 +79,7 @@ describe("end-to-end: the phone", () => {
     }
   }, 30_000);
 
-  it("answers a live Round in Focus Mode by tapping, then opens the Inbox strips and a Ticket under Back", async () => {
+  it("answers a live Round in Focus Mode by tapping, then opens the Inbox's Lists and a Ticket under Back", async () => {
     const spec: string = (await svc.agent("/api/p/acme/create_spec", { title: "Login", body: "" })).id;
     const id: string = (await svc.agent("/api/p/acme/create_ticket", { spec, title: "Login form", state: "Ready" })).id;
     const n = id.split("-").pop();
@@ -103,20 +104,36 @@ describe("end-to-end: the phone", () => {
     expect((await svc.read(`/api/p/acme/tickets/${n}`)).rounds[0].questions[0]).toMatchObject({ status: "answered", answer: "SQLite" });
 
     await tabs.getByRole("link", { name: "Inbox" }).tap();
-    const projects = page.getByRole("group", { name: "Projects" });
+    const head = page.getByRole("heading", { level: 1, name: "Inbox" });
+    const projectButton = page.getByRole("button", { name: /^Project: / });
     const lists = page.getByRole("group", { name: "Lists" });
-    await projects.getByRole("button", { name: /^Acme/ }).tap();
+    await projectButton.tap();
+    await page.getByRole("listbox", { name: "Projects" }).getByRole("option", { name: /Acme/ }).tap();
     await lists.getByRole("button", { name: /^Answered/ }).tap();
     const row = page.getByRole("main", { name: "Tickets" }).getByRole("link", { name: new RegExp(id) });
     await row.tap();
     await page.getByRole("complementary", { name: "Ticket" }).waitFor();
-    expect(await projects.count()).toBe(0);
+    expect(await head.count()).toBe(0);
 
     await page.getByRole("button", { name: "Back" }).tap();
     await row.waitFor();
-    await projects.waitFor();
+    await head.waitFor();
+    await projectButton.waitFor();
     await lists.waitFor();
     expect(await page.getByRole("complementary", { name: "Ticket" }).count()).toBe(0);
+  }, 30_000);
+
+  it("keeps the Phone head in view after scrolling a long Inbox list", async () => {
+    const spec: string = (await svc.agent("/api/p/acme/create_spec", { title: "Long list", body: "" })).id;
+    for (let i = 0; i < 30; i++) await svc.agent("/api/p/acme/create_ticket", { spec, title: `Long list ticket ${i}`, state: "Ready" });
+
+    await page.goto(svc.url + "/?view=inbox&project=acme&state=Ready");
+    const head = page.getByRole("banner");
+    await head.waitFor();
+    await page.getByRole("main", { name: "Tickets" }).getByRole("link").last().scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    expect((await head.boundingBox())!.y).toBe(0);
+    await page.getByRole("heading", { level: 1, name: "Inbox" }).waitFor();
   }, 30_000);
 
   // postLongRound posts a Round of two Questions, each too long for the
