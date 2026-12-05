@@ -2,6 +2,7 @@
 // Needs Me count, the Inbox, and More, whose sheet reaches the other views.
 import { useState } from "react";
 import { More, Station, Tray } from "../controls/Icon";
+import { rememberedListPatch } from "../inbox/rememberedList";
 import { useNeedsMe } from "../needsme/context";
 import { useProjectScope } from "../projectScope";
 import { clickTo, hrefFor, type UiLocation } from "../url";
@@ -27,6 +28,7 @@ export function TabBar({ loc, navigate }: TabBarProps) {
   const { project } = useProjectScope();
   const count = useNeedsMe().count(project);
   const current = (tab: Tab) => (tabOf(loc.view) === tab ? "page" : undefined);
+  const inbox: Partial<UiLocation> = loc.view === "inbox" ? { view: "inbox" } : rememberedListPatch(loc);
 
   return (
     <>
@@ -35,7 +37,7 @@ export function TabBar({ loc, navigate }: TabBarProps) {
           <Station size={20} />
           <span>Focus</span> {count > 0 && <span className="tab-bar-count">{count}</span>}
         </a>
-        <a href={hrefFor({ ...loc, view: "inbox" })} onClick={clickTo(navigate, { view: "inbox" })} aria-current={current("inbox")}>
+        <a href={hrefFor({ ...loc, ...inbox })} onClick={clickTo(navigate, inbox)} aria-current={current("inbox")}>
           <Tray size={20} />
           <span>Inbox</span>
         </a>

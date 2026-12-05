@@ -772,12 +772,16 @@ A view showing the human one Focus Item at a time from Needs Me, moving to the n
 _Avoid_: Zen mode, queue view
 
 **Tab bar**:
-The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views.
+The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views. Its Inbox tab opens the Remembered list.
 _Avoid_: bottom nav, footer
 
 **Inbox head**:
-The phone's Inbox head, in place of the rail: the title and + New, then two strips that scroll sideways, the Projects (each with its Factory Status dot and count) and the lists (Needs Me, All Tickets, the States, Specs).
+The phone's Inbox head, in place of the rail: the title and + New, then two strips that scroll sideways, the Projects (each with its Factory Status dot and count) and the lists (Needs Me, All Tickets, the States, Specs). Picking a list there sets the Remembered list.
 _Avoid_: header, filter bar
+
+**Remembered list**:
+The Inbox list (Needs Me, All Tickets, a State or Specs) the human last picked in the Lists strip or the rail, kept per browser. The ways into the Inbox that name no list of their own open it: the Tab bar's Inbox tab, Back or Exit to the Inbox. With none kept, or one no longer usable, it is Needs Me. A bare `?view=inbox` is still Needs Me.
+_Avoid_: default list, last view, last list
 
 **Back bar**:
 The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticket or Spec is open; Back returns to the list it was opened from.

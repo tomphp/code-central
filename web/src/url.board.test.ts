@@ -14,7 +14,7 @@ describe("the Board view's address", () => {
     expect(hrefFor({ view: "board", project: "acme", group: "spec", hide: ["Draft", "Done"], back })).toBe(href);
   });
 
-  it("means All Projects, By Ticket, no hidden columns of its own and the Inbox when it names none", () => {
+  it("means All Projects, By Ticket, no hidden columns of its own and no back when it names none", () => {
     expect(readLocation("?view=board")).toEqual({
       view: "board",
       project: undefined,
@@ -22,7 +22,7 @@ describe("the Board view's address", () => {
       hide: undefined,
       needs: undefined,
       popup: undefined,
-      back: readLocation("?view=inbox"),
+      back: undefined,
     });
     expect(hrefFor({ view: "board" })).toBe("?view=board");
   });
@@ -50,8 +50,14 @@ describe("the Board view's address", () => {
     expect(readLocation("?view=board&hide=Cancelled,Bogus,In%20Progress,Ready").hide).toEqual(["Ready", "In Progress", "Cancelled"]);
   });
 
-  it("returns to the Inbox when back names any other view", () => {
-    expect(readLocation("?view=board&back=view%3Dusage").back).toEqual(readLocation("?view=inbox"));
+  it("has no back when back names any other view", () => {
+    expect(readLocation("?view=board&back=view%3Dusage").back).toBeUndefined();
+  });
+
+  it("keeps a back that is Needs Me", () => {
+    const href = "?view=board&back=view%3Dinbox";
+    expect(readLocation(href).back).toEqual(readLocation("?view=inbox"));
+    expect(hrefFor(readLocation(href))).toBe(href);
   });
 
   it("reads and writes needs=1, needs=0 and none beside hide and popup", () => {

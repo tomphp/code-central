@@ -34,6 +34,7 @@ import { AllTicketsBySpec, AllTicketsByTicket } from "./AllTickets";
 import { SpecRow } from "./SpecRow";
 import { StateListBySpec } from "./StateListBySpec";
 import { FilterButton } from "./FilterButton";
+import { storeList, type PickedList } from "./rememberedList";
 import { NeedsMeLink } from "./NeedsMeLink";
 import { StateList } from "./StateList";
 import { Drafts } from "./Drafts";
@@ -143,6 +144,10 @@ export function Inbox({
     storeGroup(g);
     navigate({ group: g === "spec" ? "spec" : undefined });
   };
+  const chooseList = (pick: PickedList) => {
+    storeList(pick);
+    navigate({ list: pick.list, state: pick.state });
+  };
   const toggleBar = (
     <ListToggleBar
       tickets={loc.list === "tickets"}
@@ -203,13 +208,13 @@ export function Inbox({
         label="Needs Me"
         count={shownCount}
         loud
-        onClick={() => navigate({ state: undefined, list: undefined })}
+        onClick={() => chooseList({})}
       />
       <FilterButton
         on={loc.list === "tickets"}
         label="All Tickets"
         count={tickets.filter((t) => !FINISHED.includes(t.state)).length}
-        onClick={() => navigate({ list: "tickets", state: undefined })}
+        onClick={() => chooseList({ list: "tickets" })}
       />
       {STATES.map((s) => (
         <FilterButton
@@ -219,7 +224,7 @@ export function Inbox({
           on={loc.state === s}
           label={s}
           count={tickets.filter((t) => t.state === s && !t.stage).length}
-          onClick={() => navigate({ state: s, list: undefined })}
+          onClick={() => chooseList({ state: s })}
         />
       ))}
     </>
@@ -241,7 +246,7 @@ export function Inbox({
             on={loc.list === "requirements"}
             label="Specs"
             count={listed.length}
-            onClick={() => navigate({ list: "requirements", state: undefined })}
+            onClick={() => chooseList({ list: "requirements" })}
           />
         </>
       }

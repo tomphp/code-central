@@ -12,12 +12,18 @@ describe("the Activity view's address", () => {
     expect(hrefFor({ view: "activity", project: "acme", back })).toBe(href);
   });
 
-  it("means All Projects and the Inbox when it names neither", () => {
-    expect(readLocation("?view=activity")).toEqual({ view: "activity", project: undefined, back: { ...readLocation("?view=inbox") } });
+  it("means All Projects and no back when it names neither", () => {
+    expect(readLocation("?view=activity")).toEqual({ view: "activity", project: undefined, back: undefined });
     expect(hrefFor({ view: "activity" })).toBe("?view=activity");
   });
 
-  it("returns to the Inbox when back names any other view", () => {
-    expect(readLocation("?view=activity&back=view%3Dusage").back).toEqual(readLocation("?view=inbox"));
+  it("keeps a back that is Needs Me", () => {
+    const href = "?view=activity&back=view%3Dinbox";
+    expect(readLocation(href).back).toEqual(readLocation("?view=inbox"));
+    expect(hrefFor(readLocation(href))).toBe(href);
+  });
+
+  it("has no back when back names any other view", () => {
+    expect(readLocation("?view=activity&back=view%3Dusage").back).toBeUndefined();
   });
 });

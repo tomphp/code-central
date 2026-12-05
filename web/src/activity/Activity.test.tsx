@@ -39,7 +39,7 @@ describe("opening the Activity view from the Inbox", () => {
 
   it("links on All Projects when the sidebar has none chosen", async () => {
     await renderApp((await projects()).w,"/?view=inbox");
-    expect(within(nav()).getByRole("link", { name: "Activity" })).toHaveAttribute("href", "?view=activity");
+    expect(within(nav()).getByRole("link", { name: "Activity" })).toHaveAttribute("href", "?view=activity&back=view%3Dinbox");
   });
 });
 
