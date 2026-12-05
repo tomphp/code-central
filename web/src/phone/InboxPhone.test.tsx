@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { STATES } from "../api/types";
 import { world, renderApp, list, params, requirements } from "../inbox/Inbox.testutil";
+import { storedList } from "../inbox/rememberedList";
 import { settle } from "../worldTesting";
 import { atPhoneWidth } from "./phoneLayoutTesting";
 
@@ -37,6 +38,14 @@ describe("the Inbox on a phone", () => {
   it("has a lists strip: Needs Me, All Tickets, the States, then Specs", async () => {
     await openInbox();
     expect(filterLabels("Lists")).toEqual(["Needs Me", "All Tickets", ...STATES, "Specs"]);
+  });
+
+  it("keeps the list picked in the strip, Specs too", async () => {
+    await openInbox();
+    await userEvent.click(within(strip("Lists")).getByRole("button", { name: /^Specs/ }));
+    expect(storedList()).toEqual({ list: "requirements" });
+    await userEvent.click(within(strip("Lists")).getByRole("button", { name: /^All Tickets/ }));
+    expect(storedList()).toEqual({ list: "tickets" });
   });
 
   it("scopes to a Project and shows a list on a tap", async () => {

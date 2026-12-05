@@ -128,7 +128,7 @@ describe("opening and leaving the CI view", () => {
     await renderApp(await world(),"/?view=inbox");
     expect(within(nav()).getByRole("link", { name: "CI" })).toHaveAttribute(
       "href",
-      "?view=ci",
+      "?view=ci&back=view%3Dinbox",
     );
     await userEvent.click(within(nav()).getByRole("link", { name: "CI" }));
     expect(scope()).toHaveTextContent("All Projects");

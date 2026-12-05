@@ -4,6 +4,7 @@
 import type { MouseEvent } from "react";
 import type { ProjectRow } from "../api/types";
 import { clickTo, hrefFor, type UiLocation } from "../url";
+import { rememberedListPatch } from "../inbox/rememberedList";
 import { ViewHeader } from "../controls/ViewHeader";
 import { CISection } from "./CISection";
 import { FactoriesSection } from "./FactoriesSection";
@@ -54,7 +55,7 @@ export function ProjectOptions({
   navigate,
 }: ProjectOptionsProps) {
   const project = projects?.find((p) => p.key === key);
-  const back: UiLocation = { view: "inbox", project: project?.key };
+  const back: UiLocation = { view: "inbox", ...rememberedListPatch({ view: "project-options", project: project?.key }) };
 
   return (
     <main aria-label="Project Options" className="view-shell">
