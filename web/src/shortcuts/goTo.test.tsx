@@ -103,8 +103,13 @@ describe("the go-to keys", () => {
 describe("the keys are ignored", () => {
   it("while typing in a text field", async () => {
     await renderApp(await world(), "/?view=inbox&project=acme&list=tickets");
-    await userEvent.click(screen.getByLabelText("Ticket ID"));
-    await unmoved(() => userEvent.keyboard("gb"));
+    const box = document.body.appendChild(document.createElement("input"));
+    try {
+      await userEvent.click(box);
+      await unmoved(() => userEvent.keyboard("gb"));
+    } finally {
+      box.remove();
+    }
   });
 
   it("while the Focus popup is open", async () => {

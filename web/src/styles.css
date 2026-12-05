@@ -646,7 +646,6 @@ a.link-badge:hover { text-decoration: underline; }
 .st-done { --st: var(--st-done); }
 .st-cancelled { --st: var(--st-cancelled); }
 .bs-toggle-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--bg, var(--surface-2)); border-bottom: 1px solid var(--border); }
-.bs-search { flex: 1 1 100%; font-size: 13px; }
 .bs-toggle { flex: none; display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--surface); }
 .bs-toggle button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12.5px; padding: 4px 12px; cursor: pointer; white-space: nowrap; }
 .bs-toggle button + button { border-left: 1px solid var(--border); }
