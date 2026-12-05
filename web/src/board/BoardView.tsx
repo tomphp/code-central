@@ -24,6 +24,9 @@ import { useNeedsMe } from "../needsme/context";
 import type { NeedsMe, PopupKind } from "../needsme/model";
 import { useIdKind } from "../idLinks";
 import { NewSplit } from "../requirement/NewSplit";
+import { PhoneHead } from "../phone/PhoneHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import { backPatch } from "../inbox/rememberedList";
 import { TicketCard } from "../ticket/TicketCard";
@@ -51,6 +54,7 @@ export interface BoardViewProps {
 
 export function BoardView({ now, data, loc, navigate, onFocusPopupGone }: BoardViewProps) {
   const api = useApi();
+  const onPhone = usePhoneLayout();
   const { note, say } = useNote();
   const projects = data?.projects ?? [];
   const hidden = hiddenColumns(loc.hide);
@@ -97,53 +101,69 @@ export function BoardView({ now, data, loc, navigate, onFocusPopupGone }: BoardV
       return next;
     });
 
+  const controls = (
+    <>
+      <ToggleGroup
+        label="Group the board"
+        options={[
+          { value: "ticket", label: "Ticket" },
+          { value: "spec", label: "Spec" },
+        ]}
+        value={grouping}
+        onChange={(g) => {
+          storeGroup(g);
+          navigate({ group: g === "spec" ? "spec" : undefined });
+        }}
+      />
+      <ColumnsMenu
+        hidden={hidden}
+        needsMe={needsMe}
+        onNeedsMe={(on) => {
+          storeNeedsMe(on);
+          navigate({ needs: on });
+        }}
+        onChange={(hide) => {
+          storeHidden(hide);
+          navigate({ hide });
+        }}
+      />
+    </>
+  );
+  const newSplit = (
+    <div className="board-new">
+      <NewSplit
+        variant="plain"
+        projects={projects.filter((p) => !p.archived)}
+        project={scope}
+        onSubmitted={({ kind }) => say(`${kind} added`)}
+      />
+    </div>
+  );
+
   return (
     <OneProject.Provider value={!!scope}>
       <main aria-label="Board" className="board">
-        <ViewHeader
-          title="Board"
-          left={<ProjectPicker projects={projects} value={scope} withoutAll={sole} onChange={(project) => navigate({ project })} />}
-          right={
-            <>
-              <ToggleGroup
-                label="Group the board"
-                options={[
-                  { value: "ticket", label: "Ticket" },
-                  { value: "spec", label: "Spec" },
-                ]}
-                value={grouping}
-                onChange={(g) => {
-                  storeGroup(g);
-                  navigate({ group: g === "spec" ? "spec" : undefined });
-                }}
-              />
-              <ColumnsMenu
-                hidden={hidden}
-                needsMe={needsMe}
-                onNeedsMe={(on) => {
-                  storeNeedsMe(on);
-                  navigate({ needs: on });
-                }}
-                onChange={(hide) => {
-                  storeHidden(hide);
-                  navigate({ hide });
-                }}
-              />
-              <span className="board-sep" />
-              <div className="board-new">
-                <NewSplit
-                  variant="plain"
-                  projects={projects.filter((p) => !p.archived)}
-                  project={scope}
-                  onSubmitted={({ kind }) => say(`${kind} added`)}
-                />
-              </div>
-              <Button  onClick={() => navigate(backPatch(loc))}>
-                Back to the Inbox
-              </Button>
-            </>
-          }
-        />
+        {onPhone ? (
+          <PhoneHead
+            title="Board"
+            action={newSplit}
+            picker={<ProjectPickerButton projects={projects} project={scope} navigate={navigate} />}
+            controls={{ label: "Board controls", content: controls }}
+          />
+        ) : (
+          <ViewHeader
+            title="Board"
+            left={<ProjectPicker projects={projects} value={scope} withoutAll={sole} onChange={(project) => navigate({ project })} />}
+            right={
+              <>
+                {controls}
+                <span className="board-sep" />
+                {newSplit}
+                <Button onClick={() => navigate(backPatch(loc))}>Back to the Inbox</Button>
+              </>
+            }
+          />
+        )}
         {note && (
           <p role="status" className="board-note">
             {note}
