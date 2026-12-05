@@ -1,7 +1,7 @@
 // Focus Mode's body: its layout, from the session it is given. The header
 // names the Project in scope, says how many Focus Items are left and holds
-// + New ▾ and Exit; on the phone the Tab bar replaces Exit and the Project
-// picker button the Project's name, sticky at the top; under it, the
+// + New ▾ and Exit; on the phone it is the Phone head, where the Tab bar
+// replaces Exit and the Project picker button the Project's name; under it, the
 // session's note, then the Focus Item on screen, or All clear (or the
 // dashboard in its place), or the offer to go through the skipped ones
 // again, or Loading… while there is nothing yet.
@@ -20,6 +20,7 @@ import { ViewHeader } from "../controls/ViewHeader";
 import { OneProject } from "../inbox/ShortId";
 import type { InboxData } from "../live";
 import { NewSplit } from "../requirement/NewSplit";
+import { PhoneHead } from "../phone/PhoneHead";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import type { UiLocation } from "../url";
@@ -56,42 +57,51 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
   const project = data?.projects.find((p) => p.key === scope);
   const { item } = session;
   const onPhone = usePhoneLayout();
+  const remaining = data && !session.clear && <Count n={session.remaining} of="left" />;
+  // Submitting goes nowhere: whatever is on screen stays, skips and all,
+  // with a note on every screen.
+  const newSplit = (
+    <div className="focus-new">
+      <NewSplit
+        variant="plain"
+        projects={data?.projects.filter((p) => !p.archived) ?? []}
+        project={scope}
+        onSubmitted={({ kind }) => session.say(`${kind} added`)}
+      />
+    </div>
+  );
 
   return (
     <OneProject.Provider value={!!scope}>
     <main aria-label="Focus Mode" className="focus">
-      <ViewHeader
-        title="Focus"
-        left={
-          <>
-            {onPhone ? (
-              <ProjectPickerButton projects={data?.projects ?? []} project={scope} navigate={navigate} />
-            ) : (
-              scope && (
+      {onPhone ? (
+        <PhoneHead
+          title="Focus"
+          titleExtra={remaining}
+          action={newSplit}
+          picker={<ProjectPickerButton projects={data?.projects ?? []} project={scope} navigate={navigate} />}
+        />
+      ) : (
+        <ViewHeader
+          title="Focus"
+          left={
+            <>
+              {scope && (
                 <span className="focus-project">
                   <ProjectName name={project?.display_name ?? scope} projectKey={scope} />
                 </span>
-              )
-            )}
-            {data && !session.clear && <Count n={session.remaining} of="left" />}
-          </>
-        }
-        right={
-          <>
-            {/* Submitting goes nowhere: whatever is on screen stays, skips and
-                all, with a note on every screen. */}
-            <div className="focus-new">
-              <NewSplit
-                variant="plain"
-                projects={data?.projects.filter((p) => !p.archived) ?? []}
-                project={scope}
-                onSubmitted={({ kind }) => session.say(`${kind} added`)}
-              />
-            </div>
-            {!onPhone && <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>}
-          </>
-        }
-      />
+              )}
+              {remaining}
+            </>
+          }
+          right={
+            <>
+              {newSplit}
+              <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>
+            </>
+          }
+        />
+      )}
       <div className="focus-note-slot">
         {session.note && (
           <p role="status" className="focus-note">

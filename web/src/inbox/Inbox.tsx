@@ -27,7 +27,7 @@ import { ActivityLink } from "../activity/ActivityLink";
 import { BoardLink } from "../board/BoardLink";
 import { SidebarTop, type SidebarTopProps } from "./SidebarTop";
 import { NewSplit } from "../requirement/NewSplit";
-import { BackBar, InboxHead } from "../phone/InboxHead";
+import { BackBar, PhoneHead } from "../phone/PhoneHead";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { ArchivedProjects, ProjectFilter } from "./Projects";
 import { AllTicketsBySpec, AllTicketsByTicket } from "./AllTickets";
@@ -231,20 +231,28 @@ export function Inbox({
   const phoneTop = open ? (
     <BackBar onBack={() => navigate({ ticket: undefined, requirement: undefined })} />
   ) : (
-    <InboxHead
-      newButton={<NewSplit variant="primary" {...newProps} />}
-      projects={projectFilters}
-      lists={
-        <>
-          {listFilters}
-          <FilterButton
-            on={loc.list === "requirements"}
-            label="Specs"
-            count={listed.length}
-            onClick={() => navigate({ list: "requirements", state: undefined })}
-          />
-        </>
+    <PhoneHead
+      title="Code Central"
+      action={<NewSplit variant="primary" {...newProps} />}
+      picker={
+        <div className="phone-strip" role="group" aria-label="Projects">
+          {projectFilters}
+        </div>
       }
+      controls={{
+        label: "Lists",
+        content: (
+          <>
+            {listFilters}
+            <FilterButton
+              on={loc.list === "requirements"}
+              label="Specs"
+              count={listed.length}
+              onClick={() => navigate({ list: "requirements", state: undefined })}
+            />
+          </>
+        ),
+      }}
     />
   );
 

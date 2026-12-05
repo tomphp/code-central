@@ -49,7 +49,7 @@ The short, permanent name that identifies a Project to anything connecting to Co
 _Avoid_: Slug, Project ID
 
 **Project picker**:
-The Projects menu at the top left of the Board, Activity, CI and Usage views. It lists All Projects, the current Projects, then the Archived ones under a heading, each with its Factory Status dot and Project ribbon. The Project picker popup lists the same from the keyboard.
+The desktop's Projects menu at the top left of the Board, Activity, CI and Usage views. It lists All Projects, the current Projects, then the Archived ones under a heading, each with its Factory Status dot and Project ribbon. The Project picker popup lists the same from the keyboard. On the phone those views use the Project picker button instead.
 _Avoid_: project selector, project dropdown
 
 **Project picker popup**:
@@ -57,7 +57,7 @@ The popup that `p` opens on any view that has a Project scope. It lists what the
 _Avoid_: project switcher, project selector
 
 **Project picker button**:
-The phone's way to the Project picker popup: a full-width button under a view's head naming the Project in scope, or All Projects, with its Project ribbon. Tapping it opens the Project picker popup.
+The phone's way to the Project picker popup: a full-width button in the Phone head of every view with a Project scope, naming the Project in scope, or All Projects, with its Project ribbon. Tapping it opens the Project picker popup, which leaves out All Projects while there is a Sole Project, and always on Project Options.
 _Avoid_: project bar, project chip
 
 **Project ribbon**:
@@ -775,12 +775,16 @@ _Avoid_: Zen mode, queue view
 The phone's bottom navigation, on every view: Focus (with the Needs Me count), Inbox and More, a full-screen sheet of the other views.
 _Avoid_: bottom nav, footer
 
+**Phone head**:
+The head at the top of every full-page view on the phone. It has a title row (the view's title, and its + New where it has one), then the Project picker button on views with a Project scope, then a Controls row for the view's own controls. It is sticky.
+_Avoid_: mobile header, page header
+
 **Inbox head**:
-The phone's Inbox head, in place of the rail: the title and + New, then two strips that scroll sideways, the Projects (each with its Factory Status dot and count) and the lists (Needs Me, All Tickets, the States, Specs).
+The Inbox's Phone head, in place of the rail: its title is "Inbox" with + New, it has the Project picker button, and its Controls row is the Lists strip (Needs Me, All Tickets, the States, Specs), which scrolls sideways.
 _Avoid_: header, filter bar
 
 **Back bar**:
-The sticky ← Back bar that, on the phone, takes the Inbox's head while a Ticket or Spec is open; Back returns to the list it was opened from.
+The sticky ← Back bar that, on the phone, takes the place of the Inbox's Phone head while a Ticket or Spec is open; Back returns to the list it was opened from.
 _Avoid_: back button, breadcrumb
 
 **Focus Item**:
@@ -804,7 +808,7 @@ The Project setting naming which Needs Me reasons are Focus Items for that Proje
 _Avoid_: focus filter, muted kinds
 
 **Activity Dashboard**:
-What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button. Its Count blocks show how many Tickets are Ready and In Progress, and the In Progress Tickets are listed below them, each entry showing its Ticket's Short ID, its title clamped to 2 lines, and its latest Session Event. A Stage Ticket's entry shows its Requirement's title (its own title until the Inbox data holds the Requirement) with the Stage badge showing the Stage's title. On the phone an entry's title is the whole first line, the Short ID, Stage badge, CI badge and Project name (in All Projects) share one line below it, and the latest Session Event is below that. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running Count block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link; its title is clamped to 2 lines as an In Progress entry's is. A count pulses when it changes, and an entry pulses when its Ticket changes.
+What Focus Mode shows when nothing needs the human, unless the human has chosen All clear. The Inbox's Activity link, in its Admin section, also opens it in a view of its own, whatever needs the human, for the Project the Inbox has chosen (All Projects when none) and with the Project picker and a Back button; on the phone that view has the Phone head instead, with no Back button. Its Count blocks show how many Tickets are Ready and In Progress, and the In Progress Tickets are listed below them, each entry showing its Ticket's Short ID, its title clamped to 2 lines, and its latest Session Event. A Stage Ticket's entry shows its Requirement's title (its own title until the Inbox data holds the Requirement) with the Stage badge showing the Stage's title. On the phone an entry's title is the whole first line, the Short ID, Stage badge, CI badge and Project name (in All Projects) share one line below it, and the latest Session Event is below that. When a Project in its scope that isn't Archived has CI Tracking on, a CI Running Count block also counts the CI Runs still going that count towards a Ticket's CI result, and a CI Running list below the In Progress Tickets lists them, or says "No CI Runs running.". Each entry shows the run's workflow, Ticket (as its Short ID), branch, short commit, its status as a badge, as every CI Run display does, and how long it has been going, opens its Ticket in the Inbox and carries the run's GitHub link; its title is clamped to 2 lines as an In Progress entry's is. A count pulses when it changes, and an entry pulses when its Ticket changes.
 _Avoid_: Status board, overview, monitor
 
 **Count block**:
