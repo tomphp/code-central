@@ -1,7 +1,7 @@
 // Focus Mode's body: its layout, from the session it is given. The header
 // names the Project in scope, says how many Focus Items are left and holds
-// + New ▾ and Exit; on the phone it is the Phone head, where the Tab bar
-// replaces Exit and the Project picker button the Project's name; under it, the
+// + New ▾ and Exit. On the phone it is the Phone head, with the Project
+// picker button and no Exit, as the Tab bar leaves Focus. Under it, the
 // session's note, then the Focus Item on screen, or All clear (or the
 // dashboard in its place), or the offer to go through the skipped ones
 // again, or Loading… while there is nothing yet.

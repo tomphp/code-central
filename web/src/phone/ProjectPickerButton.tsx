@@ -15,8 +15,8 @@ export interface ProjectPickerButtonProps {
   projects: ProjectRow[];
   // project is the Project in scope, undefined for All Projects.
   project?: string;
-  // withoutAll leaves All Projects out of the popup, or offers it when
-  // false; left out, All Projects is left out while there is a Sole Project.
+  // withoutAll says whether the popup leaves out All Projects; unset, it
+  // does while there is a Sole Project.
   withoutAll?: boolean;
   navigate(patch: Partial<UiLocation>): void;
 }

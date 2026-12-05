@@ -1,14 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ProjectRow } from "../api/types";
+import { projectRow } from "../controls/projectRowTesting";
 import { ProjectScopeContext } from "../projectScope";
 import { ProjectPickerButton } from "./ProjectPickerButton";
 
-const project = (key: string, display_name: string) =>
-  ({ key, display_name, archived: false, factory_status: { status: "offline", factories: [] } }) as unknown as ProjectRow;
-
-const projects = [project("acme", "Acme"), project("beta", "Beta")];
+const projects = [projectRow("acme", "Acme"), projectRow("beta", "Beta")];
 
 async function openWith(sole: boolean, withoutAll?: boolean) {
   render(

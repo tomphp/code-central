@@ -1,13 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { FactoryStatusName, ProjectRow } from "../api/types";
 import { ProjectPickerPopup } from "./ProjectPickerPopup";
+import { projectRow as project } from "./projectRowTesting";
 
 const meta = { title: "Controls/Project picker popup" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const project = (key: string, display_name: string, status: FactoryStatusName, archived = false) =>
-  ({ key, display_name, archived, factory_status: { status, factories: [] } }) as unknown as ProjectRow;
 
 const projects = [
   project("web", "Web app", "online"),
