@@ -91,7 +91,6 @@
   html .board .phone-strip .bs-toggle button { min-height: var(--control-h); padding: 0 14px; color: var(--rail-muted); }
   html .board .phone-strip .bs-toggle button + button { border-left-color: color-mix(in srgb, var(--rail-text) 30%, transparent); }
   html .board .phone-strip .bs-toggle button[aria-pressed="true"] { background: #f4f2ec; color: #12224a; }
-  html .board .phone-strip .popover-wrap > .btn { min-height: var(--control-h); }
   html .map-body { flex-direction: column; align-items: stretch; }
   html .ticket-controls, html .ticket-controls > *, html .ticket-controls .auto-accept-row, html .ticket-controls .model-choice-row { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
   html .ticket-control, html .ticket-controls .model-choice-row form { flex-wrap: wrap; }

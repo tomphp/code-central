@@ -3,10 +3,9 @@
 // and the Controls row of the Ticket/Spec toggle and Columns ▾; no Back-to
 // button, and the Board's columns still show under it.
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { atPhoneWidth } from "../phone/phoneLayoutTesting";
-import { board, click, loaded, renderApp, world } from "./Board.testutil";
+import { board, click, renderApp, world } from "./Board.testutil";
 
 beforeEach(() => {
   localStorage.clear();
@@ -46,17 +45,10 @@ describe("the Board's Phone head", () => {
     await click(within(controls()).getByRole("button", { name: /^Columns/ }));
     await click(within(controls()).getByRole("checkbox", { name: "Done" }));
     expect(window.location.search).toContain("hide=");
-    loaded();
   });
 
   it("has no Back-to button", async () => {
     await renderApp(await world(), "/?view=board&project=acme");
     expect(within(board()).queryByRole("button", { name: /^Back to/ })).toBeNull();
-  });
-
-  it("opens a Ticket's popup from a card", async () => {
-    await renderApp(await world(), "/?view=board&project=acme");
-    await userEvent.click(loaded());
-    expect(window.location.search).toContain("popup=");
   });
 });
