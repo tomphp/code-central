@@ -15,12 +15,15 @@ export interface ProjectPickerButtonProps {
   projects: ProjectRow[];
   // project is the Project in scope, undefined for All Projects.
   project?: string;
+  // withoutAll says whether the popup leaves out All Projects; unset, it
+  // does while there is a Sole Project.
+  withoutAll?: boolean;
   navigate(patch: Partial<UiLocation>): void;
 }
 
 // ProjectPickerButton names the Project in scope and opens the Project
 // picker popup, whose choice navigates the view to that Project.
-export function ProjectPickerButton({ projects, project, navigate }: ProjectPickerButtonProps) {
+export function ProjectPickerButton({ projects, project, withoutAll, navigate }: ProjectPickerButtonProps) {
   const [open, setOpen] = useState(false);
   const { sole } = useProjectScope();
   const name = project ? (projects.find((p) => p.key === project)?.display_name ?? project) : "All Projects";
@@ -36,7 +39,7 @@ export function ProjectPickerButton({ projects, project, navigate }: ProjectPick
         <ProjectPickerPopup
           projects={projects}
           value={project}
-          withoutAll={sole}
+          withoutAll={withoutAll ?? sole}
           onClose={() => setOpen(false)}
           onChoose={(key) => {
             setOpen(false);

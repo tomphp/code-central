@@ -27,7 +27,8 @@ import { ActivityLink } from "../activity/ActivityLink";
 import { BoardLink } from "../board/BoardLink";
 import { SidebarTop, type SidebarTopProps } from "./SidebarTop";
 import { NewSplit } from "../requirement/NewSplit";
-import { BackBar, InboxHead } from "../phone/InboxHead";
+import { BackBar, PhoneHead } from "../phone/PhoneHead";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { ArchivedProjects, ProjectFilter } from "./Projects";
 import { AllTicketsBySpec, AllTicketsByTicket } from "./AllTickets";
@@ -236,20 +237,24 @@ export function Inbox({
   const phoneTop = open ? (
     <BackBar onBack={() => navigate({ ticket: undefined, requirement: undefined })} />
   ) : (
-    <InboxHead
-      newButton={<NewSplit variant="primary" {...newProps} />}
-      projects={projectFilters}
-      lists={
-        <>
-          {listFilters}
-          <FilterButton
-            on={loc.list === "requirements"}
-            label="Specs"
-            count={listed.length}
-            onClick={() => chooseList({ list: "requirements" })}
-          />
-        </>
-      }
+    <PhoneHead
+      title="Inbox"
+      action={<NewSplit variant="primary" {...newProps} />}
+      picker={<ProjectPickerButton projects={projects} project={scope} navigate={navigate} />}
+      controls={{
+        label: "Lists",
+        content: (
+          <>
+            {listFilters}
+            <FilterButton
+              on={loc.list === "requirements"}
+              label="Specs"
+              count={listed.length}
+              onClick={() => chooseList({ list: "requirements" })}
+            />
+          </>
+        ),
+      }}
     />
   );
 

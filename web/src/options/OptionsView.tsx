@@ -9,6 +9,7 @@ import type { ApiError, Options } from "../api/types";
 import { returnViewOf, type UiLocation } from "../url";
 import { Button } from "../controls/Button";
 import type { PushWindow } from "../phone/push";
+import { PhoneHead } from "../phone/PhoneHead";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { PhoneSection } from "./PhoneSection";
 import "./options.css";
@@ -104,12 +105,16 @@ export function OptionsView({ api, options, loc, navigate, pushWindow, now }: Op
   const shownError = error ?? (!shown ? options.error : undefined);
   return (
     <main aria-label="Options" className="options view-shell">
-      <header className="options-head">
-        <h1>Options</h1>
-        <Button className="options-back" onClick={() => navigate({ view: back })}>
-          {back === "focus" ? "Back to Focus Mode" : "Back to the Inbox"}
-        </Button>
-      </header>
+      {onPhone ? (
+        <PhoneHead title="Options" />
+      ) : (
+        <header className="options-head">
+          <h1>Options</h1>
+          <Button className="options-back" onClick={() => navigate({ view: back })}>
+            {back === "focus" ? "Back to Focus Mode" : "Back to the Inbox"}
+          </Button>
+        </header>
+      )}
       <div className="options-body">
         {shownError && (
           <p role="alert" className="warning">

@@ -15,6 +15,9 @@ import type { InboxData } from "../live";
 import type { UiLocation } from "../url";
 import { backPatch } from "../inbox/rememberedList";
 import { Button } from "../controls/Button";
+import { PhoneHead } from "../phone/PhoneHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import "../focus/focus.css";
 
 export interface ActivityViewProps {
@@ -28,18 +31,19 @@ export interface ActivityViewProps {
 export function ActivityView({ api, now, data, loc, navigate }: ActivityViewProps) {
   const { project, sole } = useProjectScope();
   const projects: ProjectRow[] = data?.projects ?? [];
+  const onPhone = usePhoneLayout();
 
   return (
     <main aria-label="Activity" className="activity view-shell">
-      <ViewHeader
-        title="Activity"
-        left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
-        right={
-          <Button  onClick={() => navigate(backPatch(loc))}>
-            {backLabel(loc)}
-          </Button>
-        }
-      />
+      {onPhone ? (
+        <PhoneHead title="Activity" picker={<ProjectPickerButton projects={projects} project={project} navigate={navigate} />} />
+      ) : (
+        <ViewHeader
+          title="Activity"
+          left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
+          right={<Button onClick={() => navigate(backPatch(loc))}>{backLabel(loc)}</Button>}
+        />
+      )}
       {data ? <ActivityDashboard api={api} now={now} data={data} loc={loc} navigate={navigate} /> : <Loading />}
     </main>
   );

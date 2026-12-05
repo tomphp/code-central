@@ -6,6 +6,9 @@ import type { ProjectRow } from "../api/types";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import { rememberedListPatch } from "../inbox/rememberedList";
 import { ViewHeader } from "../controls/ViewHeader";
+import { PhoneHead } from "../phone/PhoneHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import { CISection } from "./CISection";
 import { FactoriesSection } from "./FactoriesSection";
 import { AzureBoardsSection } from "./AzureBoardsSection";
@@ -54,19 +57,27 @@ export function ProjectOptions({
   project: key,
   navigate,
 }: ProjectOptionsProps) {
+  const onPhone = usePhoneLayout();
   const project = projects?.find((p) => p.key === key);
   const back: UiLocation = { view: "inbox", ...rememberedListPatch({ view: "project-options", project: project?.key }) };
 
   return (
     <main aria-label="Project Options" className="view-shell">
-      <ViewHeader
-        title={project ? `${project.display_name}: Project Options` : "Project Options"}
-        right={
-          <a className="btn" href={hrefFor(back)} onClick={clickTo(navigate, back)}>
-            Back to the inbox
-          </a>
-        }
-      />
+      {onPhone ? (
+        <PhoneHead
+          title="Project Options"
+          picker={<ProjectPickerButton projects={projects ?? []} project={key} withoutAll navigate={navigate} />}
+        />
+      ) : (
+        <ViewHeader
+          title={project ? `${project.display_name}: Project Options` : "Project Options"}
+          right={
+            <a className="btn" href={hrefFor(back)} onClick={clickTo(navigate, back)}>
+              Back to the inbox
+            </a>
+          }
+        />
+      )}
       <div className="project-options">
       {!projects ? (
         <p className="empty">Loading…</p>

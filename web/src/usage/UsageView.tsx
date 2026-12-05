@@ -32,6 +32,9 @@ import { backLabel } from "../controls/backLabel";
 import { projectName } from "../controls/ProjectName";
 import "./usage.css";
 import { Select } from "../controls/Select";
+import { PhoneHead } from "../phone/PhoneHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 
 export interface UsageViewProps {
   // projects are every Project, Archived ones too, for the scope picker.
@@ -51,28 +54,38 @@ export function UsageView({ projects = [], loc, navigate, now }: UsageViewProps)
   const storage = useStorage(tab === "storage");
   const [sort, setSort] = useState(DEFAULT_SORT);
   const scopeName = project ? projectName(projects, project) : "All Projects";
+  const onPhone = usePhoneLayout();
+  const rangeSelect = (
+    <label>
+      <span className="view-picker-label">Range</span>
+      <Select
+        value={String(days)}
+        onChange={(v) => navigate({ days: Number(v) as UsageDays })}
+        options={USAGE_DAYS.map((d) => ({ value: String(d), label: `Last ${d} days` }))}
+      />
+    </label>
+  );
 
   return (
     <main aria-label="Usage" className="usage view-shell">
-      <ViewHeader
-        title="Usage"
-        left={
-          <>
-            <ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />
-            {tab !== "storage" && (
-              <label>
-                <span className="view-picker-label">Range</span>
-                <Select
-                  value={String(days)}
-                  onChange={(v) => navigate({ days: Number(v) as UsageDays })}
-                  options={USAGE_DAYS.map((d) => ({ value: String(d), label: `Last ${d} days` }))}
-                />
-              </label>
-            )}
-          </>
-        }
-        right={<Button onClick={() => navigate(backPatch(loc))}>{backLabel(loc)}</Button>}
-      />
+      {onPhone ? (
+        <PhoneHead
+          title="Usage"
+          picker={<ProjectPickerButton projects={projects} project={project} navigate={navigate} />}
+          controls={tab !== "storage" ? { label: "Range", content: rangeSelect } : undefined}
+        />
+      ) : (
+        <ViewHeader
+          title="Usage"
+          left={
+            <>
+              <ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />
+              {tab !== "storage" && rangeSelect}
+            </>
+          }
+          right={<Button onClick={() => navigate(backPatch(loc))}>{backLabel(loc)}</Button>}
+        />
+      )}
       <UsageBody
         data={usage.data}
         error={usage.error?.message}

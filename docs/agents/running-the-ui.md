@@ -43,6 +43,6 @@ It ends with the line to Read:
 phone http://127.0.0.1:7864/?view=board&project=demo -> /tmp/ui-1464.png
 ```
 
-Then Read the PNG. It builds the binary with the UI from your working tree, starts the demo store (above) on a scratch `PORT` (default 7802, never 7733), screenshots, and stops the service. `VIEWPORT` is `phone` (390×844, touch, 2× scale) or `desktop` (1280×800, the default); `VIEW` is the path and query to open (default the demo Project's Board); `OUT` defaults to `/tmp/ui.png`. Pick a spare `PORT` per session, as for `make demo-store`. The script drives `web/node_modules/playwright-core` with the installed Chrome unless `PLAYWRIGHT_CHANNEL` says otherwise (`make e2e` installs Chromium for that).
+Then Read the PNG. It builds the binary with the UI from your working tree, starts the demo store (above) on a scratch `PORT` (default 7802, never 7733), screenshots, and stops the service. `VIEWPORT` is `phone` (390×844, touch, 2× scale; `WIDTH=320` in the environment narrows it) or `desktop` (1280×800, the default); `VIEW` is the path and query to open (default the demo Project's Board); `OUT` defaults to `/tmp/ui.png`. Pick a spare `PORT` per session, as for `make demo-store`. The script drives `web/node_modules/playwright-core` with the installed Chrome unless `PLAYWRIGHT_CHANNEL` says otherwise (`make e2e` installs Chromium for that).
 
 To click around first, or to look at your own seed data, write your own Playwright script against a `make demo-store` service instead.

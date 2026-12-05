@@ -19,6 +19,9 @@ import { useCIOverview } from "../live";
 import { clickTo, hrefFor, type UiLocation } from "../url";
 import { backPatch } from "../inbox/rememberedList";
 import { Button } from "../controls/Button";
+import { PhoneHead } from "../phone/PhoneHead";
+import { usePhoneLayout } from "../phone/phoneLayout";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import { CIRunEntry, runKey } from "./CIRunEntry";
 import "./ci.css";
 
@@ -33,18 +36,19 @@ export interface CIViewProps {
 export function CIView({ now, projects = [], loc, navigate }: CIViewProps) {
   const { project, sole, resolved } = useProjectScope();
   const nameOf = (key: string) => projectName(projects, key);
+  const onPhone = usePhoneLayout();
 
   return (
     <main aria-label="CI" className="ci view-shell">
-      <ViewHeader
-        title="CI"
-        left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
-        right={
-          <Button  onClick={() => navigate(backPatch(loc))}>
-            {backLabel(loc)}
-          </Button>
-        }
-      />
+      {onPhone ? (
+        <PhoneHead title="CI" picker={<ProjectPickerButton projects={projects} project={project} navigate={navigate} />} />
+      ) : (
+        <ViewHeader
+          title="CI"
+          left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
+          right={<Button onClick={() => navigate(backPatch(loc))}>{backLabel(loc)}</Button>}
+        />
+      )}
       {/* Keyed by scope, so another scope starts from nothing and its first read doesn't pulse. */}
       <ScopedBody key={project ?? ""} now={now} resolved={resolved} project={project} projectName={nameOf} navigate={navigate} />
     </main>
