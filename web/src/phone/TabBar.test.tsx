@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { World } from "../api/core/core";
 import { focus, renderApp, settle, waiting } from "../focus/worldTesting";
+import { storeList } from "../inbox/rememberedList";
 import { atPhoneWidth } from "./phoneLayoutTesting";
 
 const tabBar = () => screen.getByRole("navigation", { name: "Tab bar" });
@@ -104,5 +105,23 @@ describe("the More sheet", () => {
 
     expect(screen.queryByRole("dialog", { name: "More" })).toBeNull();
     expect(within(screen.getByRole("dialog", { name: "Search" })).getByRole("combobox", { name: "Search" })).toHaveFocus();
+  });
+});
+
+describe("the Inbox tab and the Remembered list", () => {
+  it("links to the Remembered list from another view, in the Project in scope, with nothing selected", async () => {
+    storeList({ list: "tickets" });
+    const w = await atPhone("/?view=focus&project=acme");
+    expect(tab("Inbox")).toHaveAttribute("href", "?view=inbox&project=acme&list=tickets");
+    await tap(w, tab("Inbox"));
+    expect(params().get("list")).toBe("tickets");
+  });
+
+  it("leaves the Inbox as it is, with a Ticket open", async () => {
+    storeList({ list: "tickets" });
+    const w = await atPhone("/?view=inbox&project=acme&state=Ready&ticket=acme-2");
+    await tap(w, tab("Inbox"));
+    expect(params().get("state")).toBe("Ready");
+    expect(params().get("ticket")).toBe("acme-2");
   });
 });

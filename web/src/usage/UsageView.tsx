@@ -24,6 +24,7 @@ import { ViewHeader } from "../controls/ViewHeader";
 import { sessionKey, USAGE_DAYS, type ProjectRow, type UsageDays } from "../api/types";
 import { useStorage, useUsage } from "../live";
 import { USAGE_TABS, type UiLocation } from "../url";
+import { backPatch } from "../inbox/rememberedList";
 import { SessionPopup } from "./SessionPopup";
 import { DEFAULT_SORT, nextSort, UsageBody } from "./UsageBody";
 import { Button } from "../controls/Button";
@@ -70,7 +71,7 @@ export function UsageView({ projects = [], loc, navigate, now }: UsageViewProps)
             )}
           </>
         }
-        right={<Button onClick={() => navigate(loc.back ?? { view: "inbox" })}>{backLabel(loc)}</Button>}
+        right={<Button onClick={() => navigate(backPatch(loc))}>{backLabel(loc)}</Button>}
       />
       <UsageBody
         data={usage.data}

@@ -1,6 +1,6 @@
 // The Inbox's last grouping of a State list, kept per browser and shared
-// with the Board view. With newPreference.ts, the only place the UI touches
-// localStorage; where it is unavailable, By Ticket.
+// with the Board view. With newPreference.ts and rememberedList.ts, the only
+// places the UI touches localStorage; where it is unavailable, By Ticket.
 import { FINISHED, STATES, type State } from "../api/types";
 
 const KEY = "code-central.inbox.group";

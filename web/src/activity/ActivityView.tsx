@@ -13,6 +13,7 @@ import type { ProjectRow } from "../api/types";
 import { ActivityDashboard } from "../focus/ActivityDashboard";
 import type { InboxData } from "../live";
 import type { UiLocation } from "../url";
+import { backPatch } from "../inbox/rememberedList";
 import { Button } from "../controls/Button";
 import "../focus/focus.css";
 
@@ -34,7 +35,7 @@ export function ActivityView({ api, now, data, loc, navigate }: ActivityViewProp
         title="Activity"
         left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
         right={
-          <Button  onClick={() => navigate(loc.back ?? { view: "inbox" })}>
+          <Button  onClick={() => navigate(backPatch(loc))}>
             {backLabel(loc)}
           </Button>
         }

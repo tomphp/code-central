@@ -56,6 +56,8 @@ Code Central admits requests for the Tailnet Address only from the Tailscale log
 
 With the Tailnet line on, the **Tailnet** block in Options on the laptop shows the address and a QR code. Scan it with the phone's camera and open the link in **Safari**: installing and turning on Push work only from the Home Screen app that Safari adds.
 
+The Inbox tab in the bottom bar opens the list you last picked in the Inbox's Lists strip (Needs Me, All Tickets, a State or Specs), so coming back from Focus Mode or the Board lands where you left off. A link that names its own list, such as a notification's Ticket, opens what it names and doesn't change that.
+
 ## 6. Add it to the Home Screen
 
 In Safari, tap **Share**, then **Add to Home Screen**. Open Code Central from the new icon: it opens on Focus Mode without Safari's address bar.

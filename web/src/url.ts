@@ -10,7 +10,7 @@
 // range (none = 7), tab its open tab (none = Token usage, so tokens is left
 // out and an unknown tab reads as none), session_project, session and agent the
 // session open in its Session popup (agent none for a main session), and back
-// the query of the view it returns to (none = the Inbox),
+// the query of the view it returns to (none = the Remembered list),
 // or ?view=ci&project=<key>&back=<query> for the CI view, where project is
 // its scope (none = All Projects) and back as Usage's,
 // or ?view=activity&project=<key>&back=<query> for the Activity Dashboard
@@ -78,10 +78,6 @@ export interface UiLocation {
   back?: UiLocation;
 }
 
-// The view a bare address opens, and where Usage or the CI view opened
-// from it returns.
-const INBOX = "?view=inbox";
-
 export function readLocation(search: string): UiLocation {
   const q = new URLSearchParams(search);
   if (q.get("view") === "options") {
@@ -132,12 +128,13 @@ export function readLocation(search: string): UiLocation {
   };
 }
 
-// readBack is the view an address's back returns to: the Inbox unless it
-// names the Inbox, Focus Mode or the Activity view (the CI view's Back from
-// the dashboard's CI Running block).
-function readBack(q: URLSearchParams): UiLocation {
-  const back = readLocation(`?${q.get("back") ?? ""}`);
-  return back.view === "inbox" || back.view === "focus" || back.view === "activity" ? back : readLocation(INBOX);
+// readBack is the view an address's back returns to: the one it names, if
+// that is the Inbox, Focus Mode or the Activity view (the CI view's Back
+// from the dashboard's CI Running block), otherwise none.
+function readBack(q: URLSearchParams): UiLocation | undefined {
+  if (!q.has("back")) return undefined;
+  const back = readLocation(`?${q.get("back")}`);
+  return back.view === "inbox" || back.view === "focus" || back.view === "activity" ? back : undefined;
 }
 
 // Link is an in-app link: its href, and a click that navigates in place.
@@ -185,10 +182,9 @@ export function hrefFor(loc: UiLocation): string {
   return `?${q}`;
 }
 
-// withBack is q's address with loc's back, left out for the Inbox.
+// withBack is q's address with loc's back, if it has one.
 function withBack(q: URLSearchParams, loc: UiLocation): string {
-  const back = loc.back ? hrefFor(loc.back) : INBOX;
-  if (back !== INBOX) q.set("back", back.slice(1));
+  if (loc.back) q.set("back", hrefFor(loc.back).slice(1));
   return `?${q}`;
 }
 
