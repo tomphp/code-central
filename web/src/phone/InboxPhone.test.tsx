@@ -1,6 +1,7 @@
-// The Inbox at phone width: two sideways strips under a head with + New, and
-// an open Ticket or Spec taking the screen under a Back bar. Above the
-// breakpoint the rail and three panes are as they were.
+// The Inbox at phone width: a Phone head titled Inbox with + New, the Project
+// picker button and the Lists strip, and an open Ticket or Spec taking the
+// screen under a Back bar. Above the breakpoint the rail and three panes are
+// as they were.
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -16,8 +17,14 @@ const filterLabels = (name: string) => [...strip(name).querySelectorAll("button.
 const back = () => screen.getByRole("button", { name: "Back" });
 const projectButton = () => within(screen.getByRole("banner")).getByRole("button", { name: /^Project: / });
 
-async function chooseProject(w: World, name: RegExp) {
+async function openPicker(w: World) {
   await userEvent.click(projectButton());
+  await settle(w);
+  return within(screen.getByRole("listbox", { name: "Projects" }));
+}
+
+async function chooseProject(w: World, name: RegExp) {
+  await openPicker(w);
   await userEvent.click(within(screen.getByRole("listbox", { name: "Projects" })).getByRole("option", { name }));
   await settle(w);
 }
@@ -31,9 +38,12 @@ async function openInbox(path = "") {
 describe("the Inbox on a phone", () => {
   beforeEach(atPhoneWidth);
 
-  it("is titled Inbox, with + New ▾ and no Projects strip", async () => {
+  it("is a head titled Inbox with + New ▾, the Project picker button and the Lists strip, and no Projects strip", async () => {
     await openInbox();
-    expect(within(screen.getByRole("banner")).getByRole("heading", { level: 1, name: "Inbox" })).toBeInTheDocument();
+    const head = within(screen.getByRole("banner"));
+    expect(head.getByRole("heading", { level: 1, name: "Inbox" })).toBeInTheDocument();
+    expect(head.getByRole("button", { name: "New requirement" })).toBeInTheDocument();
+    expect(head.getByRole("group", { name: "Lists" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Projects" })).toBeNull();
   });
 
@@ -43,9 +53,8 @@ describe("the Inbox on a phone", () => {
   });
 
   it("lists each Project in the picker popup with its Factory Status dot and no count", async () => {
-    await openInbox();
-    await userEvent.click(projectButton());
-    const options = within(screen.getByRole("listbox", { name: "Projects" })).getAllByRole("option");
+    const w = await openInbox();
+    const options = (await openPicker(w)).getAllByRole("option");
     expect(options.map((o) => o.textContent?.replace("✓", ""))).toEqual(["All Projects", "Acme", "Beta"]);
     expect(options.flatMap((o) => within(o).queryAllByRole("img", { name: /^Factory Status/ }))).toHaveLength(2);
   });
@@ -54,8 +63,7 @@ describe("the Inbox on a phone", () => {
     const { w, s } = await startWorld("acme", "old");
     await s.human(`${s.projectPath("old")}/archive_project`, {});
     await renderApp(w, "/?view=inbox");
-    await userEvent.click(projectButton());
-    const archived = within(screen.getByRole("listbox", { name: "Projects" })).getByRole("group", { name: "Archived" });
+    const archived = (await openPicker(w)).getByRole("group", { name: "Archived" });
     expect(within(archived).getByRole("option", { name: /Old/ })).toBeInTheDocument();
   });
 
@@ -89,11 +97,6 @@ describe("the Inbox on a phone", () => {
     await chooseProject(w, /Beta/);
     expect(params().get("project")).toBe("beta");
     expect(params().get("state")).toBe("Ready");
-  });
-
-  it("shows no per-Project counts", async () => {
-    await openInbox();
-    expect(projectButton()).toHaveTextContent(/^All Projects$/);
   });
 
   it("shows no rail and no pane while nothing is open", async () => {
