@@ -4,7 +4,8 @@
 // sees each next Question from its top in Focus Mode and the Focus popup,
 // opens the Inbox strips and a Ticket under Back, submits work from a
 // full-screen New popup, opens the More sheet and sees the Phone section
-// first in Options. No push subscription is made.
+// first in Options, opens a view from it without a page reload and opens
+// Search from it. No push subscription is made.
 // Browser set-up as in round.e2e.test.ts.
 import { chromium, devices, type Browser, type Locator, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -189,4 +190,23 @@ describe("end-to-end: the phone", () => {
     await options.getByRole("region", { name: "Phone" }).waitFor();
     expect(await options.getByRole("region").first().getByRole("heading", { name: "Phone" }).count()).toBe(1);
   }, 30_000);
+
+  it("opens a view from the More sheet without reloading the page", async () => {
+    const sheet = await openMore();
+    await page.evaluate(() => ((window as unknown as { loaded: boolean }).loaded = true));
+    await sheet.getByRole("link", { name: "CI" }).tap();
+    await page.getByRole("main", { name: "CI" }).waitFor();
+    expect(await page.evaluate(() => (window as unknown as { loaded?: boolean }).loaded)).toBe(true);
+  }, 30_000);
+
+  it("opens the search palette from the More sheet", async () => {
+    await (await openMore()).getByRole("button", { name: "Search" }).tap();
+    await page.getByRole("dialog", { name: "Search" }).getByRole("combobox", { name: "Search" }).waitFor({ timeout: 2000 });
+  }, 30_000);
+
+  async function openMore() {
+    await page.goto(svc.url + "/?view=inbox&project=acme");
+    await page.getByRole("navigation", { name: "Tab bar" }).getByRole("button", { name: "More" }).tap();
+    return page.getByRole("dialog", { name: "More" });
+  }
 });

@@ -1,6 +1,8 @@
 // The More sheet: the Tab bar's full-screen list of every view it has no
 // tab for, Project Options only while a Project is in scope. The phone has
-// no keyboard, so Keyboard shortcuts aren't in it. Choosing one closes it.
+// no keyboard, so Keyboard shortcuts aren't in it. Choosing one closes it,
+// on the bubble so the entry's own click runs first: closing on the capture
+// unmounts the entry before a real tap reaches it.
 import { useContext } from "react";
 import { ActivityLink } from "../activity/ActivityLink";
 import { BoardLink } from "../board/BoardLink";
@@ -28,7 +30,7 @@ export function MoreSheet({ loc, navigate, project, onClose }: MoreSheetProps) {
   const projectOptions = { view: "project-options" as const, project };
   return (
     <PopupShell title="More" onClose={onClose}>
-      <ul className="more-sheet" onClickCapture={onClose}>
+      <ul className="more-sheet" onClick={onClose}>
         {openSearch && (
           <li>
             <button type="button" className={entry} onClick={openSearch}>
