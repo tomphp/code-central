@@ -5,7 +5,6 @@
 // Options; the list in the middle; the selected Requirement, Map or plain
 // Spec and Ticket on the right. A layout only: the data comes from live.tsx and the
 // Ticket pane is shared with any later view.
-import { useState } from "react";
 import { projectOf } from "../api/api";
 import { SearchBox } from "../search/opener";
 import {
@@ -31,7 +30,7 @@ import { NewSplit } from "../requirement/NewSplit";
 import { BackBar, InboxHead } from "../phone/InboxHead";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { ArchivedProjects, ProjectFilter } from "./Projects";
-import { AllTicketsBySpec, AllTicketsByTicket, matchesId } from "./AllTickets";
+import { AllTicketsBySpec, AllTicketsByTicket } from "./AllTickets";
 import { SpecRow } from "./SpecRow";
 import { StateListBySpec } from "./StateListBySpec";
 import { FilterButton } from "./FilterButton";
@@ -137,16 +136,7 @@ export function Inbox({
     storeFinished(on);
     navigate({ finished: on ? true : undefined });
   };
-  // The ID search is page-only. While it is not empty it overrides Show
-  // finished; By Spec also takes every Ticket of a Spec whose own ID matches.
-  const [search, setSearch] = useState("");
-  const query = search.trim();
-  const listedTickets = query
-    ? tickets.filter((t) => matchesId(t.id, query))
-    : showFinished
-      ? tickets
-      : tickets.filter((t) => !FINISHED.includes(t.state));
-  const specSearchTickets = tickets.filter((t) => matchesId(t.id, query) || matchesId(t.spec, query));
+  const listedTickets = showFinished ? tickets : tickets.filter((t) => !FINISHED.includes(t.state));
   // The grouping in effect: the URL's, else this browser's last pick.
   const grouping = loc.group ?? storedGroup();
   const chooseGroup = (g: "spec" | "ticket") => {
@@ -156,8 +146,6 @@ export function Inbox({
   const toggleBar = (
     <ListToggleBar
       tickets={loc.list === "tickets"}
-      search={search}
-      onSearch={setSearch}
       grouping={grouping}
       onGroup={chooseGroup}
       showFinished={showFinished}
@@ -303,8 +291,7 @@ export function Inbox({
             {toggleBar}
             {grouping === "spec" ? (
               <AllTicketsBySpec
-                tickets={query ? specSearchTickets : listedTickets}
-                search={query}
+                tickets={listedTickets}
                 showFinished={showFinished}
                 specs={new Map((data.specs ?? []).map((s) => [s.id, s]))}
                 ticketsOf={needsMe.ticketsOf}
@@ -316,7 +303,6 @@ export function Inbox({
             ) : (
               <AllTicketsByTicket
                 tickets={listedTickets}
-                search={query}
                 showFinished={showFinished}
                 specs={new Map((data.specs ?? []).map((s) => [s.id, s]))}
                 link={rowLink}

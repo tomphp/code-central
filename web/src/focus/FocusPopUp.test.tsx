@@ -556,18 +556,22 @@ describe("Focus Pop-up never interrupts", () => {
   it("waits while a text field has focus, and opens once it loses it", async () => {
     const { w, s } = await popupOn();
     await dismissed(w, "/?view=inbox&list=tickets");
-    const box = screen.getByRole("searchbox", { name: "Ticket ID" });
-    await userEvent.click(box);
-    await userEvent.keyboard("4");
+    const box = document.body.appendChild(document.createElement("input"));
+    try {
+      await userEvent.click(box);
+      await userEvent.keyboard("4");
 
-    await arrive(w, s);
-    expect(document.title).toBe("(4) Code Central");
-    noPopup();
-    expect(box).toHaveFocus();
+      await arrive(w, s);
+      expect(document.title).toBe("(4) Code Central");
+      noPopup();
+      expect(box).toHaveFocus();
 
-    act(() => box.blur());
-    await settle(w);
-    expect(heading("Quiet session")).toBeInTheDocument();
+      act(() => box.blur());
+      await settle(w);
+      expect(heading("Quiet session")).toBeInTheDocument();
+    } finally {
+      box.remove();
+    }
   });
 
   it("doesn't open on load while a text field has focus", async () => {

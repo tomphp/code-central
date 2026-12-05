@@ -137,45 +137,10 @@ describe("the All Tickets view", () => {
     expect(rowIds()).not.toContain("acme-12");
   });
 
-  describe("search by ID", () => {
-    const box = () => within(list()).getByRole("searchbox", { name: "Ticket ID" });
-    const search = (text: string) => userEvent.type(box(), text);
-
-    it("matches substrings and prefixes of the full ID, case-insensitively, across Projects, finished included", async () => {
-      const w = await ticketsWorld();
-      await renderApp(w, "/?view=inbox&list=tickets");
-      within(list()).getByRole("searchbox", { name: "Ticket ID" });
-      await search("ACME-1");
-      await settle(w);
-      expect(rowIds()).toContain("acme-12"); // Done, Show finished off
-      expect(rowIds().every((id) => id?.includes("acme-1"))).toBe(true);
-      await userEvent.clear(box());
-      await search("3");
-      await settle(w);
-      expect(rowIds()).toContain("beta-3");
-      expect(rowIds()).toContain("acme-3");
-      expect(window.location.search).not.toContain("3");
-    });
-
-    it("never matches titles and says No Tickets match.", async () => {
-      await renderApp(await ticketsWorld(), "/?view=inbox&list=tickets");
-      within(list()).getByRole("searchbox", { name: "Ticket ID" });
-      await search("Sketch");
-      expect(within(list()).getByText("No Tickets match.")).toBeInTheDocument();
-    });
-
-    it("By Spec shows a Spec with its matching Tickets, or all its Tickets when its own ID matches, opened", async () => {
-      await renderApp(await ticketsWorld(), "/?view=inbox&list=tickets&group=spec");
-      within(list()).getByRole("searchbox", { name: "Ticket ID" });
-      await search("acme-12");
-      const row = within(list()).getByRole("region", { name: "Archive finished Projects" });
-      expect(within(row).getAllByRole("link").map((a) => a.getAttribute("data-id")).filter(Boolean).slice(1)).toEqual(["acme-12"]); // after the Spec's own link
-      await userEvent.clear(box());
-      await search("acme-5");
-      const whole = within(list()).getByRole("region", { name: "Archive finished Projects" });
-      const ids = within(whole).getAllByRole("link").map((a) => a.getAttribute("data-id")).filter(Boolean);
-      expect(ids).toEqual(expect.arrayContaining(["acme-12", "acme-13"]));
-    });
+  it("has no search box: the global search finds Tickets by ID", async () => {
+    await renderApp(await ticketsWorld(), "/?view=inbox&list=tickets");
+    within(list()).getByRole("button", { name: "Show finished" });
+    expect(within(list()).queryByRole("searchbox")).toBeNull();
   });
 
   it("leaves out fully finished Specs By Spec", async () => {
