@@ -3,7 +3,7 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { acme, renderApp } from "../focus/worldTesting";
+import { acme, renderApp, settle } from "../focus/worldTesting";
 import { atPhoneWidth } from "./phoneLayoutTesting";
 
 const view = (name: string) => screen.getByRole("main", { name });
@@ -68,6 +68,7 @@ describe("the Project picker button with a Sole Project", () => {
     await renderApp(w, "/?view=ci");
     expect(picker("CI")).toHaveAccessibleName("Project: Acme");
     await userEvent.click(picker("CI")!);
+    await settle(w);
     const options = within(screen.getByRole("listbox", { name: "Projects" })).getAllByRole("option");
     expect(options.map((o) => o.textContent)).not.toContainEqual(expect.stringContaining("All Projects"));
   });
