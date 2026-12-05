@@ -1,11 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { FactoryStatusName, ProjectRow } from "../api/types";
 import { ProjectPickerPopup } from "./ProjectPickerPopup";
-
-const project = (key: string, display_name: string, status: FactoryStatusName = "offline", archived = false) =>
-  ({ key, display_name, archived, factory_status: { status, factories: [] } }) as unknown as ProjectRow;
+import { projectRow as project } from "./projectRowTesting";
 
 const projects = [project("ch", "cherry"), project("ap", "Apple", "online"), project("ba", "banana"), project("old", "Old", "offline", true)];
 

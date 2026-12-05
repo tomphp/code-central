@@ -104,16 +104,13 @@
 .dashboard-ci-github { position: absolute; right: 16px; bottom: 12px; font-size: 15px; white-space: nowrap; }
 .dashboard-entry { --sc: var(--s-in-progress); border-radius: 10px; }
 
-/* On the phone (Spec code-central-1446) the head sticks to the top: the
-   title, the count and + New ▾ on one row, the Project picker button on
-   the next. The column fills the width at body size, and the panels drop
-   their scaling for touch-sized buttons. A Question's answer buttons stick
-   above the Tab bar: Answer full width, then Dismiss and Prototype this;
-   Skip, full width, follows. Every rule is under html, as phone.css's. */
+/* On the phone (Spec code-central-1446) the head is the Phone head. The
+   column fills the width at body size, and the panels drop their scaling
+   for touch-sized buttons. A Question's answer buttons stick above the Tab
+   bar: Answer full width, then Dismiss and Prototype this; Skip, full
+   width, follows. Every rule is under html, as phone.css's. */
 @media (max-width: 640px) {
   html .focus { min-height: calc(100dvh - var(--tab-h)); font-size: 17px; }
-  html .focus .view-head { position: sticky; top: 0; z-index: 5; gap: 8px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 16px; }
-  html .focus .view-head .count { font-size: 13px; }
   html .focus .focus-note-slot { padding: 0 16px; }
   html .focus .focus-note-slot .focus-note { left: 16px; right: 16px; }
   html .focus .focus-item { padding: 20px 16px 24px; }
