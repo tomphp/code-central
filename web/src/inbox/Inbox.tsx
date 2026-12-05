@@ -28,6 +28,7 @@ import { BoardLink } from "../board/BoardLink";
 import { SidebarTop, type SidebarTopProps } from "./SidebarTop";
 import { NewSplit } from "../requirement/NewSplit";
 import { BackBar, PhoneHead } from "../phone/PhoneHead";
+import { ProjectPickerButton } from "../phone/ProjectPickerButton";
 import { usePhoneLayout } from "../phone/phoneLayout";
 import { ArchivedProjects, ProjectFilter } from "./Projects";
 import { AllTicketsBySpec, AllTicketsByTicket } from "./AllTickets";
@@ -237,13 +238,9 @@ export function Inbox({
     <BackBar onBack={() => navigate({ ticket: undefined, requirement: undefined })} />
   ) : (
     <PhoneHead
-      title="Code Central"
+      title="Inbox"
       action={<NewSplit variant="primary" {...newProps} />}
-      picker={
-        <div className="phone-strip" role="group" aria-label="Projects">
-          {projectFilters}
-        </div>
-      }
+      picker={<ProjectPickerButton projects={projects} project={scope} navigate={navigate} />}
       controls={{
         label: "Lists",
         content: (
