@@ -17,6 +17,7 @@ import { Count } from "../controls/Count";
 import { Empty, Loading } from "../controls/Empty";
 import { ProjectName } from "../controls/ProjectName";
 import { ViewHeader } from "../controls/ViewHeader";
+import { rememberedListPatch } from "../inbox/rememberedList";
 import { OneProject } from "../inbox/ShortId";
 import type { InboxData } from "../live";
 import { NewSplit } from "../requirement/NewSplit";
@@ -88,7 +89,7 @@ export function FocusBody({ now, data, session, dashboard, loc, project: scoped,
                 onSubmitted={({ kind }) => session.say(`${kind} added`)}
               />
             </div>
-            {!onPhone && <Button onClick={() => navigate({ view: "inbox" })}>Exit</Button>}
+            {!onPhone && <Button onClick={() => navigate(rememberedListPatch(loc))}>Exit</Button>}
           </>
         }
       />

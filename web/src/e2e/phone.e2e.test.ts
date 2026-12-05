@@ -199,6 +199,24 @@ describe("end-to-end: the phone", () => {
     expect(await page.evaluate(() => (window as unknown as { loaded?: boolean }).loaded)).toBe(true);
   }, 30_000);
 
+  it("opens the list last picked from the Inbox tab, and a Needs Me link still opens Needs Me", async () => {
+    await page.goto(svc.url + "/?view=inbox&project=acme");
+    const tabs = page.getByRole("navigation", { name: "Tab bar" });
+    const allTickets = page.getByRole("group", { name: "Lists" }).getByRole("button", { name: /^All Tickets/ });
+    await allTickets.tap();
+    await tabs.getByRole("link", { name: /^Focus/ }).tap();
+    await page.getByRole("main", { name: "Focus Mode" }).waitFor();
+    await tabs.getByRole("link", { name: "Inbox" }).tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get("list")).toBe("tickets");
+    expect(await allTickets.getAttribute("aria-pressed")).toBe("true");
+
+    await page.goto(svc.url + "/?view=inbox");
+    expect(await page.getByRole("group", { name: "Lists" }).getByRole("button", { name: /^Needs Me/ }).getAttribute("aria-pressed")).toBe("true");
+    await tabs.getByRole("link", { name: /^Focus/ }).tap();
+    await tabs.getByRole("link", { name: "Inbox" }).tap();
+    await expect.poll(() => new URL(page.url()).searchParams.get("list")).toBe("tickets");
+  }, 30_000);
+
   it("opens the search palette from the More sheet", async () => {
     await (await openMore()).getByRole("button", { name: "Search" }).tap();
     await page.getByRole("dialog", { name: "Search" }).getByRole("combobox", { name: "Search" }).waitFor({ timeout: 2000 });

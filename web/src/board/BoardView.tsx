@@ -25,6 +25,7 @@ import type { NeedsMe, PopupKind } from "../needsme/model";
 import { useIdKind } from "../idLinks";
 import { NewSplit } from "../requirement/NewSplit";
 import { clickTo, hrefFor, type UiLocation } from "../url";
+import { backPatch } from "../inbox/rememberedList";
 import { TicketCard } from "../ticket/TicketCard";
 import { ColumnsMenu } from "./ColumnsMenu";
 import { LaneHeader } from "./LaneHeader";
@@ -137,7 +138,7 @@ export function BoardView({ now, data, loc, navigate, onFocusPopupGone }: BoardV
                   onSubmitted={({ kind }) => say(`${kind} added`)}
                 />
               </div>
-              <Button  onClick={() => navigate(loc.back ?? { view: "inbox" })}>
+              <Button  onClick={() => navigate(backPatch(loc))}>
                 Back to the Inbox
               </Button>
             </>

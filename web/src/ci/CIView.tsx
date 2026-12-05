@@ -17,6 +17,7 @@ import { ViewHeader } from "../controls/ViewHeader";
 import { CI_VIEW_DAYS, type CIOverview, type CIProjectStatus, type ProjectRow } from "../api/types";
 import { useCIOverview } from "../live";
 import { clickTo, hrefFor, type UiLocation } from "../url";
+import { backPatch } from "../inbox/rememberedList";
 import { Button } from "../controls/Button";
 import { CIRunEntry, runKey } from "./CIRunEntry";
 import "./ci.css";
@@ -39,7 +40,7 @@ export function CIView({ now, projects = [], loc, navigate }: CIViewProps) {
         title="CI"
         left={<ProjectPicker projects={projects} value={project} withoutAll={sole} onChange={(project) => navigate({ project })} />}
         right={
-          <Button  onClick={() => navigate(loc.back ?? { view: "inbox" })}>
+          <Button  onClick={() => navigate(backPatch(loc))}>
             {backLabel(loc)}
           </Button>
         }
